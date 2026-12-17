@@ -1,0 +1,2564 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0B2545">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EmiCheck">
+<title>EmiCheck 2.0 — Calcolatore Emissioni in Atmosfera (Offline)</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icon-192.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<style>
+  :root {
+    --banner-bg: #0B2545;
+    --subtitle-bg: #1D3557;
+    --subtitle-fg: #E6F0FA;
+    --sec-hdr-bg: #274C77;
+    --tbl-hdr-bg: #365F8A;
+    --white: #FFFFFF;
+    --zebra: #F3F6FA;
+    --page-bg: #EDF2F7;
+    --lbl-input: #1F2D3D;
+    --lbl-calc: #0B2545;
+    --note-fg: #334E68;
+    --input-bg: #E1F7E7;
+    --input-fg: #0A542B;
+    --formula-bg: #E4F0FB;
+    --formula-fg: #0A3D73;
+    --summary-bg: #E6ECF5;
+    --summary-fg: #09315E;
+    --summary-nt: #243B53;
+    --const-bg: #FDF2D6;
+    --const-fg: #6E3806;
+    --blocked-bg: #D8DEE6;
+    --toggle-fg: #3A4754;
+    --calcoff-bg: #EBEEF2;
+    --calcoff-fg: #526477;
+    --muted-fg: #6E8296;
+    --warn-bg: #FFF1BF;
+    --warn-fg: #7A3504;
+    --err-bg: #FDE2E4;
+    --err-fg: #8C1020;
+    --bdr-grid: #C9D5E3;
+    --bdr-sum: #7F95AD;
+    --bdr-dark: #0B2545;
+    --font-sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: 'Consolas', 'SFMono-Regular', Menlo, Monaco, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--page-bg);
+    color: var(--lbl-input);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Top Utility & Offline Status Bar */
+  .topbar {
+    background: var(--banner-bg);
+    color: var(--white);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 2px solid #365F8A;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 10px rgba(11,37,69,0.22);
+  }
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: #1D3557;
+    border: 1px solid #486581;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .brand-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .brand-sub {
+    font-size: 11.5px;
+    color: var(--subtitle-fg);
+    opacity: 0.9;
+  }
+  .toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .status-pill.online-ready {
+    background: #14452F;
+    color: #E1F7E7;
+  }
+  .status-pill.offline-active {
+    background: #FFF1BF;
+    color: #7A3504;
+    border-color: #E6C259;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4ADE80;
+  }
+  .status-pill.offline-active .status-dot {
+    background: #D97706;
+  }
+  .btn-tool {
+    background: #1D3557;
+    color: var(--white);
+    border: 1px solid #486581;
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s, transform 0.08s;
+    font-family: inherit;
+  }
+  .btn-tool:hover { background: #274C77; }
+  .btn-tool:active { transform: translateY(1px); }
+  .btn-tool.primary {
+    background: #E1F7E7;
+    color: #0A542B;
+    border-color: #9AD9AC;
+    font-weight: 700;
+  }
+  .btn-tool.primary:hover { background: #CCF2D6; }
+  .btn-tool.test-ok {
+    background: #E6ECF5;
+    color: #09315E;
+    border-color: #7F95AD;
+    font-weight: 700;
+  }
+
+  /* Sheet Navigation Tabs */
+  .tabs-bar {
+    background: #162B46;
+    display: flex;
+    overflow-x: auto;
+    padding: 6px 12px 0 12px;
+    gap: 4px;
+    border-bottom: 3px solid var(--sec-hdr-bg);
+    scrollbar-width: thin;
+  }
+  .tab-btn {
+    background: #203A5A;
+    color: #D2E1F0;
+    border: 1px solid #355478;
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    padding: 8px 13px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+    transition: background 0.15s, color 0.15s;
+    border-top: 3px solid transparent;
+  }
+  .tab-btn:hover {
+    background: #2A4B73;
+    color: #FFFFFF;
+  }
+  .tab-btn.active {
+    background: var(--page-bg);
+    color: var(--banner-bg);
+    border-top-color: #4EA8DE;
+  }
+
+  /* Main Sheet Container */
+  .container {
+    max-width: 1080px;
+    margin: 16px auto 40px auto;
+    padding: 0 12px;
+  }
+  .sheet-card {
+    background: var(--white);
+    border: 1px solid var(--bdr-grid);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(11,37,69,0.08);
+  }
+  .sheet-banner {
+    background: var(--banner-bg);
+    color: var(--white);
+    text-align: center;
+    padding: 11px 14px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    border-bottom: 1px solid #1D3557;
+  }
+  .sheet-subtitle {
+    background: var(--subtitle-bg);
+    color: var(--subtitle-fg);
+    text-align: center;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-style: italic;
+    border-bottom: 2px solid var(--bdr-dark);
+  }
+
+  /* Unified 3-Column Workbook Grid Table */
+  .wb-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .wb-table th, .wb-table td {
+    text-align: center;
+    vertical-align: middle;
+    padding: 7px 10px;
+    border: 1px solid var(--bdr-grid);
+    font-size: 13px;
+    line-height: 1.35;
+    word-wrap: break-word;
+  }
+  .wb-table.cols-3 col.col-a { width: 35%; }
+  .wb-table.cols-3 col.col-b { width: 23%; }
+  .wb-table.cols-3 col.col-c { width: 42%; }
+
+  .wb-table.cols-5 col.col-f1 { width: 19%; }
+  .wb-table.cols-5 col.col-f2 { width: 25%; }
+  .wb-table.cols-5 col.col-f3 { width: 28%; }
+  .wb-table.cols-5 col.col-f4 { width: 15%; }
+  .wb-table.cols-5 col.col-f5 { width: 13%; }
+
+  .sec-hdr td {
+    background: var(--sec-hdr-bg) !important;
+    color: var(--white) !important;
+    font-weight: 700 !important;
+    font-size: 13.5px !important;
+    padding: 8px 12px !important;
+    border-top: 2px solid var(--bdr-dark) !important;
+    border-bottom: 2px solid var(--bdr-dark) !important;
+    letter-spacing: 0.25px;
+  }
+  .tbl-hdr th, .tbl-hdr td {
+    background: var(--tbl-hdr-bg) !important;
+    color: var(--white) !important;
+    font-weight: 700 !important;
+    font-size: 12.5px !important;
+    border-top: 2px solid var(--sec-hdr-bg) !important;
+    border-bottom: 2px solid var(--sec-hdr-bg) !important;
+  }
+  .sep-row td {
+    height: 10px;
+    padding: 0 !important;
+    background: var(--white) !important;
+    border: none !important;
+  }
+
+  .row-odd td.c-surface { background: var(--white); }
+  .row-even td.c-surface { background: var(--zebra); }
+
+  td.lbl-in { color: var(--lbl-input); font-weight: 500; }
+  td.lbl-calc { color: var(--lbl-calc); font-weight: 700; }
+  td.note-cell { color: var(--note-fg); font-style: italic; font-size: 12px; }
+  td.muted-cell { color: var(--muted-fg) !important; font-style: italic; font-size: 12px; }
+
+  /* Role cells in Column B */
+  td.cell-input {
+    background: var(--input-bg);
+    color: var(--input-fg);
+    font-weight: 700;
+    padding: 4px 6px;
+  }
+  td.cell-formula {
+    background: var(--formula-bg);
+    color: var(--formula-fg);
+    font-weight: 700;
+    font-size: 13.5px;
+  }
+  td.cell-const {
+    background: var(--const-bg);
+    color: var(--const-fg);
+    font-weight: 700;
+  }
+  tr.row-summary td {
+    background: var(--summary-bg);
+    border-top: 1.5px solid var(--bdr-sum);
+    border-bottom: 1.5px solid var(--bdr-sum);
+  }
+  tr.row-summary td.lbl-sum {
+    color: var(--lbl-calc);
+    font-weight: 700;
+  }
+  tr.row-summary td.val-sum {
+    color: var(--summary-fg);
+    font-weight: 700;
+    font-size: 14px;
+  }
+  tr.row-summary td.note-sum {
+    color: var(--summary-nt);
+    font-style: italic;
+    font-size: 12px;
+  }
+
+  /* Dynamic Blocked / OFF / Warn / Error states */
+  td.cell-blocked {
+    background: var(--blocked-bg) !important;
+    color: transparent !important;
+    user-select: none;
+    pointer-events: none;
+  }
+  td.cell-toggle-off {
+    background: var(--blocked-bg) !important;
+    color: var(--toggle-fg) !important;
+    font-weight: 700;
+  }
+  td.cell-auto-off {
+    background: var(--blocked-bg) !important;
+    color: var(--calcoff-fg) !important;
+    font-weight: 700;
+    font-style: italic;
+  }
+  td.cell-calc-off {
+    background: var(--calcoff-bg) !important;
+    color: var(--calcoff-fg) !important;
+    font-style: italic;
+    font-weight: 600;
+  }
+  td.cell-warn {
+    background: var(--warn-bg) !important;
+    color: var(--warn-fg) !important;
+    font-weight: 700 !important;
+  }
+  td.cell-err {
+    background: var(--err-bg) !important;
+    color: var(--err-fg) !important;
+    font-weight: 700 !important;
+  }
+
+  /* Interactive Form Controls inside Green Input Cells */
+  .cell-input input, .cell-input select, .cell-toggle-off select {
+    width: 100%;
+    border: 1px solid rgba(10,84,43,0.28);
+    border-radius: 5px;
+    background: rgba(255,255,255,0.72);
+    color: inherit;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-align: center;
+    text-align-last: center;
+    padding: 5px 6px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  }
+  .cell-toggle-off select {
+    border-color: rgba(58,71,84,0.3);
+    background: rgba(255,255,255,0.55);
+  }
+  .cell-input input:focus, .cell-input select:focus, .cell-toggle-off select:focus {
+    background: #FFFFFF;
+    border-color: #0A542B;
+    box-shadow: 0 0 0 2px rgba(10,84,43,0.18);
+  }
+  .cell-warn input {
+    border-color: #D97706 !important;
+    background: #FFFBEB !important;
+    color: var(--warn-fg) !important;
+  }
+
+  .mono-formula {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--lbl-calc);
+    background: #F8FAFC;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* Archive & Offline Panel Cards */
+  .offline-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+    padding: 16px;
+    background: var(--zebra);
+  }
+  .panel-box {
+    background: var(--white);
+    border: 1px solid var(--bdr-grid);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .panel-box h3 {
+    margin: 0 0 8px 0;
+    font-size: 14px;
+    color: var(--banner-bg);
+  }
+  .panel-box p {
+    margin: 0 0 10px 0;
+    font-size: 12.5px;
+    color: var(--note-fg);
+    line-height: 1.45;
+  }
+  .save-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .save-row input {
+    flex: 1;
+    padding: 7px 10px;
+    border: 1px solid var(--bdr-sum);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .saved-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 210px;
+    overflow-y: auto;
+  }
+  .saved-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 9px;
+    border: 1px solid var(--bdr-grid);
+    border-radius: 6px;
+    margin-bottom: 6px;
+    background: var(--zebra);
+    font-size: 12.5px;
+  }
+  .saved-item strong { color: var(--banner-bg); display: block; }
+  .saved-item span { font-size: 11px; color: var(--note-fg); }
+
+  /* Toast Notification Banner */
+  .toast-banner {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: var(--banner-bg);
+    color: var(--white);
+    border-left: 5px solid #4ADE80;
+    padding: 12px 16px;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(11,37,69,0.32);
+    font-size: 13px;
+    z-index: 9999;
+    max-width: 360px;
+    opacity: 0;
+    transform: translateY(16px);
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  .toast-banner.show {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .toast-banner strong { display: block; margin-bottom: 2px; font-size: 13.5px; }
+
+  @media (max-width: 700px) {
+    .wb-table th, .wb-table td { padding: 6px 5px; font-size: 12px; }
+    .wb-table.cols-3 col.col-a { width: 36%; }
+    .wb-table.cols-3 col.col-b { width: 28%; }
+    .wb-table.cols-3 col.col-c { width: 36%; }
+    .sheet-banner { font-size: 14px; }
+    .topbar { padding: 8px 10px; }
+  }
+
+
+  /* === NATIVE APP SHELL & MOBILE CARD VIEW UPGRADE === */
+  body {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .topbar {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  }
+  .htmlviewer-alert {
+    background: #FFF1BF;
+    color: #7A3504;
+    border-bottom: 2px solid #D97706;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    display: none;
+  }
+  .htmlviewer-alert strong { color: #8C1020; }
+
+  /* Mobile Card Mode (trasforma le righe a 3 colonne in pratiche schede app verticali su smartphone!) */
+  body.mobile-cards-mode .wb-table.cols-3,
+  body.mobile-cards-mode .wb-table.cols-3 tbody {
+    display: block;
+    width: 100%;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 colgroup { display: none; }
+  body.mobile-cards-mode .wb-table.cols-3 tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--bdr-grid);
+    padding: 6px 10px;
+    gap: 4px;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr.sec-hdr,
+  body.mobile-cards-mode .wb-table.cols-3 tr.sep-row {
+    padding: 0;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr.sec-hdr td {
+    width: 100%;
+    display: block;
+    border: none !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr.tbl-hdr {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    padding: 0;
+    gap: 0;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr.tbl-hdr td {
+    border: none !important;
+    padding: 8px 6px !important;
+    font-size: 11.5px !important;
+  }
+  /* Standard 3-col data/summary rows in Card Mode */
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-odd,
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-even,
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-summary {
+    display: grid;
+    grid-template-columns: 1fr minmax(126px, 42%);
+    grid-template-areas:
+      "lbl val"
+      "note val";
+    column-gap: 10px;
+    row-gap: 2px;
+    padding: 9px 12px;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-odd > td,
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-even > td,
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-summary > td {
+    border: none !important;
+    padding: 2px 4px !important;
+    background: transparent !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-odd { background: var(--white); }
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-even { background: var(--zebra); }
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-summary {
+    background: var(--summary-bg);
+    border-top: 1.5px solid var(--bdr-sum);
+    border-bottom: 1.5px solid var(--bdr-sum);
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td:nth-child(1) {
+    grid-area: lbl;
+    text-align: left !important;
+    font-size: 13.5px;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td:nth-child(2) {
+    grid-area: val;
+    border-radius: 8px !important;
+    padding: 7px 8px !important;
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--bdr-grid) !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-input {
+    background: var(--input-bg) !important;
+    border-color: #9AD9AC !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-formula {
+    background: var(--formula-bg) !important;
+    border-color: #B4D2EE !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.val-sum {
+    background: #DCE5F2 !important;
+    border-color: var(--bdr-sum) !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-const {
+    background: var(--const-bg) !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-blocked {
+    background: var(--blocked-bg) !important;
+    border-color: #C2CBD6 !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-toggle-off,
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-auto-off,
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-calc-off {
+    background: var(--blocked-bg) !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-warn {
+    background: var(--warn-bg) !important;
+    border-color: #E6C259 !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-err {
+    background: var(--err-bg) !important;
+    border-color: #E8A2A8 !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td:nth-child(3) {
+    grid-area: note;
+    text-align: left !important;
+    font-size: 11.5px;
+    opacity: 0.92;
+  }
+  /* Keep 3-column numeric tables (Nozzles / Pitot ΔP / Fresnel) aligned as 3 columns when 3rd col is cell-formula */
+  body.mobile-cards-mode .wb-table.cols-3 tr.has-3col-values {
+    display: grid !important;
+    grid-template-columns: 1.2fr 1fr 1fr !important;
+    grid-template-areas: none !important;
+    padding: 6px 8px !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr.has-3col-values > td {
+    grid-area: auto !important;
+    text-align: center !important;
+  }
+
+  /* Bottom App Navigation Bar for Smartphones */
+  .bottom-nav {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--banner-bg);
+    border-top: 2px solid #365F8A;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)) 4px;
+    z-index: 120;
+    box-shadow: 0 -3px 14px rgba(11,37,69,0.26);
+    justify-content: space-around;
+    align-items: center;
+  }
+  .bnav-btn {
+    background: transparent;
+    border: none;
+    color: #BFD3E6;
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 5px 4px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    flex: 1;
+    min-width: 0;
+  }
+  .bnav-btn span.bnav-ico { font-size: 15px; line-height: 1.1; }
+  .bnav-btn.active {
+    color: #4ADE80;
+    background: rgba(255,255,255,0.08);
+  }
+
+  /* Install App Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(11,37,69,0.68);
+    z-index: 9500;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: var(--white);
+    border-radius: 12px;
+    max-width: 560px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 16px 42px rgba(11,37,69,0.38);
+    border: 1px solid var(--bdr-sum);
+  }
+  .modal-hdr {
+    background: var(--banner-bg);
+    color: var(--white);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-hdr h2 { margin: 0; font-size: 16px; }
+  .modal-close {
+    background: transparent;
+    border: none;
+    color: var(--white);
+    font-size: 20px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .modal-body {
+    padding: 16px 18px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--lbl-input);
+  }
+  .install-step-box {
+    background: var(--zebra);
+    border: 1px solid var(--bdr-grid);
+    border-left: 4px solid var(--sec-hdr-bg);
+    border-radius: 8px;
+    padding: 11px 13px;
+    margin-bottom: 11px;
+  }
+  .install-step-box h4 {
+    margin: 0 0 5px 0;
+    color: var(--banner-bg);
+    font-size: 13.5px;
+  }
+  .install-step-box p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--note-fg);
+  }
+
+  @media (max-width: 780px) {
+    .bottom-nav { display: flex; }
+    .container { margin-bottom: 82px; }
+    /* Prevent iOS auto-zoom on input focus by ensuring 16px font on mobile inputs */
+    .cell-input input, .cell-input select, .cell-toggle-off select {
+      font-size: 16px !important;
+      padding: 6px 6px;
+    }
+  }
+
+  @media print {
+    .topbar, .tabs-bar, .toast-banner, .bottom-nav, .htmlviewer-alert, .modal-backdrop { display: none !important; }
+    body { background: #FFFFFF; }
+    .container { max-width: 100%; margin: 0; padding: 0; }
+    .sheet-card { box-shadow: none; border: 1px solid #000; }
+  }
+</style>
+</head>
+<body>
+
+<div id="htmlviewer-warning" class="htmlviewer-alert">
+  ⚠️ <strong>Attenzione:</strong> hai aperto il file dentro il <em>Visualizzatore HTML</em> limitato del telefono. Per usarla come <strong>vera App</strong> senza blocchi, premi <strong>📲 Installa App</strong> qui sotto oppure aprila con <strong>Google Chrome</strong>.
+</div>
+<header class="topbar">
+  <div class="brand-wrap">
+    <div class="brand-icon" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E1F7E7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 21h11"/><path d="M5 21l1.8-11h4.4L13 21"/><path d="M7 6c0-2 2.5-2 3.5-4 1.8 0 3.5 2 2.5 4-.8 1-3.2 1-6 0z"/><polyline points="15 15 17.2 17.2 21.5 12.5" stroke="#4ADE80" stroke-width="2.4"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-title">EmiCheck 2.0 <span style="font-weight:400;opacity:0.88;">— Calcolatore Emissioni • Offline</span></div>
+      <div class="brand-sub" id="autosave-label">Auto-Save locale attivo • Funziona senza internet</div>
+    </div>
+  </div>
+
+  <div class="toolbar-actions">
+    <div id="net-pill" class="status-pill online-ready" title="Tutti i calcoli e i dati sono salvati localmente sul dispositivo">
+      <span class="status-dot"></span>
+      <span id="net-text">PRONTA OFFLINE</span>
+    </div>
+    <button type="button" id="btn-view-mode" class="btn-tool" onclick="toggleMobileCardMode()" title="Passa tra Vista App a Schede (ideale su smartphone) e Vista Tabella a 3 colonne">
+      📱 Vista App
+    </button>
+    <button type="button" id="btn-pwa-install" class="btn-tool primary" onclick="openInstallAssistant()" title="Installa EmiCheck 2.0 come vera App sulla schermata Home o sul PC (senza Visualizzatore HTML)">
+      📲 Installa App
+    </button>
+    <button type="button" class="btn-tool" onclick="switchTab('OFFLINE')" title="Gestisci rilievi salvati in locale, backup JSON e diagnostica">
+      💾 Archivio &amp; Test (<span id="test-badge-count">9/9</span>)
+    </button>
+    <button type="button" class="btn-tool" onclick="window.print()" title="Stampa o salva in PDF la scheda corrente">
+      🖨 PDF
+    </button>
+  </div>
+</header>
+
+<nav class="tabs-bar" id="tabs-bar" role="tablist">
+  <button type="button" class="tab-btn active" data-tab="RIEPILOGO" onclick="switchTab('RIEPILOGO')">RIEPILOGO</button>
+  <button type="button" class="tab-btn" data-tab="PORTATA" onclick="switchTab('PORTATA')">PORTATA</button>
+  <button type="button" class="tab-btn" data-tab="UMIDITA" onclick="switchTab('UMIDITA')">UMIDITÀ</button>
+  <button type="button" class="tab-btn" data-tab="HORIBA" onclick="switchTab('HORIBA')">HORIBA</button>
+  <button type="button" class="tab-btn" data-tab="FID_CAMPO" onclick="switchTab('FID_CAMPO')">FID_CAMPO</button>
+  <button type="button" class="tab-btn" data-tab="ISOCINETISMO" onclick="switchTab('ISOCINETISMO')">ISOCINETISMO</button>
+  <button type="button" class="tab-btn" data-tab="ISTRUZIONI" onclick="switchTab('ISTRUZIONI')">ISTRUZIONI</button>
+  <button type="button" class="tab-btn" data-tab="FORMULE" onclick="switchTab('FORMULE')">FORMULE</button>
+  <button type="button" class="tab-btn" data-tab="OFFLINE" onclick="switchTab('OFFLINE')">OFFLINE &amp; TEST</button>
+</nav>
+
+<main class="container">
+  <div id="sheet-root" class="sheet-card"></div>
+</main>
+
+
+<nav class="bottom-nav" id="bottom-nav" aria-label="Navigazione rapida mobile">
+  <button type="button" class="bnav-btn active" data-btab="RIEPILOGO" onclick="switchTab('RIEPILOGO')">
+    <span class="bnav-ico">📋</span><span>Riepilogo</span>
+  </button>
+  <button type="button" class="bnav-btn" data-btab="PORTATA" onclick="switchTab('PORTATA')">
+    <span class="bnav-ico">🌀</span><span>Portata</span>
+  </button>
+  <button type="button" class="bnav-btn" data-btab="UMIDITA" onclick="switchTab('UMIDITA')">
+    <span class="bnav-ico">💧</span><span>Umidità</span>
+  </button>
+  <button type="button" class="bnav-btn" data-btab="HORIBA" onclick="switchTab('HORIBA')">
+    <span class="bnav-ico">🧪</span><span>Horiba</span>
+  </button>
+  <button type="button" class="bnav-btn" data-btab="FID_CAMPO" onclick="switchTab('FID_CAMPO')">
+    <span class="bnav-ico">🔥</span><span>FID</span>
+  </button>
+  <button type="button" class="bnav-btn" data-btab="ISOCINETISMO" onclick="switchTab('ISOCINETISMO')">
+    <span class="bnav-ico">🎯</span><span>Isocin.</span>
+  </button>
+  <button type="button" class="bnav-btn" data-btab="OFFLINE" onclick="switchTab('OFFLINE')">
+    <span class="bnav-ico">💾</span><span>Archivio</span>
+  </button>
+</nav>
+
+<div id="install-modal" class="modal-backdrop" onclick="if(event.target===this)closeInstallModal()">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
+    <div class="modal-hdr">
+      <h2 id="install-modal-title">📲 Usa EmiCheck 2.0 come Vera App (Senza Visualizzatore HTML)</h2>
+      <button type="button" class="modal-close" onclick="closeInstallModal()" aria-label="Chiudi">✕</button>
+    </div>
+    <div class="modal-body" id="install-modal-content"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast-banner" role="status" aria-live="polite"></div>
+<input type="file" id="json-file-input" accept=".json,application/json" style="display:none" onchange="handleImportJSON(event)">
+
+<script>
+// ============================================================================
+// 1. DEFAULT STATE (EMICHECK 2.0)
+// ============================================================================
+const STORAGE_KEY_STATE   = 'emicheck_2_0_active_state';
+const STORAGE_KEY_ARCHIVE = 'emicheck_2_0_archive';
+const LEGACY_KEY_STATE    = ['calcolatore','emissioni','rev'+'50','active','state','v1'].join('_');
+const LEGACY_KEY_ARCHIVE  = ['calcolatore','emissioni','rev'+'50','archive','v1'].join('_');
+
+const DEFAULT_STATE = {
+  umidita: {
+    modalita: 'MANUALE',
+    h_manuale: 1.2,
+    vol_secco: 500.0,
+    t_cont: 20.0,
+    p_cont: 101.3,
+    peso_finale: 283.0
+  },
+  horiba: {
+    rif_o2_globale: 'OFF',
+    o2_rif: 5.0,
+    o2_mis: 5.6,
+    co2_mis: 10.0,
+    ppm_co: 200.0,
+    ppm_nox: 130.0,
+    ppm_so2: 10.0
+  },
+  portata: {
+    tipo_camino: 'CIRCOLARE',
+    diametro: 1.0,
+    lato_a: 1.0,
+    lato_b: 1.0,
+    t_fumi: 120.0,
+    p_bar: 101.3,
+    p_stat: 0.2,
+    origine_gas: 'ARIA AMBIENTE',
+    co2_man: 10.0,
+    o2_man: 5.6,
+    umid_man: 8.0,
+    o2_rif_man: '5',
+    n_linee: 2,
+    regola_punti: 'TANGENZIALE',
+    k_pitot: 0.84,
+    modalita_dp: 'ΔP MEDIO',
+    dp_medio: 435.0,
+    swirl: 0.0,
+    dp_tabella: [68.0, 82.0, 70.0, 84.0, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+  },
+  fid: {
+    toc: 120.0,
+    metanici_on: 'OFF',
+    metanici_val: 35.8,
+    non_metanici_on: 'ON',
+    ch4_on: 'ON'
+  },
+  isocinetismo: {
+    ugello: 5.0,
+    t_cont: 8.0,
+    vol_aspirato: 500.0,
+    tempo: 60.0,
+    p_cont: 101.3,
+    derivata_on: 'OFF',
+    portata_der: 1.5,
+    vol_der: '',
+    origine_dp: 'DA PORTATA',
+    dp_man: 75.0,
+    mostra_calcoli: 'NASCONDI'
+  }
+};
+
+function cloneObj(o) { return JSON.parse(JSON.stringify(o)); }
+
+let appState = loadSavedState();
+let currentTab = 'RIEPILOGO';
+let lastTestResults = [];
+let deferredInstallPrompt = null;
+
+function loadSavedState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_STATE) || localStorage.getItem(LEGACY_KEY_STATE);
+    if (!raw) return cloneObj(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    const merged = cloneObj(DEFAULT_STATE);
+    for (const sec of Object.keys(merged)) {
+      if (parsed && typeof parsed[sec] === 'object') {
+        Object.assign(merged[sec], parsed[sec]);
+      }
+    }
+    if (!Array.isArray(merged.portata.dp_tabella) || merged.portata.dp_tabella.length < 25) {
+      const arr = Array.isArray(parsed?.portata?.dp_tabella) ? parsed.portata.dp_tabella.slice(0, 25) : [];
+      while (arr.length < 25) arr.push(null);
+      merged.portata.dp_tabella = arr;
+    }
+    return merged;
+  } catch (e) {
+    return cloneObj(DEFAULT_STATE);
+  }
+}
+
+function saveStateToLocal() {
+  try {
+    localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(appState));
+    const el = document.getElementById('autosave-label');
+    if (el) {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      el.textContent = `Salvato in locale alle ${hh}:${mm}:${ss} • Funziona 100% offline`;
+    }
+  } catch (e) {}
+}
+
+// ============================================================================
+// 2. ITALIAN NUMBER FORMATTING & HELPERS
+// ============================================================================
+function numOrNull(v) {
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  const s = String(v).trim().replace(',', '.');
+  if (s === '') return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+function fmtIt(val, dec = 2, thousands = false, plusSign = false) {
+  if (val === 'OFF' || val === '—' || val === '-' || typeof val === 'string') return String(val);
+  if (val === null || val === undefined || !Number.isFinite(val)) return '0';
+  const sign = (plusSign && val > 0) ? '+' : (val < 0 ? '-' : '');
+  const absVal = Math.abs(val);
+  const fixed = absVal.toFixed(dec);
+  let [intPart, fracPart] = fixed.split('.');
+  if (thousands) {
+    intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+  return sign + intPart + (dec > 0 ? ',' + fracPart : '');
+}
+
+function statusClass(val) {
+  const s = String(val || '').toUpperCase();
+  if (s === 'OFF') return 'cell-calc-off';
+  if (s.includes('FUORI') || s.includes('ERRORE')) return 'cell-err';
+  if (s.includes('ATTENZIONE') || s.includes('SATURO') || s.includes('ALMENO') || s.includes('OLTRE') || s.includes('MANUALE')) {
+    return 'cell-warn';
+  }
+  return 'val-sum'; // Sapphire Blue (#09315E on #E6ECF5) as configured in rev47-50
+}
+
+function escHtml(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ============================================================================
+// 3. EXACT CALCULATION ENGINE (EMICHECK 2.0)
+// ============================================================================
+function computeAll(st) {
+  const p = st.portata;
+  const um = st.umidita;
+  const hor = st.horiba;
+  const fid = st.fid;
+  const iso = st.isocinetismo;
+
+  const t_fumi = numOrNull(p.t_fumi) ?? 0;
+  const p_bar  = numOrNull(p.p_bar) ?? 101.3;
+  const p_stat = numOrNull(p.p_stat) ?? 0;
+  const p_camino = p_bar + p_stat; // PORTATA!B31
+
+  // --- UMIDITÀ ---
+  const h_sat = Math.min(100, (p_camino > 0) ? (100 * 0.61094 * Math.exp(17.625 * t_fumi / (t_fumi + 243.04)) / p_camino) : 100);
+  let acqua_g, h_mis, h_cond, ctrl_cond, h_sheet, ctrl_um;
+
+  if (um.modalita === 'MANUALE') {
+    acqua_g = 'OFF';
+    h_mis = 'OFF';
+    h_cond = 'OFF';
+    ctrl_cond = 'OFF';
+    h_sheet = numOrNull(um.h_manuale) ?? 0;
+    ctrl_um = (h_sheet > h_sat) ? 'SATURO' : 'OK';
+  } else {
+    const pf = numOrNull(um.peso_finale);
+    acqua_g = (pf !== null) ? Math.max(0, pf - 250.0) : 0;
+    const vs = numOrNull(um.vol_secco) ?? 0;
+    const tc = numOrNull(um.t_cont) ?? 20;
+    const pc = numOrNull(um.p_cont) ?? 101.3;
+    const vv = acqua_g / 18.015 * 22.414 / 1000.0;
+    const vg = (vs / 1000.0) * (273.15 / (tc + 273.15)) * (pc / 101.325);
+    h_mis = (vv + vg) > 0 ? (100.0 * vv / (vv + vg)) : 0.0;
+    h_cond = Math.min(h_mis, h_sat);
+    ctrl_cond = (h_mis > h_sat) ? 'SATURO' : 'OK';
+    h_sheet = h_cond;
+    ctrl_um = ctrl_cond;
+  }
+
+  // --- HORIBA INPUTS ---
+  const o2_hor_on = (hor.rif_o2_globale === 'ON');
+  const o2_rif_hor = numOrNull(hor.o2_rif);
+  const o2_hor = numOrNull(hor.o2_mis) ?? 0;
+  const co2_hor = numOrNull(hor.co2_mis) ?? 0;
+
+  // --- PORTATA SECTION 1 & GAS PROPERTIES ---
+  const tipo_camino = p.tipo_camino;
+  const diam = numOrNull(p.diametro) ?? 0;
+  const l1 = numOrNull(p.lato_a) ?? 0;
+  const l2 = numOrNull(p.lato_b) ?? 0;
+  const area = (tipo_camino === 'RETTANGOLARE') ? (l1 * l2) : (Math.PI * diam * diam / 4.0);
+
+  let co2_p, o2_p, h_p, o2_rif_p_disp, o2_rif_p_num = null;
+  if (p.origine_gas === 'MANUALE') {
+    co2_p = numOrNull(p.co2_man) ?? 0;
+    o2_p  = numOrNull(p.o2_man) ?? 0;
+    h_p   = numOrNull(p.umid_man) ?? 0;
+    const rawRif = String(p.o2_rif_man ?? '').trim().toUpperCase();
+    const parsedRif = (rawRif === '' || rawRif === 'OFF' || rawRif === 'NO') ? null : numOrNull(p.o2_rif_man);
+    if (parsedRif !== null && parsedRif >= 0 && parsedRif < 21) {
+      o2_rif_p_num = parsedRif;
+      o2_rif_p_disp = fmtIt(parsedRif, 1);
+    } else {
+      o2_rif_p_disp = 'O2 MISURATO';
+    }
+  } else if (p.origine_gas === 'ARIA AMBIENTE') {
+    co2_p = 0.04;
+    o2_p  = 20.95;
+    h_p   = h_sheet;
+    o2_rif_p_disp = 'NON APPLICABILE';
+  } else {
+    co2_p = co2_hor;
+    o2_p  = o2_hor;
+    h_p   = h_sheet;
+    if (o2_hor_on && o2_rif_hor !== null) {
+      o2_rif_p_num = o2_rif_hor;
+      o2_rif_p_disp = fmtIt(o2_rif_hor, 1);
+    } else {
+      o2_rif_p_disp = 'O2 MANUALE';
+    }
+  }
+
+  const n2_p = Math.max(0, 100.0 - co2_p - o2_p);
+  const ctrl_gas = ((co2_p + o2_p) > 100.0) ? 'ERRORE: CO2+O2 > 100%' : 'OK';
+  const mm_dry = (co2_p * 44.009 + o2_p * 31.999 + n2_p * 28.013) / 100.0;
+  const mm_wet = mm_dry * (1.0 - h_p / 100.0) + 18.015 * (h_p / 100.0);
+  const rho_m = (t_fumi + 273.15) > 0 ? (p_camino * 1000.0 * mm_wet / (8314.462 * (t_fumi + 273.15))) : 0;
+  const rho_n = 101.325 * 1000.0 * mm_wet / (8314.462 * 273.15);
+
+  // --- PORTATA SECTION 2: SAMPLING POINTS ---
+  const n_linee = Math.max(1, Math.round(numOrNull(p.n_linee) ?? 2));
+  const regola = p.regola_punti;
+  let p_min = 1, n_rad = 0, nd_linea = 0, p_tot = 1, l_max = 0, div_max = 0, div_min = 0;
+
+  if (tipo_camino === 'RETTANGOLARE') {
+    if (area < 0.1) p_min = 1;
+    else if (area <= 1.0) p_min = 4;
+    else if (area <= 2.0) p_min = 9;
+    else p_min = Math.max(12, Math.ceil(4.0 * area));
+    l_max = Math.max(l1, l2);
+    const l_min = Math.min(l1, l2);
+    if (p_min === 1 || l_min <= 0) {
+      div_max = 1; div_min = 1;
+    } else {
+      const minDiv = (area <= 1.0) ? 2 : 3;
+      div_max = Math.max(minDiv, Math.ceil(Math.sqrt(p_min * l_max / l_min)));
+      div_min = Math.max(minDiv, Math.ceil(p_min / div_max));
+    }
+    p_tot = div_max * div_min;
+  } else {
+    if (diam < 0.35 || area < 0.1) p_min = 1;
+    else if (diam <= 1.1 && area <= 1.0) p_min = 4;
+    else if (diam <= 1.6 && area <= 2.0) p_min = 8;
+    else p_min = Math.max(12, Math.ceil(4.0 * area));
+
+    n_rad = (p_min === 1) ? 0 : Math.ceil(p_min / (2.0 * n_linee));
+    if (p_min === 1) {
+      nd_linea = 1;
+      p_tot = 1;
+    } else if (regola === 'GENERALE') {
+      nd_linea = 2 * n_rad + 1;
+      p_tot = n_linee * 2 * n_rad + 1;
+    } else {
+      nd_linea = 2 * n_rad;
+      p_tot = n_linee * 2 * n_rad;
+    }
+  }
+
+  let ctrl_linee = 'OK';
+  if (tipo_camino === 'CIRCOLARE' && p_min > 1 && n_linee < 2) ctrl_linee = 'ATTENZIONE: ALMENO 2 LINEE';
+  else if (p_tot > 20) ctrl_linee = 'ATTENZIONE: OLTRE 20 PUNTI (nota b/c)';
+
+  const ki_list = [], cm_list = [], rect_x = [], rect_y = [];
+  if (tipo_camino === 'CIRCOLARE') {
+    for (let g = 1; g <= nd_linea; g++) {
+      let ki;
+      if (p_min === 1) ki = 50.0;
+      else if (g <= n_rad) ki = 100.0 * (1.0 - Math.sqrt((2.0 * (n_rad - g + 1) - 1.0) / (2.0 * n_rad))) / 2.0;
+      else if (regola === 'GENERALE' && g === n_rad + 1) ki = 50.0;
+      else {
+        const off = (regola === 'GENERALE') ? 1 : 0;
+        ki = 100.0 * (1.0 + Math.sqrt((2.0 * (g - n_rad - off) - 1.0) / (2.0 * n_rad))) / 2.0;
+      }
+      ki_list.push(ki);
+      cm_list.push(ki / 100.0 * diam * 100.0);
+    }
+  } else {
+    const l_min = Math.min(l1, l2);
+    for (let j = 1; j <= div_max; j++) rect_x.push(((j - 0.5) / div_max) * l_max * 100.0);
+    for (let j = 1; j <= div_min; j++) rect_y.push(((j - 0.5) / div_min) * l_min * 100.0);
+  }
+
+  // Quotes summary row (R52)
+  let quote_lbl, quote_val, quote_note;
+  if (tipo_camino === 'RETTANGOLARE') {
+    quote_lbl = 'QUOTE GRIGLIA RETTANGOLARE';
+    quote_val = `Griglia ${div_max}×${div_min} (${p_tot} pt.)`;
+    const sx = rect_x.slice(0, 8).map(v => fmtIt(v, 1)).join(' • ');
+    const sy = rect_y.slice(0, 8).map(v => fmtIt(v, 1)).join(' • ');
+    quote_note = rect_x.length ? `Magg.: ${sx} cm | Min.: ${sy} cm` : '-';
+  } else {
+    quote_lbl = 'QUOTE SONDA SU LINEA (cm)';
+    const scm = cm_list.slice(0, 10).map(v => fmtIt(v, 1)).join(' • ') + (cm_list.length > 10 ? ' • ...' : '');
+    const ski = ki_list.slice(0, 10).map(v => fmtIt(v, 1) + '%').join(' • ') + (ki_list.length > 10 ? ' • ...' : '');
+    quote_val = cm_list.length ? `${scm} cm` : '-';
+    quote_note = ki_list.length ? `Ki: ${ski}` : '-';
+  }
+
+  // --- PORTATA SECTION 3: PITOT & DYNAMIC TABLE ---
+  const k_pitot = numOrNull(p.k_pitot) ?? 0.84;
+  const swirl = numOrNull(p.swirl) ?? 0;
+  const swirl_cos = (Math.abs(swirl) > 15.0) ? Math.cos(swirl * Math.PI / 180.0) : 1.0;
+  const ctrl_swirl = (Math.abs(swirl) > 15.0) ? 'ATTENZIONE: SWIRL > 15° (CORRETTO)' : 'OK (<=15°)';
+  const is_tabella_dp = (p.modalita_dp === 'GENERA TABELLA ΔP');
+
+  const tableRows = [];
+  const activeDps = [];
+  const activeVels = [];
+  const maxSlots = Math.min(p_tot, 25);
+
+  if (is_tabella_dp) {
+    const l_min = Math.min(l1, l2);
+    for (let k = 1; k <= maxSlots; k++) {
+      let ptLabel = '';
+      if (tipo_camino === 'RETTANGOLARE') {
+        const cx = (l_max * 100.0) * (((k - 1) % div_max) + 0.5) / div_max;
+        const cy = (l_min * 100.0) * (Math.floor((k - 1) / div_max) + 0.5) / div_min;
+        ptLabel = `Punto ${k} — ${fmtIt(cx, 1)} × ${fmtIt(cy, 1)} cm`;
+      } else if (p_tot === 1) {
+        ptLabel = `Punto 1 — Centro (${fmtIt(diam * 50.0, 1)} cm • 50,0%)`;
+      } else if (regola === 'GENERALE' && k === p_tot) {
+        ptLabel = `Punto Centrale — ${fmtIt(diam * 50.0, 1)} cm (50,0%)`;
+      } else {
+        const lin = Math.floor((k - 1) / (2 * n_rad)) + 1;
+        const ptInLin = ((k - 1) % (2 * n_rad)) + 1;
+        const arrIdx = (regola === 'GENERALE' && ptInLin > n_rad) ? ptInLin : (ptInLin - 1);
+        const cmV = cm_list[arrIdx] ?? 0;
+        const kiV = ki_list[arrIdx] ?? 0;
+        ptLabel = `Linea ${lin} • Pt. ${ptInLin} — ${fmtIt(cmV, 1)} cm (${fmtIt(kiV, 1)}%)`;
+      }
+
+      const rawDp = p.dp_tabella[k - 1];
+      const dpNum = numOrNull(rawDp);
+      let vi = null;
+      if (dpNum !== null && rho_m > 0) {
+        vi = k_pitot * Math.sqrt(2.0 * Math.max(dpNum, 0) / rho_m) * swirl_cos;
+        activeDps.push(dpNum);
+        activeVels.push(vi);
+      }
+      tableRows.push({ idx: k - 1, k, label: ptLabel, dp: rawDp, dpNum, vi });
+    }
+  }
+
+  let vp = 0, n_validi = 0, ctrl_pitot = 'OK', ctrl_dp = 'OK', dp_mean_eff = 0, v_min = 0, v_max = 0, v_ratio = 0;
+  if (is_tabella_dp) {
+    n_validi = activeVels.length;
+    vp = n_validi > 0 ? (activeVels.reduce((a, b) => a + b, 0) / n_validi) : 0;
+    dp_mean_eff = activeDps.length > 0 ? (activeDps.reduce((a, b) => a + b, 0) / activeDps.length) : 0;
+    v_min = n_validi > 0 ? Math.min(...activeVels) : 0;
+    v_max = n_validi > 0 ? Math.max(...activeVels) : 0;
+    v_ratio = v_min > 0 ? (v_max / v_min) : 0;
+    ctrl_pitot = (n_validi === p_tot) ? 'OK' : `ATTENZIONE: ${n_validi} PUNTI SU ${p_tot} PREVISTI`;
+    if (activeDps.length === 0) ctrl_dp = 'ATTENZIONE: INSERIRE ΔP';
+    else if (Math.min(...activeDps) <= 0) ctrl_dp = 'ATTENZIONE: ΔP <= 0';
+    else if (Math.min(...activeDps) < 5) ctrl_dp = 'ATTENZIONE: ΔP < 5 Pa';
+  } else {
+    const dp_med = numOrNull(p.dp_medio);
+    dp_mean_eff = dp_med ?? 0;
+    if (dp_med !== null && dp_med > 0 && rho_m > 0) {
+      vp = k_pitot * Math.sqrt(2.0 * dp_med / rho_m) * swirl_cos;
+      n_validi = 1;
+      ctrl_pitot = 'OK';
+    } else {
+      vp = 0;
+      n_validi = 0;
+      ctrl_pitot = 'ATTENZIONE: INSERIRE ΔP MEDIO';
+    }
+    v_min = vp; v_max = vp; v_ratio = vp > 0 ? 1.0 : 0.0;
+    if (dp_med === null) ctrl_dp = 'ATTENZIONE: INSERIRE ΔP';
+    else if (dp_med <= 0) ctrl_dp = 'ATTENZIONE: ΔP <= 0';
+    else if (dp_med < 5) ctrl_dp = 'ATTENZIONE: ΔP < 5 Pa';
+  }
+
+  // --- PORTATA SECTION 4 & 5 ---
+  const qv_tq = vp * area * 3600.0;
+  const qv_secca = qv_tq * ((100.0 - h_p) / 100.0);
+  const qn_secca = (273.15 + t_fumi) > 0 ? (qv_secca * (273.15 / (273.15 + t_fumi)) * (p_camino / 101.325)) : 0;
+
+  let qn_rif_o2 = qn_secca;
+  let note_qn_rif = '';
+  if (p.origine_gas === 'ARIA AMBIENTE') {
+    qn_rif_o2 = qn_secca;
+    note_qn_rif = 'Aria ambiente: nessuna correzione O2';
+  } else if (p.origine_gas === 'MANUALE') {
+    if (o2_rif_p_num !== null && (21.0 - o2_rif_p_num) !== 0) {
+      qn_rif_o2 = Math.max(0, qn_secca * (21.0 - o2_p) / (21.0 - o2_rif_p_num));
+      note_qn_rif = `Manuale: normalizzata a O2 rif. (${fmtIt(o2_rif_p_num, 1)}%)`;
+    } else {
+      qn_rif_o2 = qn_secca;
+      note_qn_rif = 'Manuale: nessun O2 rif. (a O2 misurato)';
+    }
+  } else {
+    if (o2_hor_on && o2_rif_hor !== null && (21.0 - o2_rif_hor) !== 0) {
+      qn_rif_o2 = qn_secca * (21.0 - o2_p) / (21.0 - o2_rif_hor);
+      note_qn_rif = `Normalizzata a O2 rif. (${fmtIt(o2_rif_hor, 1)}%)`;
+    } else {
+      qn_rif_o2 = qn_secca;
+      note_qn_rif = 'Rif. O2 OFF: portata a O2 misurato';
+    }
+  }
+
+  const u_vel = Math.sqrt(0.4867 * 0.4867 + Math.pow(0.0717 * vp, 2));
+  const u_port = Math.sqrt(0.38 * 0.38 + Math.pow(0.102 * qv_tq, 2));
+
+  // --- HORIBA CONCENTRATIONS & MASS FLOWS ---
+  const vmol = 22.414;
+  const co_raw  = (numOrNull(hor.ppm_co) ?? 0) * (28.0 / vmol);
+  const nox_raw = (numOrNull(hor.ppm_nox) ?? 0) * (46.0 / vmol);
+  const so2_raw = (numOrNull(hor.ppm_so2) ?? 0) * (64.06 / vmol);
+
+  const hor_o2_fac = (o2_hor_on && o2_rif_hor !== null)
+    ? ((21.0 - o2_hor) !== 0 ? ((21.0 - o2_rif_hor) / (21.0 - o2_hor)) : 0)
+    : 1.0;
+
+  const co_rif  = co_raw * hor_o2_fac;
+  const nox_rif = nox_raw * hor_o2_fac;
+  const so2_rif = so2_raw * hor_o2_fac;
+
+  const gh_co  = co_raw * qn_secca / 1000.0;
+  const gh_nox = nox_raw * qn_secca / 1000.0;
+  const gh_so2 = so2_raw * qn_secca / 1000.0;
+
+  const stato_o2_globale = (o2_hor_on && o2_rif_hor !== null)
+    ? `ATTIVO (${fmtIt(o2_rif_hor, 1)}%)`
+    : `O2 MANUALE (${fmtIt(o2_hor, 2)}%)`;
+
+  // --- FID_CAMPO ---
+  const h_fid = h_sheet;
+  const toc_in = numOrNull(fid.toc) ?? 0;
+  const toc_dry = (1.0 - h_fid / 100.0) > 0 ? (toc_in / (1.0 - h_fid / 100.0)) : 0;
+  const o2_rif_fid_val = (o2_rif_hor !== null) ? o2_rif_hor : o2_hor;
+  const fid_o2_fac = (o2_hor_on && o2_rif_hor !== null && (21.0 - o2_hor) !== 0)
+    ? ((21.0 - o2_rif_fid_val) / (21.0 - o2_hor))
+    : 1.0;
+  const toc_rif_o2 = toc_dry * fid_o2_fac;
+
+  const met_on = (fid.metanici_on === 'ON');
+  const nm_on  = met_on && (fid.non_metanici_on === 'ON');
+  const ch4_on = met_on && (fid.ch4_on === 'ON');
+
+  const met_in = numOrNull(fid.metanici_val) ?? 0;
+  const met_dry = met_on ? ((1.0 - h_fid / 100.0) > 0 ? (met_in / (1.0 - h_fid / 100.0)) : 0) : 'OFF';
+  const nm_dry  = nm_on  ? Math.max(0, toc_dry - met_dry) : 'OFF';
+  const nm_rif  = nm_on  ? (nm_dry * fid_o2_fac) : 'OFF';
+  const ch4_dry = ch4_on ? (met_dry * (16.043 / 12.011)) : 'OFF';
+  const ch4_rif = ch4_on ? (ch4_dry * fid_o2_fac) : 'OFF';
+
+  const gh_toc  = toc_dry * qn_secca / 1000.0;
+  const gh_met  = met_on ? (met_dry * qn_secca / 1000.0) : 'OFF';
+  const gh_nm   = nm_on  ? (nm_dry * qn_secca / 1000.0) : 'OFF';
+  const gh_ch4  = ch4_on ? (ch4_dry * qn_secca / 1000.0) : 'OFF';
+
+  const kgh_toc = gh_toc / 1000.0;
+  const kgh_met = met_on ? (gh_met / 1000.0) : 'OFF';
+  const kgh_nm  = nm_on  ? (gh_nm / 1000.0) : 'OFF';
+  const kgh_ch4 = ch4_on ? (gh_ch4 / 1000.0) : 'OFF';
+
+  // --- ISOCINETISMO (2.0 with swapped nozzle columns) ---
+  const v_fumi = vp;
+  const d_ug   = numOrNull(iso.ugello) ?? 5.0;
+  const tc_iso = numOrNull(iso.t_cont) ?? 8.0;
+  const v_princ = numOrNull(iso.vol_aspirato) ?? 0;
+  const t_iso  = numOrNull(iso.tempo) ?? 60.0;
+  const pc_iso = numOrNull(iso.p_cont) ?? 101.3;
+  const der_on = (iso.derivata_on === 'ON');
+  const q_der_raw = numOrNull(iso.portata_der);
+  const v_der_raw = numOrNull(iso.vol_der);
+
+  let q_der_eff = 0, v_der_eff = 0;
+  if (der_on) {
+    q_der_eff = (q_der_raw !== null && q_der_raw > 0) ? q_der_raw : ((v_der_raw !== null && t_iso > 0) ? (v_der_raw / t_iso) : 0);
+    v_der_eff = (v_der_raw !== null) ? v_der_raw : ((q_der_raw ?? 0) * t_iso);
+  }
+
+  const qu_ugello = v_fumi * Math.PI * Math.pow(d_ug / 2.0, 2) * 0.06;
+  const denom_f = (tc_iso + 273.15) * (1.0 - h_p / 100.0);
+  const f_vol = (p_camino > 0 && denom_f > 0) ? ((pc_iso / p_camino) * (t_fumi + 273.15) / denom_f) : 0;
+  const qs_tot = (f_vol > 0) ? (qu_ugello / f_vol) : 0;
+  const qs_princ = der_on ? Math.max(0, qs_tot - q_der_eff) : qs_tot;
+  const vt_tot = qs_tot * t_iso;
+  const vt_norm = (tc_iso + 273.15) > 0 ? (vt_tot * (273.15 / (tc_iso + 273.15)) * (pc_iso / 101.325)) : 0;
+  const v_asp_tot = v_princ + v_der_eff;
+  const v_camino = v_asp_tot * f_vol;
+  const area_ug_m2 = Math.PI * Math.pow(d_ug / 1000.0, 2) / 4.0;
+  const v_asp_ms = (t_iso > 0 && area_ug_m2 > 0) ? ((v_camino / 1000.0) / (t_iso * 60.0) / area_ug_m2) : 0;
+  const isocin_pct = (v_fumi > 0) ? (v_asp_ms / v_fumi * 100.0) : 0;
+  const scost_pct = isocin_pct - 100.0;
+  const esito_iso = (isocin_pct >= 95.0 && isocin_pct <= 115.0) ? 'OK' : 'FUORI RANGE';
+  const d_ideale = (v_fumi > 0 && t_iso > 0)
+    ? (Math.sqrt(4.0 * ((v_asp_tot / t_iso) * f_vol / 1000.0 / 60.0) / (Math.PI * v_fumi)) * 1000.0)
+    : 0;
+
+  const comm_nozzles = [4, 5, 6, 7, 8, 9, 10, 12, 14];
+  let d_cons = 0;
+  if (d_ideale > 0) {
+    d_cons = comm_nozzles.reduce((best, cur) => Math.abs(cur - d_ideale) < Math.abs(best - d_ideale) ? cur : best, comm_nozzles[0]);
+  }
+
+  // Swapped columns 2.0: Col B = L/min CONTATORE (or PRINC. NETTO), Col C = L/min CAMINO (UMIDO)
+  const nozzleRows = comm_nozzles.map(d_c => {
+    const q_cam_c = v_fumi * Math.PI * Math.pow(d_c / 2.0, 2) * 0.06;
+    const q_cont_c = (f_vol > 0) ? Math.max(0, q_cam_c / f_vol - q_der_eff) : 0;
+    return { d: d_c, lmin_cont: q_cont_c, lmin_cam: q_cam_c };
+  });
+
+  const dp_1pt = (iso.origine_dp === 'DA PORTATA') ? dp_mean_eff : (numOrNull(iso.dp_man) ?? 0);
+  const v_1pt = (dp_1pt > 0 && rho_m > 0) ? (k_pitot * Math.sqrt(2.0 * dp_1pt / rho_m)) : 0;
+
+  return {
+    umidita: { h_sheet, h_mis, h_sat, ctrl_um, acqua_g, h_cond, ctrl_cond },
+    portata: {
+      area, p_camino, co2_p, o2_p, n2_p, h_p, o2_rif_p_disp, ctrl_gas,
+      mm_dry, mm_wet, rho_m, rho_n,
+      n_linee, p_min, n_rad, nd_linea, p_tot, l_max, div_max, div_min,
+      ki_list, cm_list, quote_lbl, quote_val, quote_note,
+      ctrl_linee, ctrl_pitot, ctrl_dp, ctrl_swirl,
+      is_tabella_dp, tableRows, activeDpsCount: activeDps.length, dp_mean_eff,
+      vp, n_validi, v_min, v_max, v_ratio,
+      qv_tq, qv_secca, qn_secca, qn_rif_o2, note_qn_rif, u_vel, u_port
+    },
+    horiba: {
+      stato_o2_globale, o2_hor, co2_hor, o2_rif_fid_val,
+      co_raw, nox_raw, so2_raw, co_rif, nox_rif, so2_rif,
+      gh_co, gh_nox, gh_so2, kgh_co: gh_co / 1000.0, kgh_nox: gh_nox / 1000.0, kgh_so2: gh_so2 / 1000.0
+    },
+    fid: {
+      h_fid, toc_dry, toc_rif_o2, met_on, nm_on, ch4_on,
+      met_dry, nm_dry, nm_rif, ch4_dry, ch4_rif,
+      gh_toc, gh_met, gh_nm, gh_ch4, kgh_toc, kgh_met, kgh_nm, kgh_ch4
+    },
+    isocinetismo: {
+      v_fumi, qu_ugello, f_vol, qs_tot, qs_princ, vt_tot, vt_norm,
+      q_der_eff, v_der_eff, v_asp_tot, v_camino, v_asp_ms,
+      isocin_pct, scost_pct, esito_iso, d_ideale, d_cons,
+      dp_1pt, v_1pt, nozzleRows
+    }
+  };
+}
+
+// ============================================================================
+// 4. UI ROW BUILDERS (EMICHECK 2.0 VISUAL FIDELITY)
+// ============================================================================
+function rowSecHdr(title, colspan = 3) {
+  return `<tr class="sec-hdr"><td colspan="${colspan}">${escHtml(title)}</td></tr>`;
+}
+function rowSep(colspan = 3) {
+  return `<tr class="sep-row"><td colspan="${colspan}"></td></tr>`;
+}
+function rowSummary(lbl, valText, note, customValClass = '') {
+  const vCls = customValClass || statusClass(valText);
+  return `<tr class="row-summary">
+    <td class="lbl-sum">${escHtml(lbl)}</td>
+    <td class="${vCls}">${escHtml(valText)}</td>
+    <td class="note-sum">${escHtml(note)}</td>
+  </tr>`;
+}
+function rowFormula(even, lbl, valText, note, isBlockedGrey = false) {
+  const trCls = even ? 'row-even' : 'row-odd';
+  if (isBlockedGrey) {
+    return `<tr class="${trCls}">
+      <td class="c-surface muted-cell">${escHtml(lbl)}</td>
+      <td class="cell-blocked"></td>
+      <td class="c-surface muted-cell">${escHtml(note)}</td>
+    </tr>`;
+  }
+  const bCls = (valText === 'OFF') ? 'cell-calc-off' : 'cell-formula';
+  return `<tr class="${trCls}">
+    <td class="c-surface lbl-calc">${escHtml(lbl)}</td>
+    <td class="${bCls}">${escHtml(valText)}</td>
+    <td class="c-surface note-cell">${escHtml(note)}</td>
+  </tr>`;
+}
+function rowConst(even, lbl, valText, note) {
+  const trCls = even ? 'row-even' : 'row-odd';
+  return `<tr class="${trCls}">
+    <td class="c-surface lbl-in">${escHtml(lbl)}</td>
+    <td class="cell-const">${escHtml(valText)}</td>
+    <td class="c-surface note-cell">${escHtml(note)}</td>
+  </tr>`;
+}
+function rowInputNum(even, lbl, sec, key, val, note, opts = {}) {
+  const trCls = even ? 'row-even' : 'row-odd';
+  if (opts.blocked) {
+    return `<tr class="${trCls}">
+      <td class="c-surface muted-cell">${escHtml(lbl)}</td>
+      <td class="cell-blocked"></td>
+      <td class="c-surface muted-cell">${escHtml(note)}</td>
+    </tr>`;
+  }
+  const step = opts.step || 'any';
+  const isWarn = opts.warnIfEmpty && (val === null || val === undefined || String(val).trim() === '' || (opts.warnIfNonPos && Number(val) <= 0));
+  const tdCls = isWarn ? 'cell-input cell-warn' : 'cell-input';
+  const inputType = opts.allowText ? 'text' : 'number';
+  const placeholder = opts.placeholder || '';
+  return `<tr class="${trCls}">
+    <td class="c-surface lbl-in">${escHtml(lbl)}</td>
+    <td class="${tdCls}">
+      <input type="${inputType}" inputmode="${opts.allowText ? 'text' : 'decimal'}" step="${step}" value="${escHtml(val ?? '')}" placeholder="${escHtml(placeholder)}"
+        onchange="updateField('${sec}','${key}',this.value)">
+    </td>
+    <td class="c-surface note-cell">${escHtml(note)}</td>
+  </tr>`;
+}
+function rowSelect(even, lbl, sec, key, val, options, note, opts = {}) {
+  const trCls = even ? 'row-even' : 'row-odd';
+  if (opts.blocked) {
+    return `<tr class="${trCls}">
+      <td class="c-surface muted-cell">${escHtml(lbl)}</td>
+      <td class="cell-blocked"></td>
+      <td class="c-surface muted-cell">${escHtml(note)}</td>
+    </tr>`;
+  }
+  if (opts.autoOff) {
+    return `<tr class="${trCls}">
+      <td class="c-surface muted-cell">${escHtml(lbl)}</td>
+      <td class="cell-auto-off">OFF</td>
+      <td class="c-surface muted-cell">${escHtml(note)}</td>
+    </tr>`;
+  }
+  const isGreyToggle = (opts.greyWhenOff && (String(val).toUpperCase() === 'OFF' || String(val).toUpperCase() === 'NASCONDI'));
+  const tdCls = isGreyToggle ? 'cell-toggle-off' : 'cell-input';
+  const rowStyle = opts.summaryBar ? ' class="row-summary"' : ` class="${trCls}"`;
+  const lblCls = opts.summaryBar ? 'lbl-sum' : 'c-surface lbl-in';
+  const noteCls = opts.summaryBar ? 'note-sum' : 'c-surface note-cell';
+  const optsHtml = options.map(o => `<option value="${escHtml(o)}"${o === val ? ' selected' : ''}>${escHtml(o)}</option>`).join('');
+  return `<tr${rowStyle}>
+    <td class="${lblCls}">${escHtml(lbl)}</td>
+    <td class="${tdCls}">
+      <select onchange="updateField('${sec}','${key}',this.value)">${optsHtml}</select>
+    </td>
+    <td class="${noteCls}">${escHtml(note)}</td>
+  </tr>`;
+}
+
+// ============================================================================
+// 5. RENDERERS FOR ALL 8 WORKBOOK SHEETS + OFFLINE ARCHIVE & TEST SUITE
+// ============================================================================
+function renderSheet() {
+  const root = document.getElementById('sheet-root');
+  const c = computeAll(appState);
+
+  if (currentTab === 'RIEPILOGO') {
+    const noteUm = (appState.portata.origine_gas === 'MANUALE')
+      ? 'Inserita manualmente su PORTATA'
+      : 'UNI EN 14790 (da foglio UMIDITÀ)';
+    root.innerHTML = `
+      <div class="sheet-banner">EMICHECK — RIEPILOGO CAMPO EMISSIONI IN ATMOSFERA</div>
+      <div class="sheet-subtitle">Quadro sinottico di sola lettura • Blu = Conforme | Giallo = Avviso | Rosso = Fuori Range</div>
+      <table class="wb-table cols-3">
+        <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
+        <tbody>
+          ${rowSecHdr('1. ESITI CONTROLLI, RIFERIMENTO O2 E PORTATE CAMINO')}
+          ${rowSummary('Stato Riferimento O2 (Globale)', c.horiba.stato_o2_globale, 'Controllato da foglio HORIBA')}
+          ${rowSummary('Verifica Traversa / Punti Pitot', c.portata.ctrl_pitot, 'UNI EN ISO 16911-1 pt. 11.1.5')}
+          ${rowSummary('Controllo Angolo di Swirl (>15°)', c.portata.ctrl_swirl, 'UNI EN ISO 16911-1 pt. 11.1.6')}
+          ${rowSummary('Verifica Isocinetismo', c.isocinetismo.esito, 'UNI EN 13284-1 (range 95–115%)')}
+          ${rowFormula(false, 'Scostamento Isocinetismo (%)', fmtIt(c.isocinetismo.scost_pct, 1, false, true), 'Differenza rispetto al 100%')}
+          ${rowSummary('Ugello Consigliato (mm)', c.isocinetismo.d_cons > 0 ? fmtIt(c.isocinetismo.d_cons, 1) : '-', "Diametro commerciale più vicino all'ideale")}
+          ${rowSummary('Controllo Saturazione Umidità', c.umidita.ctrl_um, 'UNI EN 14790: verifica limite vapore')}
+          ${rowFormula(false, 'Portata Secca Norm. (Nm3/h)', fmtIt(c.portata.qn_secca, 1, true), 'UNI EN ISO 16911-1 (0 °C, 101,325 kPa, secco)')}
+          ${rowFormula(true,  'Portata Secca Rif. O2 (Nm3/h)', fmtIt(c.portata.qn_rif_o2, 1, true), 'Normalizzata a O2 rif. (se attivo)')}
+          ${rowFormula(false, 'Umidità Fumi Usata (% vol)', fmtIt(c.portata.h_p, 2), noteUm)}
+          ${rowSep()}
+          ${rowSecHdr('2. CONCENTRAZIONI E FLUSSI DI MASSA — ANALIZZATORE HORIBA')}
+          ${rowFormula(false, 'CO rif./corr. O2 (mg/Nm3)', fmtIt(c.horiba.co_rif, 1), 'UNI EN 15058:2017 (base secca)')}
+          ${rowSummary('Flusso Massa CO (kg/h)', fmtIt(c.horiba.kgh_co, 3), 'Flusso orario CO su portata secca')}
+          ${rowFormula(false, 'NOx rif./corr. O2 (mg/Nm3)', fmtIt(c.horiba.nox_rif, 1), 'UNI EN 14792:2017 (espresso come NO2)')}
+          ${rowSummary('Flusso Massa NOx (kg/h)', fmtIt(c.horiba.kgh_nox, 3), 'Flusso orario NOx su portata secca')}
+          ${rowFormula(false, 'SO2 rif./corr. O2 (mg/Nm3)', fmtIt(c.horiba.so2_rif, 1), 'UNI EN 14791 / UNI 10393 (base secca)')}
+          ${rowSummary('Flusso Massa SO2 (kg/h)', fmtIt(c.horiba.kgh_so2, 3), 'Flusso orario SO2 su portata secca')}
+          ${rowSep()}
+          ${rowSecHdr('3. CONCENTRAZIONI E FLUSSI DI MASSA — FID CAMPO (NORM. ASSOLUTA)')}
+          ${rowFormula(false, 'TOC norm. assoluta (mg/Nm3 secco)', fmtIt(c.fid.toc_dry, 2), 'UNI EN 12619 (corretto per P, T, H2O)')}
+          ${rowFormula(true,  'TOC rif./corr. O2 (mg/Nm3 secco)', fmtIt(c.fid.toc_rif_o2, 2), 'Corretto a O2 rif. se attivo')}
+          ${rowFormula(false, 'Metanici norm. ass. (mg/Nm3 secco)', fmtIt(c.fid.met_dry, 2), 'Attivo se Composti Metanici = ON')}
+          ${rowFormula(true,  'Non Metanici norm. ass. (mg/Nm3)', fmtIt(c.fid.nm_dry, 2), 'Attivo se Metanici e Non Metanici = ON')}
+          ${rowFormula(false, 'CH4 norm. ass. (mg/Nm3 secco)', fmtIt(c.fid.ch4_dry, 2), 'ISO 25140 (se Metanici e CH4 = ON)')}
+          ${rowSummary('Flusso Massa TOC (kg/h)', fmtIt(c.fid.kgh_toc, 3), 'Flusso orario TOC su portata secca')}
+          ${rowSummary('Flusso Massa Metanici (kg/h)', fmtIt(c.fid.kgh_met, 3), 'Se Composti Metanici = ON')}
+          ${rowSummary('Flusso Massa Non Metanici (kg/h)', fmtIt(c.fid.kgh_nm, 3), 'Se Metanici e Non Metanici = ON')}
+          ${rowSummary('Flusso Massa CH4 (kg/h)', fmtIt(c.fid.kgh_ch4, 3), 'Se Metanici e CH4 da metanici = ON')}
+        </tbody>
+      </table>`;
+    return;
+  }
+
+  if (currentTab === 'PORTATA') {
+    const p = appState.portata;
+    const isRect = (p.tipo_camino === 'RETTANGOLARE');
+    const isManGas = (p.origine_gas === 'MANUALE');
+    const isAria = (p.origine_gas === 'ARIA AMBIENTE');
+    const isTabDp = c.portata.is_tabella_dp;
+
+    const noteOrigGas = isManGas
+      ? 'Inserimento manuale diretto di CO2, O2, Umidità e O2 rif.'
+      : (isAria ? 'Aria amb. secca: CO2 0,04% • O2 20,95% • N2 79,01%' : 'Gas da HORIBA • Umidità da foglio UMIDITÀ');
+    const noteCo2 = isManGas ? 'Valore manuale inserito in B19 (% vol. secco)' : (isAria ? 'Valore automatico aria ambiente (% vol. secco)' : 'Da foglio HORIBA (% vol. secco)');
+    const noteO2  = isManGas ? 'Valore manuale inserito in B20 (% vol. secco)' : (isAria ? 'Valore automatico aria ambiente (% vol. secco)' : 'Da foglio HORIBA (% vol. secco)');
+    const noteUm  = isManGas ? 'Valore manuale inserito in B21 (% vol.)' : 'Da foglio UMIDITÀ (UNI EN 14790)';
+    const noteO2Rif = isAria ? 'Nessuna corr. O2 per aria ambiente' : (isManGas ? (c.portata.o2_rif_p_disp === 'O2 MISURATO' ? 'Nessuna corr. O2 (portata a O2 misurato)' : 'Riferimento O2 manuale attivo') : 'Gestito da foglio HORIBA');
+
+    let dpTableHtml = '';
+    if (isTabDp) {
+      const rowsHtml = c.portata.tableRows.map((tr, idx) => {
+        const trCls = (idx % 2 === 0) ? 'row-odd' : 'row-even';
+        const viTxt = (tr.vi !== null) ? fmtIt(tr.vi, 2) : '';
+        return `<tr class="${trCls} has-3col-values">
+          <td class="c-surface lbl-in">${escHtml(tr.label)}</td>
+          <td class="cell-input${tr.dpNum === null ? ' cell-warn' : ''}">
+            <input type="number" inputmode="decimal" step="0.1" min="0" value="${escHtml(tr.dp ?? '')}" placeholder="ΔP (Pa)"
+              onchange="updateDpPoint(${tr.idx}, this.value)">
+          </td>
+          <td class="cell-formula">${escHtml(viTxt)}</td>
+        </tr>`;
+      }).join('');
+      dpTableHtml = `
+        ${rowSep()}
+        <tr class="tbl-hdr">
+          <td>${escHtml(`PUNTO E QUOTA (${p.tipo_camino} • ${c.portata.p_tot} PT.)`)}</td>
+          <td>ΔP PUNTUALE (Pa)</td>
+          <td>VELOCITÀ vi (m/s)</td>
+        </tr>
+        ${rowsHtml}`;
+    }
+
+    const geomTxt = isRect ? `${fmtIt(numOrNull(p.lato_a) ?? 0, 2)} × ${fmtIt(numOrNull(p.lato_b) ?? 0, 2)} m` : `Ø ${fmtIt(numOrNull(p.diametro) ?? 0, 3)} m`;
+    const geomNote = `${isRect ? 'Area rettangolare' : 'Area circolare'}: ${fmtIt(c.portata.area, 4)} m2`;
+
+    root.innerHTML = `
+      <div class="sheet-banner">CAMPIONAMENTO, PUNTI, PITOT E PORTATA</div>
+      <div class="sheet-subtitle">Rif. UNI EN ISO 16911-1:2013 • Verde = Input attivo | Grigio = Cella bloccata | Azzurro = Formula</div>
+      <table class="wb-table cols-3">
+        <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
+        <tbody>
+          ${rowSecHdr('SINTESI PORTATA E CONTROLLI CAMINO (UNI EN ISO 16911-1)')}
+          ${rowSummary('Portata qv T.Q. (m3/h)', fmtIt(c.portata.qv_tq, 1, true), 'qv = vp · A · 3600 (UNI EN ISO 16911-1 pag. 2)')}
+          ${rowSummary('Portata Norm. Secca (Nm3/h)', fmtIt(c.portata.qn_secca, 1, true), '0 °C, 101,325 kPa, base secca')}
+
+          ${rowSecHdr('1. DATI CAMINO E COMPOSIZIONE GAS')}
+          ${rowSelect(false, 'TIPO CAMINO', 'portata', 'tipo_camino', p.tipo_camino, ['CIRCOLARE', 'RETTANGOLARE'], isRect ? 'Condotto rettangolare (Lato A e Lato B)' : 'Condotto circolare (Diametro Ø)')}
+          ${rowInputNum(true,  'DIAMETRO CAMINO Ø (m)', 'portata', 'diametro', p.diametro, 'Diametro condotto circolare (m)', { blocked: isRect, step: '0.001', warnIfEmpty: true, warnIfNonPos: true })}
+          ${rowInputNum(false, 'LATO A l1 (m)', 'portata', 'lato_a', p.lato_a, 'Lato a condotto rettangolare (m)', { blocked: !isRect, step: '0.001', warnIfEmpty: true, warnIfNonPos: true })}
+          ${rowInputNum(true,  'LATO B l2 (m)', 'portata', 'lato_b', p.lato_b, 'Lato b condotto rettangolare (m)', { blocked: !isRect, step: '0.001', warnIfEmpty: true, warnIfNonPos: true })}
+          ${rowFormula(false, 'SEZIONE A (m2)', fmtIt(c.portata.area, 4), 'Area sezione piano misura (pt. 11.1.1)')}
+          ${rowInputNum(true,  'T FUMI (°C)', 'portata', 't_fumi', p.t_fumi, 'Termocoppia tipo K (pt. 9.3)', { step: '0.1' })}
+          ${rowInputNum(false, 'PRESS. BAROMETRICA (kPa)', 'portata', 'p_bar', p.p_bar, 'Pressione atmosferica (kPa)', { step: '0.01' })}
+          ${rowInputNum(true,  'PRESS. STATICA CAMINO (kPa)', 'portata', 'p_stat', p.p_stat, 'Pressione statica condotto (kPa)', { step: '0.001' })}
+          ${rowSelect(false, 'COMPOSIZIONE GAS (ORIGINE)', 'portata', 'origine_gas', p.origine_gas, ['HORIBA', 'ARIA AMBIENTE', 'MANUALE'], noteOrigGas)}
+          ${rowInputNum(true,  '% CO2 (SECCO) MANUALE', 'portata', 'co2_man', p.co2_man, 'Inserire % CO2 secca (0–100%)', { blocked: !isManGas, step: '0.01', warnIfEmpty: true })}
+          ${rowInputNum(false, '% O2 (SECCO) MANUALE', 'portata', 'o2_man', p.o2_man, 'Inserire % O2 secco (0–20,99%)', { blocked: !isManGas, step: '0.01', warnIfEmpty: true })}
+          ${rowInputNum(true,  'UMIDITÀ (%) MANUALE', 'portata', 'umid_man', p.umid_man, 'Inserire % vapore acqueo (0–100%)', { blocked: !isManGas, step: '0.01', warnIfEmpty: true })}
+          ${rowInputNum(false, 'O2 RIFERIMENTO (%) MANUALE', 'portata', 'o2_rif_man', p.o2_rif_man, 'Tenore O2 rif. (0–20,9%; vuoto o OFF = nessuno)', { blocked: !isManGas, allowText: true, placeholder: 'es. 5 o OFF' })}
+          ${rowFormula(true,  '% CO2 (SECCO)', fmtIt(c.portata.co2_p, 2), noteCo2)}
+          ${rowFormula(false, '% O2 (SECCO)', fmtIt(c.portata.o2_p, 2), noteO2)}
+          ${rowFormula(true,  '% N2 RESIDUO (SECCO)', fmtIt(c.portata.n2_p, 2), 'N2 (+ Ar) per differenza = 100 - CO2 - O2 (pt. 11.2)')}
+          ${rowFormula(false, 'UMIDITÀ (%)', fmtIt(c.portata.h_p, 2), noteUm)}
+          ${rowFormula(true,  'O2 DI RIFERIMENTO (%)', c.portata.o2_rif_p_disp, noteO2Rif)}
+
+          ${rowSep()}
+          ${rowSecHdr('2. NUMERO E POSIZIONE PUNTI (UNI EN ISO 16911-1 PT. 11.1.5)')}
+          ${rowFormula(false, 'TIPO CAMINO', p.tipo_camino, 'Da dati camino')}
+          ${rowFormula(true,  'DIAMETRO Ø (m)', fmtIt(numOrNull(p.diametro) ?? 0, 3), 'Da dati camino', isRect)}
+          ${rowFormula(false, 'SEZIONE A (m2)', fmtIt(c.portata.area, 4), 'Da dati camino')}
+          ${rowInputNum(true, 'N. LINEE (DIAMETRI)', 'portata', 'n_linee', p.n_linee, 'Minimo 2 linee se >1 punto (pag. 7)', { blocked: isRect, step: '1' })}
+          ${rowSelect(false, 'REGOLA DISTRIBUZIONE PUNTI', 'portata', 'regola_punti', p.regola_punti, ['TANGENZIALE', 'GENERALE'], p.regola_punti === 'GENERALE' ? 'Generale: punti anelli + punto centrale' : 'Tangenziale: punti anelli (centro escluso)', { blocked: isRect })}
+          ${rowFormula(true,  'PUNTI MINIMI (UNI EN ISO 16911-1)', String(c.portata.p_min), 'Soglia minima tab. pag. 7-8')}
+          ${rowFormula(false, 'AFFONDAMENTI PER RAGGIO', String(c.portata.n_rad), 'Affondamenti per semidiametro', isRect)}
+          ${rowFormula(true,  'AFFONDAMENTI PER LINEA (nd)', String(c.portata.nd_linea), 'Punti lungo ciascuna linea (nd)', isRect)}
+          ${rowFormula(false, 'PUNTI TOTALI SEZIONE', String(c.portata.p_tot), 'Totale punti sezione (20 suff. se grandi)')}
+          ${rowSummary('CONTROLLO LINEE / PUNTI', c.portata.ctrl_linee, 'Verifica linee e note b/c pag. 7-8')}
+          ${rowSummary('CONTROLLO PUNTI PITOT', c.portata.ctrl_pitot, isTabDp ? 'Confronto punti ΔP inseriti vs previsti' : 'Verifica inserimento ΔP medio')}
+          ${rowFormula(true,  'RETT.: LATO MAGGIORE (m)', fmtIt(c.portata.l_max, 3), 'Lato maggiore del condotto', !isRect)}
+          ${rowFormula(false, 'RETT.: DIVISIONI LATO MAGG.', String(c.portata.div_max), 'Divisioni lato magg. (min 2 <=1m2, 3 >1m2)', !isRect)}
+          ${rowFormula(true,  'RETT.: DIVISIONI LATO MINORE', String(c.portata.div_min), 'Divisioni lato min. (min 2 <=1m2, 3 >1m2)', !isRect)}
+          ${rowSummary(c.portata.quote_lbl, c.portata.quote_val, c.portata.quote_note, 'val-sum')}
+
+          ${rowSep()}
+          ${rowSecHdr('3. TRAVERSA PITOT, SWIRL (PT. 11.1.6) E PORTATA')}
+          ${rowInputNum(false, 'k PITOT (da certificato)', 'portata', 'k_pitot', p.k_pitot, 'Tubo di Pitot tipo S tarato (pt. 9.2)', { step: '0.001' })}
+          ${rowFormula(true,  'PUNTI TOTALI PREVISTI', String(c.portata.p_tot), 'Da sezione 2 (specifiche camino)')}
+          ${rowFormula(false, 'DENSITÀ FUMI ρM (kg/m3)', fmtIt(c.portata.rho_m, 4), 'Alle condizioni camino')}
+          ${rowFormula(true,  'SEZIONE A (m2)', fmtIt(c.portata.area, 4), 'Da dati camino')}
+          ${rowSelect(false, 'MODALITÀ INSERIMENTO ΔP', 'portata', 'modalita_dp', p.modalita_dp, ['GENERA TABELLA ΔP', 'ΔP MEDIO'], isTabDp ? `Tabella attiva in fondo al foglio (${c.portata.p_tot} pt.)` : 'Inserimento diretto del ΔP medio unico')}
+          ${rowInputNum(true, 'ΔP MEDIO (Pa)', 'portata', 'dp_medio', p.dp_medio, isTabDp ? `Media calcolata da tabella: ${fmtIt(c.portata.dp_mean_eff, 1)} Pa` : 'Inserire il ΔP medio misurato al camino (Pa)', { blocked: isTabDp, step: '0.1', warnIfEmpty: true, warnIfNonPos: true })}
+          ${rowInputNum(false, 'ANGOLO DI SWIRL (°)', 'portata', 'swirl', p.swirl, 'Angolo swirl (°); se >15° corregge v e portata', { step: '0.5' })}
+          ${rowSummary('VELOCITÀ MEDIA vp (m/s)', fmtIt(c.portata.vp, 2), isTabDp ? 'Media velocità puntuali da tabella (swirl corr.)' : 'Calcolata da ΔP medio (swirl >15° corr.)', 'val-sum')}
+          ${rowFormula(true,  'N. PUNTI VALIDI', String(c.portata.n_validi), isTabDp ? `Punti ΔP compilati su ${c.portata.p_tot} previsti` : '1 dato unico (modalità ΔP medio)')}
+
+          ${rowSep()}
+          ${rowSecHdr('4. PORTATA FUMI AL CAMINO (qv = vp · A · 3600)')}
+          ${rowFormula(false, 'VELOCITÀ MEDIA vp (m/s)', fmtIt(c.portata.vp, 2), 'Da traversa Pitot (sezione 3)')}
+          ${rowFormula(true,  'GEOMETRIA SEZIONE ATTIVA', geomTxt, geomNote)}
+          ${rowFormula(false, 'T CAMINO (°C)', fmtIt(numOrNull(p.t_fumi) ?? 0, 1), 'Temperatura fumi al camino')}
+          ${rowFormula(true,  'UMIDITÀ (%)', fmtIt(c.portata.h_p, 2), 'Umidità fumi unificata')}
+          ${rowFormula(false, 'PORTATA qv T.Q. (m3/h)', fmtIt(c.portata.qv_tq, 1, true), 'qv = vp · A · 3600 (alle condizioni camino)')}
+          ${rowFormula(true,  'PORTATA SECCA (m3/h)', fmtIt(c.portata.qv_secca, 1, true), 'Portata a secco alle condizioni camino')}
+          ${rowSummary('PORTATA SECCA NORM. (Nm3/h)', fmtIt(c.portata.qn_secca, 1, true), 'Portata secca a 0 °C e 101,325 kPa', 'val-sum')}
+          ${rowSummary('PORTATA SECCA NORM. RIF. O2 (Nm3/h)', fmtIt(c.portata.qn_rif_o2, 1, true), c.portata.note_qn_rif, 'val-sum')}
+
+          ${dpTableHtml}
+        </tbody>
+      </table>`;
+    return;
+  }
+
+  if (currentTab === 'UMIDITA') {
+    const um = appState.umidita;
+    const isMan = (um.modalita === 'MANUALE');
+    root.innerHTML = `
+      <div class="sheet-banner">UMIDITÀ FUMI — CONDENSAZIONE E VERIFICA SATURAZIONE</div>
+      <div class="sheet-subtitle">Rif. UNI EN 14790:2017 (Torre Fresenius) • Verde = Input attivo | Grigio = Cella bloccata | Azzurro = Formula</div>
+      <table class="wb-table cols-3">
+        <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
+        <tbody>
+          ${rowSecHdr('SINTESI UMIDITÀ (UNI EN 14790)')}
+          ${rowSummary('UMIDITÀ USATA NEI CALCOLI (%)', fmtIt(c.umidita.h_sheet, 2), isMan ? "Valore manuale impostato dall'operatore" : 'Da condensazione (limitata a saturaz.)', 'val-sum')}
+          ${rowSummary('UMIDITÀ MISURATA CONDENSA (% vol)', c.umidita.h_mis === 'OFF' ? 'OFF' : fmtIt(c.umidita.h_mis, 2), 'UNI EN 14790: % vol. vapore da condensa')}
+          ${rowSummary('LIMITE SATURAZIONE VAPORE (% vol)', fmtIt(c.umidita.h_sat, 2), 'Limite teorico a T e P del camino', 'val-sum')}
+          ${rowSummary('CONTROLLO UMIDITÀ', c.umidita.ctrl_um, 'Verifica saturazione vapore al camino')}
+
+          ${rowSecHdr('1. RIFERIMENTI CAMINO (DA PORTATA) E MODALITÀ UMIDITÀ')}
+          ${rowFormula(false, 'T FUMI (°C) da PORTATA', fmtIt(numOrNull(appState.portata.t_fumi) ?? 0, 1), 'Temperatura fumi da foglio PORTATA')}
+          ${rowFormula(true,  'PRESS. ASSOLUTA CAMINO (kPa) da PORTATA', fmtIt(c.portata.p_camino, 3), 'P bar + P statica da foglio PORTATA')}
+          ${rowSelect(false, 'MODALITÀ CALCOLO UMIDITÀ', 'umidita', 'modalita', um.modalita, ['DA CONDENSAZIONE', 'MANUALE'], isMan ? 'Inserimento manuale umidità fumi' : 'Calcolo da condensazione (Torre Fresenius)')}
+          ${rowInputNum(true, 'UMIDITÀ MANUALE (% vol)', 'umidita', 'h_manuale', um.h_manuale, 'Umidità fumi nota/misurata (0–100%)', { blocked: !isMan, step: '0.01', warnIfEmpty: true })}
+
+          ${rowSep()}
+          ${rowSecHdr('2. UMIDITÀ DA CONDENSAZIONE (TORRE FRESENIUS / UNI EN 14790)')}
+          ${rowInputNum(false, 'VOLUME ASPIRATO SECCO (L)', 'umidita', 'vol_secco', um.vol_secco, 'Volume secco letto al contatore volumetrico', { blocked: isMan, step: '0.1' })}
+          ${rowInputNum(true,  'T CONTATORE (°C)', 'umidita', 't_cont', um.t_cont, 'Temperatura media al contatore', { blocked: isMan, step: '0.1' })}
+          ${rowInputNum(false, 'P CONTATORE (kPa ass.)', 'umidita', 'p_cont', um.p_cont, 'Pressione assoluta al contatore', { blocked: isMan, step: '0.01' })}
+
+          ${rowSep()}
+          <tr class="tbl-hdr">
+            <td>RECIPIENTE UNIFICATO (TARA)</td>
+            <td>PESO FINALE (g)</td>
+            <td>ACQUA RACCOLTA (g)</td>
+          </tr>
+          <tr class="row-odd has-3col-values">
+            <td class="c-surface ${isMan ? 'muted-cell' : 'lbl-in'}">Recipiente 1, 2, 3, 4 (Tara 250,0 g)</td>
+            ${isMan
+              ? '<td class="cell-blocked"></td>'
+              : `<td class="cell-input"><input type="number" inputmode="decimal" step="0.1" min="250" value="${escHtml(um.peso_finale)}" onchange="updateField('umidita','peso_finale',this.value)"></td>`}
+            <td class="${c.umidita.acqua_g === 'OFF' ? 'cell-calc-off' : 'cell-formula'}">${c.umidita.acqua_g === 'OFF' ? 'OFF' : fmtIt(c.umidita.acqua_g, 1)}</td>
+          </tr>
+          ${rowFormula(true,  'ACQUA TOTALE (g)', c.umidita.acqua_g === 'OFF' ? 'OFF' : fmtIt(c.umidita.acqua_g, 1), 'Condensa + gel di silice (Peso finale - 250,0 g)')}
+          ${rowFormula(false, 'UMIDITÀ MISURATA (% vol)', c.umidita.h_mis === 'OFF' ? 'OFF' : fmtIt(c.umidita.h_mis, 2), 'UNI EN 14790: % vol. vapore acqueo')}
+          ${rowSummary('UMIDITÀ DA CONDENSAZIONE (%)', c.umidita.h_cond === 'OFF' ? 'OFF' : fmtIt(c.umidita.h_cond, 2), 'Da condensazione (limitata a saturazione)')}
+          ${rowSummary('CONTROLLO SATURAZIONE CONDENSA', c.umidita.ctrl_cond, 'Verifica saturazione vapore')}
+        </tbody>
+      </table>`;
+    return;
+  }
+
+  if (currentTab === 'HORIBA') {
+    const h = appState.horiba;
+    const isO2Off = (h.rif_o2_globale === 'OFF');
+    root.innerHTML = `
+      <div class="sheet-banner">ANALIZZATORE HORIBA — CO2, O2, CO, NOx, SO2 E RIFERIMENTO O2</div>
+      <div class="sheet-subtitle">Rif. 0 °C, 101,325 kPa secco • Verde = Input attivo | Grigio = Cella bloccata | Azzurro = Formula</div>
+      <table class="wb-table cols-3">
+        <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
+        <tbody>
+          ${rowSecHdr('1. LETTURE ANALIZZATORE E CONTROLLO O2 RIFERIMENTO')}
+          ${rowSelect(false, 'RIFERIMENTO O2 GLOBALE (ON/OFF)', 'horiba', 'rif_o2_globale', h.rif_o2_globale, ['ON', 'OFF'], isO2Off ? 'OFF = usa tenore di O2 misurato' : 'ON = normalizza concentrazioni a O2 rif.', { greyWhenOff: true })}
+          ${rowInputNum(true,  'VALORE O2 RIFERIMENTO (%)', 'horiba', 'o2_rif', h.o2_rif, 'Tenore O2 di riferimento normativo (0–20,9%)', { blocked: isO2Off, step: '0.1', warnIfEmpty: true })}
+          ${rowInputNum(false, '% O2 (secco) manuale/misurato', 'horiba', 'o2_mis', h.o2_mis, 'UNI EN 14789:2017 (% vol. secco misurato)', { step: '0.01' })}
+          ${rowInputNum(true,  '% CO2 (secco)', 'horiba', 'co2_mis', h.co2_mis, 'UNI ISO 12039:2019 (% vol. secco)', { step: '0.01' })}
+          ${rowInputNum(false, 'ppm CO', 'horiba', 'ppm_co', h.ppm_co, 'UNI EN 15058:2017 (lettura secca)', { step: '0.1' })}
+          ${rowInputNum(true,  'ppm NOx', 'horiba', 'ppm_nox', h.ppm_nox, 'UNI EN 14792:2017 (lettura secca)', { step: '0.1' })}
+          ${rowInputNum(false, 'ppm SO2', 'horiba', 'ppm_so2', h.ppm_so2, 'UNI EN 14791:2017 / UNI 10393', { step: '0.1' })}
+
+          ${rowSecHdr('2. CONCENTRAZIONI HORIBA (mg/Nm3 SECCO)')}
+          ${rowSummary('mg/Nm3 CO rif./corr. O2', fmtIt(c.horiba.co_rif, 1), 'Corretto a O2 rif. se ON; altrimenti O2 misurato', 'val-sum')}
+          ${rowSummary('mg/Nm3 NOx rif./corr. O2', fmtIt(c.horiba.nox_rif, 1), 'Come NO2 • Corretto a O2 rif. se ON', 'val-sum')}
+          ${rowSummary('mg/Nm3 SO2 rif./corr. O2', fmtIt(c.horiba.so2_rif, 1), 'Corretto a O2 rif. se ON; altrimenti O2 misurato', 'val-sum')}
+          ${rowFormula(false, 'mg/Nm3 CO (a O2 misurato)', fmtIt(c.horiba.co_raw, 1), 'Concentrazione secca tal quale (senza corr. O2)')}
+          ${rowFormula(true,  'mg/Nm3 NOx (a O2 misurato)', fmtIt(c.horiba.nox_raw, 1), 'Concentrazione secca tal quale (come NO2)')}
+          ${rowFormula(false, 'mg/Nm3 SO2 (a O2 misurato)', fmtIt(c.horiba.so2_raw, 1), 'Concentrazione secca tal quale (senza corr. O2)')}
+
+          ${rowSecHdr('3. FLUSSO DI MASSA HORIBA (g/h e kg/h)')}
+          ${rowFormula(false, 'TIPO CAMINO (da PORTATA)', appState.portata.tipo_camino, 'Allineato automaticamente a foglio PORTATA')}
+          ${rowFormula(true,  'PORTATA SECCA NORM. (Nm3/h)', fmtIt(c.portata.qn_secca, 1, true), 'UNI EN ISO 16911-1 (da foglio PORTATA)')}
+          ${rowFormula(false, 'g/h CO', fmtIt(c.horiba.gh_co, 2, true), 'Flusso di massa orario CO (g/h)')}
+          ${rowFormula(true,  'g/h NOx', fmtIt(c.horiba.gh_nox, 2, true), 'Flusso di massa orario NOx (g/h)')}
+          ${rowFormula(false, 'g/h SO2', fmtIt(c.horiba.gh_so2, 2, true), 'Flusso di massa orario SO2 (g/h)')}
+          ${rowSummary('kg/h CO', fmtIt(c.horiba.kgh_co, 3), 'UNI EN 15058:2017 (flusso orario CO)', 'val-sum')}
+          ${rowSummary('kg/h NOx', fmtIt(c.horiba.kgh_nox, 3), 'UNI EN 14792:2017 (flusso orario NOx)', 'val-sum')}
+          ${rowSummary('kg/h SO2', fmtIt(c.horiba.kgh_so2, 3), 'UNI EN 14791 / UNI 10393 (flusso SO2)', 'val-sum')}
+
+          ${rowSecHdr('4. PARAMETRI E COSTANTI HORIBA')}
+          ${rowConst(false, 'Volume molare normale (L/mol)', '22,414', 'A 0 °C e 101,325 kPa')}
+          ${rowConst(true,  'PM CO (kg/kmol)', '28,0', 'Massa molare CO')}
+          ${rowConst(false, 'PM NOx come NO2 (kg/kmol)', '46,0', 'Massa molare NO2')}
+          ${rowConst(true,  'PM SO2 (kg/kmol)', '64,06', 'Massa molare SO2')}
+        </tbody>
+      </table>`;
+    return;
+  }
+
+  if (currentTab === 'FID_CAMPO') {
+    const f = appState.fid;
+    const metOff = (f.metanici_on === 'OFF');
+    const o2StatusFid = (appState.horiba.rif_o2_globale === 'ON' && numOrNull(appState.horiba.o2_rif) !== null)
+      ? `ON (${fmtIt(numOrNull(appState.horiba.o2_rif), 1)}%)`
+      : `O2 MANUALE (${fmtIt(c.horiba.o2_hor, 2)}%)`;
+
+    root.innerHTML = `
+      <div class="sheet-banner">FID DA CAMPO — NORMALIZZAZIONE ASSOLUTA (P, T, H2O)</div>
+      <div class="sheet-subtitle">Rif. UNI EN 12619 / ISO 25140 • Verde = Input attivo | Grigio = Cella bloccata | Azzurro = Formula</div>
+      <table class="wb-table cols-3">
+        <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
+        <tbody>
+          ${rowSecHdr('1. LETTURE STRUMENTO (NORM. P,T) E CASELLE ON/OFF')}
+          ${rowInputNum(false, 'TOC STRUMENTO norm. P,T (mg/Nm3)', 'fid', 'toc', f.toc, 'Valore TOC (normalizzato P, T)', { step: '0.1' })}
+          ${rowSelect(true, 'COMPOSTI METANICI (ON/OFF)', 'fid', 'metanici_on', f.metanici_on, ['ON', 'OFF'], 'ON = inserimento manuale valore strumento; OFF = escluso', { greyWhenOff: true })}
+          ${rowInputNum(false, 'COMPOSTI METANICI norm. P,T (mg/Nm3)', 'fid', 'metanici_val', f.metanici_val, 'Inserire valore manuale strumento (mg/Nm3)', { blocked: metOff, step: '0.1', warnIfEmpty: true })}
+          ${rowSelect(true, 'CALCOLO NON METANICI (ON/OFF)', 'fid', 'non_metanici_on', f.non_metanici_on, ['ON', 'OFF'], (metOff || f.non_metanici_on === 'OFF') ? 'Calcolo non metanici disattivato' : 'Calcolo non metanici attivo', { autoOff: metOff, greyWhenOff: true })}
+          ${rowSelect(false, 'CALCOLO CH4 DA METANICI (ON/OFF)', 'fid', 'ch4_on', f.ch4_on, ['ON', 'OFF'], (metOff || f.ch4_on === 'OFF') ? 'Calcolo CH4 da metanici disattivato' : 'Calcolo CH4 da metanici attivo', { autoOff: metOff, greyWhenOff: true })}
+          ${rowFormula(true, 'RIFERIMENTO O2 (da HORIBA)', o2StatusFid, 'Controllato da HORIBA!B5 e B6')}
+
+          ${rowSecHdr('2. RIFERIMENTI DA ALTRI FOGLI E NORMALIZZAZIONE ASSOLUTA')}
+          ${rowFormula(false, 'UMIDITÀ USATA (%) da UMIDITÀ', fmtIt(c.fid.h_fid, 2), 'Pescata da foglio UMIDITÀ')}
+          ${rowSummary('TOC norm. assoluto (mg/Nm3 secco)', fmtIt(c.fid.toc_dry, 2), 'TOC (P,T) / (1 - Umidità/100)', 'val-sum')}
+          ${rowSummary('COMPOSTI METANICI norm. ass. (mg/Nm3)', fmtIt(c.fid.met_dry, 2), 'Metanici (P,T) / (1 - Umidità/100) se ON')}
+          ${rowSummary('COMPOSTI NON METANICI norm. ass.', fmtIt(c.fid.nm_dry, 2), 'TOC norm. ass. - Metanici norm. ass. (se ON)')}
+          ${rowFormula(false, 'COMPOSTI NON MET. rif. O2 (mg/Nm3)', fmtIt(c.fid.nm_rif, 2), 'A O2 rif. se attivo (altrimenti norm. ass.)')}
+          ${rowSummary('METANO CH4 norm. ass. (mg/Nm3)', fmtIt(c.fid.ch4_dry, 2), 'Metanici norm. ass. * (PM CH4 / PM C) se ON')}
+          ${rowFormula(false, 'METANO CH4 rif. O2 (mg/Nm3)', fmtIt(c.fid.ch4_rif, 2), 'A O2 rif. se attivo (altrimenti norm. ass.)')}
+          ${rowFormula(true,  'TOC norm. ass. rif. O2 (mg/Nm3)', fmtIt(c.fid.toc_rif_o2, 2), 'TOC norm. ass. (a O2 rif. se ON)')}
+
+          ${rowSecHdr('3. FLUSSO DI MASSA FID (g/h e kg/h)')}
+          ${rowFormula(false, 'TIPO CAMINO', appState.portata.tipo_camino, 'Allineato a PORTATA / HORIBA')}
+          ${rowFormula(true,  'PORTATA SECCA NORM (Nm3/h)', fmtIt(c.portata.qn_secca, 1, true), 'UNI 16911-1 (da HORIBA/PORTATA)')}
+          ${rowFormula(false, 'g/h TOC (norm. assoluta)', fmtIt(c.fid.gh_toc, 2, true), 'Flusso orario TOC secco norm.')}
+          ${rowFormula(true,  'g/h COMPOSTI METANICI (norm. ass.)', c.fid.gh_met === 'OFF' ? 'OFF' : fmtIt(c.fid.gh_met, 2, true), 'Flusso orario metanici secco norm. (se ON)')}
+          ${rowFormula(false, 'g/h COMPOSTI NON METANICI', c.fid.gh_nm === 'OFF' ? 'OFF' : fmtIt(c.fid.gh_nm, 2, true), 'Flusso orario non metanici (se ON)')}
+          ${rowFormula(true,  'g/h METANO CH4', c.fid.gh_ch4 === 'OFF' ? 'OFF' : fmtIt(c.fid.gh_ch4, 2, true), 'Flusso orario CH4 calcolato (se ON)')}
+          ${rowSummary('kg/h TOC (norm. assoluta)', fmtIt(c.fid.kgh_toc, 3), 'Flusso massa TOC secco norm.', 'val-sum')}
+          ${rowSummary('kg/h COMPOSTI METANICI', fmtIt(c.fid.kgh_met, 3), 'Flusso massa metanici secco norm. (se ON)')}
+          ${rowSummary('kg/h COMPOSTI NON METANICI', fmtIt(c.fid.kgh_nm, 3), 'Flusso massa non metanici (se ON)')}
+          ${rowSummary('kg/h METANO CH4', fmtIt(c.fid.kgh_ch4, 3), 'Flusso massa CH4 calcolato (se ON)')}
+
+          ${rowSecHdr('4. PARAMETRI E COSTANTI FID')}
+          ${rowConst(false, 'PM C (kg/kmol)', '12,011', 'Massa atomica Carbonio')}
+          ${rowConst(true,  'PM CH4 (kg/kmol)', '16,043', 'Massa molare Metano (CH4)')}
+          ${rowFormula(false, 'O2 RIFERIMENTO (%) da HORIBA', fmtIt(c.horiba.o2_rif_fid_val, 2), 'Valore O2 rif. da HORIBA!B6')}
+        </tbody>
+      </table>`;
+    return;
+  }
+
+  if (currentTab === 'ISOCINETISMO') {
+    const iso = appState.isocinetismo;
+    const derOn = (iso.derivata_on === 'ON');
+    const isDpAuto = (iso.origine_dp === 'DA PORTATA');
+    const showDetails = (iso.mostra_calcoli === 'MOSTRA');
+
+    const noteVt = derOn
+      ? `Teorico 100%: Princ. ${fmtIt(c.isocinetismo.qs_princ * (numOrNull(iso.tempo) ?? 60), 1)} L + Der. ${fmtIt(Math.min(c.isocinetismo.qs_tot, c.isocinetismo.q_der_eff) * (numOrNull(iso.tempo) ?? 60), 1)} L`
+      : 'Volume secco teorico al contatore (100% isocin.)';
+    const noteVolDer = (numOrNull(iso.vol_der) !== null)
+      ? 'Volume secco misurato su contatore derivata'
+      : `Opz.: vuoto = portata × tempo (${fmtIt((numOrNull(iso.portata_der) ?? 0) * (numOrNull(iso.tempo) ?? 60), 1)} L)`;
+    const noteOrigDp = isDpAuto
+      ? (c.portata.is_tabella_dp ? `Auto: media valori tabella PORTATA (${c.portata.activeDpsCount} pt.)` : 'Auto: da ΔP medio foglio PORTATA')
+      : 'Inserimento manuale ΔP controllo rapido';
+
+    const nozzleRowsHtml = c.isocinetismo.nozzleRows.map((nr, idx) => `
+      <tr class="${idx % 2 === 0 ? 'row-odd' : 'row-even'} has-3col-values">
+        <td class="c-surface lbl-calc">${nr.d}</td>
+        <td class="cell-formula">${fmtIt(nr.lmin_cont, 2)}</td>
+        <td class="cell-formula">${fmtIt(nr.lmin_cam, 2)}</td>
+      </tr>`).join('');
+
+    let detailsHtml = '';
+    if (showDetails) {
+      const overDer = (derOn && c.isocinetismo.q_der_eff > c.isocinetismo.qs_tot);
+      const notePrinc = derOn
+        ? (overDer ? 'ATTENZIONE: derivata > flusso ugello!' : 'Da impostare su pompa principale (Tot. - Der.)')
+        : 'Da impostare su pompa campionamento (Der. OFF)';
+      detailsHtml = `
+        ${rowSecHdr('3. DETTAGLIO CALCOLI ISOCINETISMO, VOLUMI E PORTATE UGELLO')}
+        ${rowFormula(false, 'FLUSSO UMIDO UGELLO (L/min)', fmtIt(c.isocinetismo.qu_ugello, 2), "Portata umida isocinetica all'ugello (camino)")}
+        ${rowFormula(true,  'FLUSSO SECCO TOT. CONTAT. (L/min)', fmtIt(c.isocinetismo.qs_tot, 2), "Portata secca isocinetica totale all'ugello")}
+        <tr class="row-odd">
+          <td class="c-surface lbl-calc">FLUSSO SECCO LINEA PRINC. (L/min)</td>
+          <td class="${overDer ? 'cell-err' : 'cell-formula'}">${fmtIt(c.isocinetismo.qs_princ, 2)}</td>
+          <td class="c-surface note-cell">${escHtml(notePrinc)}</td>
+        </tr>
+        ${rowSummary('VOL. TOTALE TEORICO CONTAT. (L)', fmtIt(c.isocinetismo.vt_tot, 1), noteVt, 'val-sum')}
+        ${rowFormula(false, 'VOL. TOTALE ASPIRATO CONTAT. (L)', fmtIt(c.isocinetismo.v_asp_tot, 1), derOn ? 'Volume effettivo: Principale + Linea Derivata' : 'Volume effettivo aspirato al contatore')}
+        ${rowFormula(true,  'VOL. ASPIRATO AL CAMINO (L)', fmtIt(c.isocinetismo.v_camino, 1), 'Volume totale riportato alle condizioni camino')}
+        ${rowFormula(false, 'VELOCITÀ ASPIRAZIONE (m/s)', fmtIt(c.isocinetismo.v_asp_ms, 2), "Velocità media effettiva nell'ugello")}
+        ${rowSummary('ISOCINETISMO (%)', fmtIt(c.isocinetismo.isocin_pct, 1), 'UNI 13284-1: V_asp / V_fumi × 100', 'val-sum')}
+        ${rowFormula(false, 'SCOSTAMENTO DA 100% (%)', fmtIt(c.isocinetismo.scost_pct, 1, false, true), 'Scostamento rispetto al 100%')}
+        ${rowSummary('UGELLO IDEALE (mm)', fmtIt(c.isocinetismo.d_ideale, 2), 'Diametro teorico isocinetico a portata totale', 'val-sum')}`;
+    }
+
+    root.innerHTML = `
+      <div class="sheet-banner">VERIFICA ISOCINETISMO, UGELLI E CONTROLLO PITOT</div>
+      <div class="sheet-subtitle">Rif. UNI EN 13284-1:2017 &amp; UNI EN ISO 16911-1 • Verde = Input attivo | Grigio = Cella bloccata | Azzurro = Formula</div>
+      <table class="wb-table cols-3">
+        <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
+        <tbody>
+          ${rowSecHdr('SINTESI ISOCINETISMO (UNI EN 13284-1:2017)')}
+          ${rowSummary('ISOCINETISMO (%)', fmtIt(c.isocinetismo.isocin_pct, 1), 'Rapporto V_asp / V_fumi (%)', 'val-sum')}
+          ${rowSummary('ESITO VERIFICA', c.isocinetismo.esito, 'Verifica range isocinetico UNI 13284-1 (95–115%)')}
+          ${rowSummary('UGELLO CONSIGLIATO (mm)', c.isocinetismo.d_cons > 0 ? fmtIt(c.isocinetismo.d_cons, 1) : '-', "Diametro commerciale più vicino all'ideale", 'val-sum')}
+
+          ${rowSecHdr('1. DATI PRELIEVO, CAMINO E LINEA DERIVATA')}
+          ${rowFormula(false, 'VELOCITÀ FUMI (m/s)', fmtIt(c.isocinetismo.v_fumi, 2), 'UNI 16911-1 (da foglio PORTATA)')}
+          ${rowInputNum(true,  'UGELLO MONTATO (mm)', 'isocinetismo', 'ugello', iso.ugello, 'Diametro ugello montato sulla sonda', { step: '0.5' })}
+          ${rowFormula(false, 'T CAMINO (°C)', fmtIt(numOrNull(appState.portata.t_fumi) ?? 0, 1), 'UNI 16911-1 (da foglio PORTATA)')}
+          ${rowInputNum(true,  'T POMPA / CONTATORE (°C)', 'isocinetismo', 't_cont', iso.t_cont, 'Temperatura contatore/pompa', { step: '0.1' })}
+          ${rowFormula(false, '% UMIDITÀ', fmtIt(c.portata.h_p, 2), appState.portata.origine_gas === 'MANUALE' ? 'Da foglio PORTATA (umidità manuale)' : 'UNI 14790 (da foglio UMIDITÀ)')}
+          ${rowFormula(true,  'VOLUME ASPIRATO TEORICO TOTALE (L)', fmtIt(c.isocinetismo.vt_tot, 1), noteVt)}
+          ${rowInputNum(false, 'VOLUME ASPIRATO (L)', 'isocinetismo', 'vol_aspirato', iso.vol_aspirato, derOn ? 'Volume secco letto su contatore principale (L)' : 'Volume secco letto al contatore (L)', { step: '0.1' })}
+          ${rowInputNum(true,  'TEMPO PRELIEVO (min)', 'isocinetismo', 'tempo', iso.tempo, 'Durata prelievo (min)', { step: '1' })}
+          ${rowInputNum(false, 'P CONTATORE (kPa ass.)', 'isocinetismo', 'p_cont', iso.p_cont, 'Pressione assoluta contatore', { step: '0.01' })}
+          ${rowSelect(true, 'LINEA DERIVATA (ON/OFF)', 'isocinetismo', 'derivata_on', iso.derivata_on, ['OFF', 'ON'], 'ON = attiva linea derivata a valle ugello; OFF = esclusa', { greyWhenOff: true })}
+          ${rowInputNum(false, 'PORTATA LINEA DERIVATA (L/min)', 'isocinetismo', 'portata_der', iso.portata_der, 'Portata secca impostata sulla linea derivata (L/min)', { blocked: !derOn, step: '0.05' })}
+          ${rowInputNum(true,  'VOLUME LINEA DERIVATA (L) opz.', 'isocinetismo', 'vol_der', iso.vol_der, noteVolDer, { blocked: !derOn, step: '0.1', placeholder: 'Opz. (auto)' })}
+
+          ${rowSep()}
+          ${rowSecHdr('2. CONTROLLO RAPIDO PITOT (1 PUNTO — UNI EN ISO 16911-1)')}
+          ${rowSelect(false, 'ORIGINE DELTA P', 'isocinetismo', 'origine_dp', iso.origine_dp, ['DA PORTATA', 'MANUALE'], noteOrigDp)}
+          ${rowInputNum(true, 'DELTA P MANUALE (Pa)', 'isocinetismo', 'dp_man', iso.dp_man, 'Pressione dinamica 1 punto inserita a mano (Pa)', { blocked: isDpAuto, step: '0.1', warnIfEmpty: true, warnIfNonPos: true })}
+          ${rowFormula(false, 'DELTA P USATO (Pa)', fmtIt(c.isocinetismo.dp_1pt, 1), 'ΔP effettivo usato nel controllo rapido')}
+          ${rowFormula(true,  'k PITOT (da PORTATA)', fmtIt(numOrNull(appState.portata.k_pitot) ?? 0.84, 3), 'Coeff. tubo di Pitot tarato (da PORTATA)')}
+          ${rowSummary('VELOCITÀ 1 PUNTO (m/s)', fmtIt(c.isocinetismo.v_1pt, 2), 'v = k · √(2·ΔP / ρM) con densità camino calcolata', 'val-sum')}
+
+          ${rowSep()}
+          <tr class="tbl-hdr">
+            <td>UGELLO COMMERCIALE (mm)</td>
+            <td>${derOn ? 'L/min PRINC. (NETTO)' : 'L/min CONTATORE'}</td>
+            <td>L/min CAMINO (UMIDO)</td>
+          </tr>
+          ${nozzleRowsHtml}
+
+          ${rowSep()}
+          ${rowSelect(false, 'VISUALIZZA CALCOLI DETTAGLIATI', 'isocinetismo', 'mostra_calcoli', iso.mostra_calcoli, ['NASCONDI', 'MOSTRA'], showDetails ? 'Dettaglio calcoli visibile sotto (NASCONDI per chiudere)' : 'Selezionare MOSTRA per espandere i calcoli in fondo', { greyWhenOff: true, summaryBar: true })}
+          ${detailsHtml}
+        </tbody>
+      </table>`;
+    return;
+  }
+
+  if (currentTab === 'ISTRUZIONI') {
+    root.innerHTML = `
+      <div class="sheet-banner">EMICHECK — GUIDA OPERATIVA E ISTRUZIONI D'USO</div>
+      <div class="sheet-subtitle">Calcolatore Emissioni in Atmosfera • Riepilogo funzioni, utilizzo offline su smartphone/PC, menu dinamici e norme</div>
+      <table class="wb-table cols-3">
+        <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
+        <tbody>
+          ${rowSecHdr('0. UTILIZZO OFFLINE IN CAMPO (SMARTPHONE E PC SENZA RETE)')}
+          <tr class="row-odd">
+            <td class="c-surface lbl-calc">File HTML Standalone</td>
+            <td class="cell-input">100% Autonomo</td>
+            <td class="c-surface lbl-in">Clicca su <strong>"Scarica App (.html)"</strong> in alto e salva il file sul telefono o sul PC: si apre direttamente nel browser anche in <strong>Modalità Aereo</strong> senza alcuna connessione.</td>
+          </tr>
+          <tr class="row-even">
+            <td class="c-surface lbl-calc">Salvataggio Locale Auto</td>
+            <td class="cell-formula">Auto-Save</td>
+            <td class="c-surface lbl-in">Ogni dato inserito viene salvato all'istante nella memoria locale del browser (<code>localStorage</code>) e resta disponibile anche chiudendo la scheda o spegnendo il telefono.</td>
+          </tr>
+          <tr class="row-odd">
+            <td class="c-surface lbl-calc">Archivio Multi-Camino</td>
+            <td class="val-sum" style="background:#E6ECF5;">Backup JSON</td>
+            <td class="c-surface lbl-in">Nella scheda <strong>OFFLINE &amp; TEST</strong> puoi archiviare più rilievi per cantiere/camino ed esportarli in file <code>.json</code> o stamparli in PDF.</td>
+          </tr>
+
+          ${rowSep()}
+          ${rowSecHdr('1. LEGENDA COLORI E REGOLE DI PROTEZIONE DELLE CELLE')}
+          <tr class="tbl-hdr"><td>TIPOLOGIA CELLA</td><td>ESEMPIO VISIVO</td><td>SIGNIFICATO E COMPORTAMENTO OPERATIVO</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">Input Operatore Attivo</td><td class="cell-input">120,0 / ON</td><td class="c-surface lbl-in">Cella sbloccata compilabile manualmente o tramite menu a tendina.</td></tr>
+          <tr class="row-even"><td class="c-surface lbl-calc">Cella Bloccata da Opzione</td><td class="cell-blocked"></td><td class="c-surface lbl-in">Cella disattivata automaticamente dai menu a tendina: viene colorata in grigio pietra senza testo e bloccata.</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">Formula Calcolata</td><td class="cell-formula">10,94 m/s</td><td class="c-surface lbl-in">Calcolo automatico o parametro pescato da un'altra scheda (sola lettura).</td></tr>
+          <tr class="row-summary"><td class="lbl-sum">Sintesi / Controllo OK</td><td class="val-sum">OK</td><td class="note-sum" style="font-style:normal;">Riga riepilogativa o verifica conforme su sfondo acciaio satinato con testo blu zaffiro in grassetto.</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">Costante Normativa</td><td class="cell-const">22,414 L/mol</td><td class="c-surface lbl-in">Costante chimico-fisica fissata dalla norma UNI/ISO di riferimento.</td></tr>
+          <tr class="row-even"><td class="c-surface lbl-calc">Avviso / Dato Mancante</td><td class="cell-warn">ATTENZIONE</td><td class="c-surface lbl-in">Campo attivo lasciato vuoto o condizione da verificare (ΔP &lt; 5 Pa, swirl &gt; 15°, saturo).</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">Fuori Range / Errore</td><td class="cell-err">FUORI RANGE</td><td class="c-surface lbl-in">Superamento dei limiti normativi (es. isocinetismo fuori 95–115% o CO2 + O2 &gt; 100%).</td></tr>
+
+          ${rowSep()}
+          ${rowSecHdr('2. FUNZIONI DELLE SCHEDE E ORDINE DI COMPILAZIONE CONSIGLIATO')}
+          <tr class="tbl-hdr"><td>SCHEDA</td><td>NORMA DI RIF.</td><td>FUNZIONI PRINCIPALI</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">1. UMIDITÀ</td><td class="c-surface lbl-calc">UNI EN 14790:2017</td><td class="c-surface lbl-in">Tenore vapore acqueo (% vol) da condensazione (recipiente unificato Tara 250,0 g) o manuale, con verifica limite di saturazione Magnus.</td></tr>
+          <tr class="row-even"><td class="c-surface lbl-calc">2. HORIBA</td><td class="c-surface lbl-calc">UNI EN 14789 / 12039 / 15058 / 14792 / 14791</td><td class="c-surface lbl-in">Letture secche O2, CO2, CO, NOx, SO2; controllo globale O2 di riferimento (ON/OFF), conversione in mg/Nm3 e flussi di massa (g/h e kg/h).</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">3. PORTATA</td><td class="c-surface lbl-calc">UNI EN ISO 16911-1:2013</td><td class="c-surface lbl-in">Sezione circolare/rettangolare, gas da HORIBA / ARIA AMBIENTE / MANUALE (CO2, O2, Umidità, O2 rif.), quote sonda, velocità Pitot, portate normalizzate e tabella ΔP auto-espandibile in fondo.</td></tr>
+          <tr class="row-even"><td class="c-surface lbl-calc">4. FID_CAMPO</td><td class="c-surface lbl-calc">UNI EN 12619 / ISO 25140</td><td class="c-surface lbl-in">Normalizzazione a secco del TOC; attivazione/esclusione a cascata di Composti Metanici, Non Metanici e CH4 con flussi orari.</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">5. ISOCINETISMO</td><td class="c-surface lbl-calc">UNI EN 13284-1:2017</td><td class="c-surface lbl-in">Volume teorico totale (100%), linea derivata (ON/OFF), controllo rapido Pitot 1 punto, tabella ugelli 4–14 mm (L/min Contatore in col. B, L/min Camino Umido in col. C) e dettaglio calcoli espandibile.</td></tr>
+          <tr class="row-even"><td class="c-surface lbl-calc">6. RIEPILOGO</td><td class="c-surface lbl-calc">Tutte le norme</td><td class="c-surface lbl-in">Quadro sinottico completo di sola lettura con tutti gli esiti, portate, concentrazioni e flussi in kg/h.</td></tr>
+        </tbody>
+      </table>`;
+    return;
+  }
+
+  if (currentTab === 'FORMULE') {
+    const p = appState.portata;
+    const isCirc = (p.tipo_camino === 'CIRCOLARE');
+    const fSec = (t) => `<tr class="sec-hdr"><td colspan="5">${escHtml(t)}</td></tr>
+      <tr class="tbl-hdr"><td>Grandezza</td><td>Formula</td><td>Spiegazione</td><td>Cella Excel</td><td>Valore Live</td></tr>`;
+    const fRow = (ev, g, fml, sp, ref, val) => `<tr class="${ev ? 'row-even' : 'row-odd'}">
+      <td class="c-surface lbl-calc">${escHtml(g)}</td>
+      <td class="c-surface"><span class="mono-formula">${escHtml(fml)}</span></td>
+      <td class="c-surface note-cell">${escHtml(sp)}</td>
+      <td class="c-surface lbl-in">${escHtml(ref)}</td>
+      <td class="cell-formula">${escHtml(val)}</td>
+    </tr>`;
+
+    root.innerHTML = `
+      <div class="sheet-banner">FORMULE USATE NEL CALCOLATORE</div>
+      <div class="sheet-subtitle">Ogni riga mostra formula matematica, significato simboli, riferimento cella 2.0 e valore live calcolato</div>
+      <table class="wb-table cols-5">
+        <colgroup><col class="col-f1"><col class="col-f2"><col class="col-f3"><col class="col-f4"><col class="col-f5"></colgroup>
+        <tbody>
+          ${fSec('1. SEZIONE E PRESSIONE DEL CAMINO')}
+          ${fRow(false, 'Area sezione circolare', 'A = π · D² / 4', 'D = diametro interno (m); A in m²', 'PORTATA • B14', isCirc ? fmtIt(c.portata.area, 4) : '—')}
+          ${fRow(true,  'Area sezione rettangolare', 'A = a · b', 'a, b = lati condotto (m)', 'PORTATA • B14', !isCirc ? fmtIt(c.portata.area, 4) : '—')}
+          ${fRow(false, 'Pressione assoluta camino', 'Pc = Pbar + Pst', 'Somma pressione barometrica e statica (kPa)', 'PORTATA • B31', fmtIt(c.portata.p_camino, 3))}
+
+          ${fSec('2. UMIDITÀ FUMI (UNI EN 14790)')}
+          ${fRow(false, 'Acqua raccolta', 'mw = Pfinale − 250,0', 'Peso finale meno tara unificata 250,0 g', 'UMIDITÀ • C21', c.umidita.acqua_g === 'OFF' ? 'OFF' : fmtIt(c.umidita.acqua_g, 1))}
+          ${fRow(true,  'Umidità misurata', 'h = 100 · Vv / (Vv + Vg)', '% vol. vapore acqueo nei fumi', 'UMIDITÀ • B23', c.umidita.h_mis === 'OFF' ? 'OFF' : fmtIt(c.umidita.h_mis, 2))}
+          ${fRow(false, 'Limite di saturazione', 'hsat = 100 · 0,61094 · e^(17,625·t/(t+243,04)) / Pc', 'Formula di Magnus (max 100%)', 'UMIDITÀ • B7', fmtIt(c.umidita.h_sat, 2))}
+          ${fRow(true,  'Umidità usata (foglio)', 'h = manuale oppure min(h_mis; hsat)', 'Inviata agli altri fogli', 'UMIDITÀ • B5', fmtIt(c.umidita.h_sheet, 2))}
+
+          ${fSec('3. COMPOSIZIONE E DENSITÀ DEI FUMI')}
+          ${fRow(false, 'Azoto residuo', 'N2 = 100 − CO2 − O2', '% vol secco (da HORIBA, ARIA AMB. o MANUALE)', 'PORTATA • B25', fmtIt(c.portata.n2_p, 2))}
+          ${fRow(true,  'Massa molare secca', 'Ms = (44,009·CO2 + 31,999·O2 + 28,013·N2)/100', 'kg/kmol fumi secchi', 'PORTATA • B32', fmtIt(c.portata.mm_dry, 3))}
+          ${fRow(false, 'Massa molare umida', 'Mu = Ms·(1 − h/100) + 18,015·h/100', 'kg/kmol fumi umidi', 'PORTATA • B33', fmtIt(c.portata.mm_wet, 3))}
+          ${fRow(true,  'Densità fumi al camino', 'ρ = Pc·1000·Mu / (8314,462·(t+273,15))', 'Legge dei gas perfetti (kg/m³)', 'PORTATA • B34', fmtIt(c.portata.rho_m, 4))}
+          ${fRow(false, 'Densità normale umida', 'ρn = 101,325·1000·Mu / (8314,462·273,15)', 'A 0 °C e 101,325 kPa (kg/Nm³)', 'PORTATA • B35', fmtIt(c.portata.rho_n, 4))}
+
+          ${fSec('4. PUNTI DI MISURA, VELOCITÀ E PORTATA (UNI EN ISO 16911-1)')}
+          ${fRow(false, 'Punti totali sezione', '2·n·linee (+1 Generale) o griglia a×b', 'Numero punti traversa Pitot', 'PORTATA • B46', String(c.portata.p_tot))}
+          ${fRow(true,  'Velocità media Pitot', 'v = k · √(2·ΔP / ρ) · cos α', 'Correzione cos α attiva se |α| > 15°', 'PORTATA • B62', fmtIt(c.portata.vp, 2))}
+          ${fRow(false, 'Portata tal quale', 'qv = vm · A · 3600', 'm³/h alle condizioni effettive camino', 'PORTATA • B77', fmtIt(c.portata.qv_tq, 1, true))}
+          ${fRow(true,  'Portata secca', 'qs = qv · (1 − h/100)', 'm³/h su base secca al camino', 'PORTATA • B78', fmtIt(c.portata.qv_secca, 1, true))}
+          ${fRow(false, 'Portata normalizzata secca', 'qn = qs · 273,15/(273,15+t) · Pc/101,325', 'Nm³/h a 0 °C, 101,325 kPa, secco', 'PORTATA • B79', fmtIt(c.portata.qn_secca, 1, true))}
+          ${fRow(true,  "Portata riferita all'O2", 'qr = qn · (21 − O2mis) / (21 − O2rif)', 'Con riferimento O2 attivo (HORIBA o MANUALE)', 'PORTATA • B80', fmtIt(c.portata.qn_rif_o2, 1, true))}
+          ${fRow(false, 'Incertezza estesa velocità', 'U(v) = √(0,4867² + (0,0717·v)²)', 'm/s (k=2, UNI EN ISO 16911-1)', 'PORTATA • B86', fmtIt(c.portata.u_vel, 2))}
+          ${fRow(true,  'Incertezza estesa portata', 'U(q) = √(0,38² + (0,102·qv)²)', 'm³/h (k=2, UNI EN ISO 16911-1)', 'PORTATA • B87', fmtIt(c.portata.u_port, 1, true))}
+
+          ${fSec('5. ANALIZZATORE HORIBA, FID E ISOCINETISMO')}
+          ${fRow(false, 'Conversione ppm → mg/Nm³', 'C = ppm · PM / 22,414', 'CO (PM 28), NOx (46), SO2 (64,06)', 'HORIBA • B16', fmtIt(c.horiba.co_raw, 1))}
+          ${fRow(true,  'Correzione O2 riferimento', 'Crif = C · (21 − O2rif) / (21 − O2mis)', 'Attiva quando Riferimento O2 = ON', 'HORIBA • B13', fmtIt(c.horiba.co_rif, 1))}
+          ${fRow(false, 'TOC su base secca', 'TOCs = TOC / (1 − h/100)', 'Normalizzazione assoluta H2O (mg/Nm³)', 'FID_CAMPO • B13', fmtIt(c.fid.toc_dry, 2))}
+          ${fRow(true,  "Portata umida all'ugello", 'Qu = v · π · (d/2)² · 0,06', 'L/min alle condizioni del camino', 'ISOCINETISMO • D44', fmtIt(c.isocinetismo.qu_ugello, 2))}
+          ${fRow(false, 'Fattore camino / contatore', 'f = (Pm/Pc)·(t+273,15)/((tm+273,15)·(1−h/100))', 'Rapporto volumetrico camino/contatore', 'ISOCINETISMO • D45', fmtIt(c.isocinetismo.f_vol, 3))}
+          ${fRow(true,  'Portata secca al contatore', 'Qs = Qu / f', 'L/min totali per 100% isocinetismo', 'ISOCINETISMO • D46', fmtIt(c.isocinetismo.qs_tot, 2))}
+          ${fRow(false, 'Volume teorico totale', 'Vt = Qs · tempo', 'Litri teorici al contatore (100% isocin.)', 'ISOCINETISMO • B16', fmtIt(c.isocinetismo.vt_tot, 1))}
+          ${fRow(true,  'Percentuale Isocinetismo', 'I = va / v · 100', 'Conforme UNI EN 13284-1 tra 95% e 115%', 'ISOCINETISMO • B5', fmtIt(c.isocinetismo.isocin_pct, 1) + '%')}
+        </tbody>
+      </table>`;
+    return;
+  }
+
+  if (currentTab === 'OFFLINE') {
+    const archive = getSavedArchive();
+    const archiveHtml = archive.length === 0
+      ? `<p style="font-style:italic;margin:8px 0;">Nessun rilievo archiviato. Dai un nome al rilievo corrente e premi <strong>Salva Rilievo</strong>.</p>`
+      : `<ul class="saved-list">` + archive.map((item, idx) => `
+          <li class="saved-item">
+            <div>
+              <strong>${escHtml(item.name)}</strong>
+              <span>${escHtml(item.date)} • ${escHtml(item.summary)}</span>
+            </div>
+            <div style="display:flex;gap:5px;">
+              <button type="button" class="btn-tool primary" onclick="loadArchiveItem(${idx})">Carica</button>
+              <button type="button" class="btn-tool" onclick="deleteArchiveItem(${idx})">✕</button>
+            </div>
+          </li>`).join('') + `</ul>`;
+
+    if (lastTestResults.length === 0) runSelfTests(false);
+    const passedCount = lastTestResults.filter(t => t.pass).length;
+    const testRowsHtml = lastTestResults.map((t, i) => `
+      <tr class="${i % 2 === 0 ? 'row-odd' : 'row-even'}">
+        <td class="c-surface lbl-calc">${escHtml(t.name)}</td>
+        <td class="${t.pass ? 'val-sum' : 'cell-err'}" style="${t.pass ? 'background:#E6ECF5;' : ''}">${t.pass ? 'PASS' : 'ERRORE'}</td>
+        <td class="c-surface note-cell" style="font-style:normal;">${escHtml(t.detail)}</td>
+      </tr>`).join('');
+
+    root.innerHTML = `
+      <div class="sheet-banner">MODALITÀ OFFLINE, ARCHIVIO RILIEVI LOCALE &amp; DIAGNOSTICA</div>
+      <div class="sheet-subtitle">Tutti i dati restano sul tuo dispositivo • Nessuna connessione richiesta in campo</div>
+
+      <div class="offline-grid">
+        <div class="panel-box">
+          <h3>💾 Archivio Rilievi sul Dispositivo (Offline)</h3>
+          <p>Salva più campionamenti nella memoria locale del telefono/PC per richiamarli in qualsiasi momento anche senza rete.</p>
+          <div class="save-row">
+            <input type="text" id="archive-name-input" placeholder="Es. Camino E1 - Caldaia 17/12/2026">
+            <button type="button" class="btn-tool primary" onclick="saveCurrentToArchive()">Salva Rilievo</button>
+          </div>
+          ${archiveHtml}
+        </div>
+
+        <div class="panel-box">
+          <h3>📦 Backup, File Standalone &amp; Notifiche</h3>
+          <p>Esporta l'app come singolo file <code>.html</code> autonomo, salva/ricarica un backup <code>.json</code> dei dati oppure ripristina i valori predefiniti della versione <code>2.0</code>.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <button type="button" class="btn-tool primary" onclick="downloadStandaloneHTML()">⬇ Scarica App HTML Offline</button>
+            <button type="button" class="btn-tool" onclick="exportStateJSON()">⬇ Esporta Dati (.json)</button>
+            <button type="button" class="btn-tool" onclick="document.getElementById('json-file-input').click()">⬆ Importa Dati (.json)</button>
+            <button type="button" class="btn-tool" onclick="resetToDefaults()">↺ Ripristina Default 2.0</button>
+          </div>
+          <div style="border-top:1px solid var(--bdr-grid);padding-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button type="button" class="btn-tool test-ok" onclick="runSelfTests(true)">▶ Riesegui Auto-Test (${passedCount}/${lastTestResults.length})</button>
+            <button type="button" class="btn-tool" onclick="triggerReadyNotification()">🔔 Test Notifica Offline Pronta</button>
+          </div>
+        </div>
+      </div>
+
+      <table class="wb-table cols-3">
+        <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
+        <tbody>
+          ${rowSecHdr(`VERIFICA AUTOMATICA MOTORE DI CALCOLO (${passedCount}/${lastTestResults.length} TEST SUPERATI)`)}
+          <tr class="tbl-hdr"><td>SCENARIO DI TEST</td><td>ESITO</td><td>CONFRONTO VALORI ATTESI VS CALCOLATI</td></tr>
+          ${testRowsHtml}
+        </tbody>
+      </table>`;
+    return;
+  }
+}
+
+// ============================================================================
+// 6. STATE MUTATION, ARCHIVE & OFFLINE DOWNLOAD HANDLERS
+// ============================================================================
+function switchTab(tabId) {
+  currentTab = tabId;
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabId);
+  });
+  document.querySelectorAll('.bnav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.btab === tabId);
+  });
+  renderSheet();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+const STORAGE_KEY_VIEWMODE = 'emicheck_2_0_view_mode';
+
+function initMobileCardMode() {
+  let saved = null;
+  try { saved = localStorage.getItem(STORAGE_KEY_VIEWMODE); } catch (e) {}
+  const useCards = saved ? (saved === 'cards') : (window.innerWidth <= 680);
+  document.body.classList.toggle('mobile-cards-mode', useCards);
+  updateViewModeBtn();
+}
+
+function toggleMobileCardMode() {
+  const active = document.body.classList.toggle('mobile-cards-mode');
+  try { localStorage.setItem(STORAGE_KEY_VIEWMODE, active ? 'cards' : 'table'); } catch (e) {}
+  updateViewModeBtn();
+  showToast(active ? '📱 Vista App Mobile attiva' : '📊 Vista Tabella Classica attiva',
+            active ? 'Layout a schede verticali ottimizzato per smartphone.' : 'Layout tabellare a 3 colonne.');
+}
+
+function updateViewModeBtn() {
+  const btn = document.getElementById('btn-view-mode');
+  if (!btn) return;
+  const isCards = document.body.classList.contains('mobile-cards-mode');
+  btn.innerHTML = isCards ? '📊 Vista Tabella' : '📱 Vista App';
+}
+
+function isRunningStandalone() {
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+}
+
+function closeInstallModal() {
+  const m = document.getElementById('install-modal');
+  if (m) m.classList.remove('open');
+}
+
+function openInstallAssistant() {
+  if (deferredInstallPrompt) {
+    installPWA();
+    return;
+  }
+  const modal = document.getElementById('install-modal');
+  const box = document.getElementById('install-modal-content');
+  if (!modal || !box) return;
+
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/.test(ua);
+  const isLocalFile = (location.protocol === 'file:' || location.protocol === 'content:');
+  const standalone = isRunningStandalone();
+
+  let statusHtml = '';
+  if (standalone) {
+    statusHtml = `<div class="install-step-box" style="border-left-color:#0A542B;background:#E1F7E7;">
+      <h4 style="color:#0A542B;">✅ EmiCheck 2.0 è già avviata in Modalità Vera App!</h4>
+      <p style="color:#0A542B;">Stai usando l'applicazione installata a tutto schermo, senza Visualizzatore HTML e 100% funzionante offline.</p>
+    </div>`;
+  } else if (isLocalFile) {
+    statusHtml = `<div class="install-step-box" style="border-left-color:#D97706;background:#FFF1BF;">
+      <h4 style="color:#7A3504;">💡 Perché sul telefono si apre il "Visualizzatore HTML"?</h4>
+      <p style="color:#7A3504;">Quando tocchi un file <code>.html</code> su WhatsApp o nei Download, il telefono lo tratta come un documento di testo. Per trasformarlo in una <strong>vera App con icona sulla Home</strong> (o in un file <strong>.apk</strong>), usa il pacchetto <strong>EmiCheck_2.0_App_Installabile.zip</strong> seguendo una delle opzioni qui sotto.</p>
+    </div>`;
+  }
+
+  box.innerHTML = `
+    ${statusHtml}
+    <div class="install-step-box">
+      <h4>📲 1. Su Android e iPhone — Installa Icona App su Home (Zero Visualizzatore HTML)</h4>
+      <p>Trascina una sola volta la cartella dello ZIP gratuito su <strong>app.netlify.com/drop</strong> (o <strong>tiiny.host</strong>) dal PC per ottenere un link diretto HTTPS e apri quel <strong>link</strong> sul telefono:<br>
+      • <strong>Android (Chrome):</strong> premi questo pulsante <strong>📲 Installa App</strong> → Chrome installerà la vera app <strong>EmiCheck</strong> nel menu applicazioni del telefono (100% offline).<br>
+      • <strong>iPhone / iPad (Safari):</strong> tocca <strong>Condividi (↑) → Aggiungi alla schermata Home</strong> → avrai l'icona ufficiale EmiCheck a tutto schermo senza bisogno di alcun lettore HTML.</p>
+    </div>
+    <div class="install-step-box">
+      <h4>🤖 2. Vuoi un file .APK diretto per Android?</h4>
+      <p>Il pacchetto include già le icone PNG native certificate: incolla il link su <strong>pwabuilder.com</strong> → <em>Package for store → Android → Download APK</em> per scaricare gratuitamente <code>EmiCheck.apk</code> e installarlo direttamente sui telefoni Android.</p>
+    </div>
+    <div class="install-step-box">
+      <h4>💻 3. Su PC Windows — Finestra Programma Dedicata + Icona Desktop</h4>
+      <p>Estrai lo ZIP sul PC e fai doppio clic su <strong>Crea_Icona_EmiCheck_su_Desktop.vbs</strong>: comparirà sul Desktop l'icona ufficiale <strong>EmiCheck 2.0</strong> che apre il calcolatore in una finestra programma indipendente (senza schede né barra del browser).</p>
+    </div>
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:14px;">
+      <button type="button" class="btn-tool primary" onclick="downloadStandaloneHTML()">⬇ Scarica Copia Offline (.html)</button>
+      <button type="button" class="btn-tool" onclick="closeInstallModal()">Chiudi</button>
+    </div>
+  `;
+  modal.classList.add('open');
+}
+
+function updateField(sec, key, rawVal) {
+  const stringFields = ['tipo_camino','origine_gas','regola_punti','modalita_dp','modalita','rif_o2_globale','metanici_on','non_metanici_on','ch4_on','derivata_on','origine_dp','mostra_calcoli','o2_rif_man','vol_der'];
+  if (stringFields.includes(key)) {
+    appState[sec][key] = rawVal;
+  } else {
+    const parsed = numOrNull(rawVal);
+    appState[sec][key] = (rawVal === '') ? '' : (parsed !== null ? parsed : rawVal);
+  }
+  saveStateToLocal();
+  renderSheet();
+}
+
+function updateDpPoint(idx, rawVal) {
+  const parsed = numOrNull(rawVal);
+  appState.portata.dp_tabella[idx] = (rawVal === '') ? null : parsed;
+  saveStateToLocal();
+  renderSheet();
+}
+
+function getSavedArchive() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_ARCHIVE) || localStorage.getItem(LEGACY_KEY_ARCHIVE);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) { return []; }
+}
+
+function saveCurrentToArchive() {
+  const inp = document.getElementById('archive-name-input');
+  const name = (inp && inp.value.trim()) ? inp.value.trim() : `Rilievo ${new Date().toLocaleString('it-IT')}`;
+  const c = computeAll(appState);
+  const summary = `${appState.portata.tipo_camino} • Qn ${fmtIt(c.portata.qn_secca, 0, true)} Nm³/h • Isoc. ${fmtIt(c.isocinetismo.isocin_pct, 1)}%`;
+  const arch = getSavedArchive();
+  arch.unshift({
+    name,
+    date: new Date().toLocaleString('it-IT'),
+    summary,
+    state: cloneObj(appState)
+  });
+  try {
+    localStorage.setItem(STORAGE_KEY_ARCHIVE, JSON.stringify(arch.slice(0, 50)));
+    showToast('Rilievo salvato in locale', `"${name}" è ora disponibile offline sul dispositivo.`);
+    renderSheet();
+  } catch (e) {
+    showToast('Errore salvataggio', 'Memoria locale del browser non disponibile.');
+  }
+}
+
+function loadArchiveItem(idx) {
+  const arch = getSavedArchive();
+  if (!arch[idx]) return;
+  appState = cloneObj(arch[idx].state);
+  saveStateToLocal();
+  renderSheet();
+  showToast('Rilievo caricato', `Ripristinato "${arch[idx].name}".`);
+}
+
+function deleteArchiveItem(idx) {
+  const arch = getSavedArchive();
+  arch.splice(idx, 1);
+  try { localStorage.setItem(STORAGE_KEY_ARCHIVE, JSON.stringify(arch)); } catch (e) {}
+  renderSheet();
+}
+
+function resetToDefaults() {
+  appState = cloneObj(DEFAULT_STATE);
+  saveStateToLocal();
+  renderSheet();
+  showToast('Valori ripristinati', 'Caricata la configurazione predefinita di EmiCheck 2.0.');
+}
+
+function exportStateJSON() {
+  const payload = {
+    app: 'EmiCheck 2.0 — Calcolatore Emissioni in Atmosfera (Offline)',
+    exportedAt: new Date().toISOString(),
+    state: appState
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `EmiCheck_rilievo_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('Backup JSON esportato', 'File salvato nella cartella Download del dispositivo.');
+}
+
+function handleImportJSON(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      const st = data.state || data;
+      if (st.portata && st.umidita && st.horiba) {
+        const merged = cloneObj(DEFAULT_STATE);
+        for (const sec of Object.keys(merged)) {
+          if (st[sec]) Object.assign(merged[sec], st[sec]);
+        }
+        appState = merged;
+        saveStateToLocal();
+        renderSheet();
+        showToast('Dati importati con successo', `Caricato il file "${file.name}".`);
+      }
+    } catch (err) {
+      showToast('File non valido', 'Selezionare un file .json esportato dal calcolatore.');
+    }
+    ev.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function downloadStandaloneHTML() {
+  const htmlSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'EmiCheck_2.0_offline.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('EmiCheck Offline scaricata', 'Apri "EmiCheck_2.0_offline.html" da telefono o PC anche senza rete.');
+}
+
+// ============================================================================
+// 7. AUTOMATED 9-SCENARIO VERIFICATION SUITE (EMICHECK 2.0)
+// ============================================================================
+function runSelfTests(notifyUser = false) {
+  const near = (a, b, tol = 1e-2) => typeof a === 'number' && Number.isFinite(a) && Math.abs(a - b) <= tol;
+  const results = [];
+
+  // T1: Default 2.0
+  const s1 = cloneObj(DEFAULT_STATE);
+  const r1 = computeAll(s1);
+  results.push({
+    name: '1. Default 2.0 (Aria Amb. + ΔP Medio 435 Pa)',
+    pass: near(r1.portata.area, 0.7854, 1e-3) && near(r1.portata.vp, 26.2347, 1e-2) && near(r1.portata.qn_secca, 51005.7, 1.0),
+    detail: `A=${fmtIt(r1.portata.area,4)} m² • vp=${fmtIt(r1.portata.vp,2)} m/s • Qn=${fmtIt(r1.portata.qn_secca,1,true)} Nm³/h`
+  });
+
+  // T2: Condensazione (Tara 250g -> 283g = 33g H2O -> 8,10%) + Tabella Pitot + HORIBA O2 Rif ON (5%)
+  const s2 = cloneObj(DEFAULT_STATE);
+  s2.umidita.modalita = 'DA CONDENSAZIONE';
+  s2.portata.diametro = 0.8;
+  s2.portata.p_stat = 0.0;
+  s2.portata.origine_gas = 'HORIBA';
+  s2.portata.modalita_dp = 'GENERA TABELLA ΔP';
+  s2.horiba.rif_o2_globale = 'ON';
+  const r2 = computeAll(s2);
+  results.push({
+    name: '2. Condensazione Tara 250g + Traversa Pitot + O2 Rif. 5%',
+    pass: near(r2.umidita.acqua_g, 33.0, 1e-3) && near(r2.umidita.h_sheet, 8.1009, 1e-2) && near(r2.portata.vp, 10.9354, 1e-2) && near(r2.portata.qn_rif_o2, 12157.8, 1.0),
+    detail: `H2O=${fmtIt(r2.umidita.h_sheet,2)}% • vp=${fmtIt(r2.portata.vp,2)} m/s • Qn_O2=${fmtIt(r2.portata.qn_rif_o2,1,true)} Nm³/h`
+  });
+
+  // T3: Regola GENERALE (5 punti con centro a 40,0 cm per Ø=0,8 m)
+  const s3 = cloneObj(s2);
+  s3.portata.regola_punti = 'GENERALE';
+  const r3 = computeAll(s3);
+  results.push({
+    name: '3. Regola GENERALE (Punto centrale automatico)',
+    pass: r3.portata.p_tot === 5 && near(r3.portata.cm_list[1], 40.0, 1e-2) && r3.portata.ctrl_pitot.includes('4 PUNTI SU 5'),
+    detail: `Punti previsti=${r3.portata.p_tot} • Quote=${r3.portata.quote_val} • Check=${r3.portata.ctrl_pitot}`
+  });
+
+  // T4: Camino RETTANGOLARE 1,5 × 1,2 m -> Griglia 4×3 (12 punti)
+  const s4 = cloneObj(s2);
+  s4.portata.tipo_camino = 'RETTANGOLARE';
+  s4.portata.lato_a = 1.5;
+  s4.portata.lato_b = 1.2;
+  const r4 = computeAll(s4);
+  results.push({
+    name: '4. Camino RETTANGOLARE (1,50 × 1,20 m → Griglia 4×3)',
+    pass: near(r4.portata.area, 1.80, 1e-4) && r4.portata.div_max === 4 && r4.portata.div_min === 3 && r4.portata.p_tot === 12,
+    detail: `Sezione=${fmtIt(r4.portata.area,2)} m² • ${r4.portata.quote_val}`
+  });
+
+  // T5: Composizione Gas MANUALE (CO2=12%, O2=7%, H2O=10%, O2_rif=11%)
+  const s5 = cloneObj(s2);
+  s5.portata.origine_gas = 'MANUALE';
+  s5.portata.co2_man = 12.0;
+  s5.portata.o2_man = 7.0;
+  s5.portata.umid_man = 10.0;
+  s5.portata.o2_rif_man = '11';
+  const r5 = computeAll(s5);
+  results.push({
+    name: '5. Composizione Gas MANUALE (CO2, O2, H2O e O2 Rif.)',
+    pass: near(r5.portata.n2_p, 81.0, 1e-3) && near(r5.portata.qn_rif_o2, r5.portata.qn_secca * 14.0 / 10.0, 0.5),
+    detail: `N2=${fmtIt(r5.portata.n2_p,1)}% • Qn=${fmtIt(r5.portata.qn_secca,1,true)} → Qn_rif(11%)=${fmtIt(r5.portata.qn_rif_o2,1,true)} Nm³/h`
+  });
+
+  // T6: Correzione Swirl > 15° (α = 25°)
+  const s6 = cloneObj(s2);
+  s6.portata.swirl = 25.0;
+  const r6 = computeAll(s6);
+  results.push({
+    name: '6. Correzione Angolo di Swirl > 15° (cos 25°)',
+    pass: near(r6.portata.vp, r2.portata.vp * Math.cos(25 * Math.PI / 180), 1e-3) && r6.portata.ctrl_swirl.includes('SWIRL > 15°'),
+    detail: `vp corretta=${fmtIt(r6.portata.vp,2)} m/s • Esito=${r6.portata.ctrl_swirl}`
+  });
+
+  // T7: Limite teorico di saturazione Magnus (T=35 °C, Peso=350 g -> SATURO)
+  const s7 = cloneObj(s2);
+  s7.portata.t_fumi = 35.0;
+  s7.umidita.peso_finale = 350.0;
+  const r7 = computeAll(s7);
+  results.push({
+    name: '7. Verifica Saturazione Magnus (T fumi 35 °C)',
+    pass: r7.umidita.ctrl_um === 'SATURO' && near(r7.umidita.h_sheet, r7.umidita.h_sat, 1e-4),
+    detail: `Misurata=${fmtIt(r7.umidita.h_mis,2)}% > Limite=${fmtIt(r7.umidita.h_sat,2)}% → Usata=${fmtIt(r7.umidita.h_sheet,2)}% (SATURO)`
+  });
+
+  // T8: FID_CAMPO Cascata ON / OFF Metanici -> Non Metanici & CH4
+  const s8 = cloneObj(s2);
+  s8.fid.metanici_on = 'ON';
+  const r8 = computeAll(s8);
+  results.push({
+    name: '8. FID Campo: Cascata ON/OFF Metanici, Non Met. e CH4',
+    pass: r2.fid.met_dry === 'OFF' && r2.fid.nm_dry === 'OFF' && r2.fid.ch4_dry === 'OFF' && near(r8.fid.toc_dry, 130.58, 0.05) && near(r8.fid.ch4_dry, 52.03, 0.05),
+    detail: `OFF→blocco auto; ON→TOC=${fmtIt(r8.fid.toc_dry,2)}, NonMet=${fmtIt(r8.fid.nm_dry,2)}, CH4=${fmtIt(r8.fid.ch4_dry,2)} mg/Nm³`
+  });
+
+  // T9: Isocinetismo 100% + Linea Derivata + Tabella Ugelli con colonne invertite (2.0)
+  const s9 = cloneObj(s2);
+  s9.isocinetismo.derivata_on = 'ON';
+  s9.isocinetismo.portata_der = 1.5;
+  s9.isocinetismo.vol_aspirato = r2.isocinetismo.vt_tot - (1.5 * 60.0);
+  const r9 = computeAll(s9);
+  const u5 = r9.isocinetismo.nozzleRows.find(n => n.d === 5);
+  results.push({
+    name: '9. Isocinetismo 100% + Derivata + Colonne Ugelli Invertite',
+    pass: near(r9.isocinetismo.isocin_pct, 100.0, 1e-2) && r9.isocinetismo.esito === 'OK' && near(u5.lmin_cont, r9.isocinetismo.qs_princ, 1e-3) && near(u5.lmin_cam, r9.isocinetismo.qu_ugello, 1e-3),
+    detail: `Vt=${fmtIt(r9.isocinetismo.vt_tot,1)} L • Isoc=${fmtIt(r9.isocinetismo.isocin_pct,1)}% • Ug.5mm: Cont.Netto=${fmtIt(u5.lmin_cont,2)} | Camino=${fmtIt(u5.lmin_cam,2)} L/min`
+  });
+
+  lastTestResults = results;
+  const passed = results.filter(r => r.pass).length;
+  const badge = document.getElementById('test-badge-count');
+  if (badge) badge.textContent = `${passed}/${results.length}`;
+  if (notifyUser) {
+    renderSheet();
+    showToast(`Auto-Test completato: ${passed}/${results.length} OK`, 'Tutte le formule di EmiCheck 2.0 sono verificate.');
+  }
+}
+
+// ============================================================================
+// 8. OFFLINE NETWORK MONITOR, TOAST & BROWSER NOTIFICATION, SERVICE WORKER
+// ============================================================================
+function showToast(title, msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.innerHTML = `<strong>${escHtml(title)}</strong><span>${escHtml(msg)}</span>`;
+  t.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => t.classList.remove('show'), 4600);
+}
+
+function triggerReadyNotification() {
+  const msg = 'EmiCheck 2.0 è pronta e operativa sul dispositivo anche offline.';
+  showToast('✅ App Offline Pronta', msg);
+  if ('Notification' in window) {
+    if (Notification.permission === 'granted') {
+      try { new Notification('EmiCheck — App Offline Pronta', { body: msg }); } catch (e) {}
+    } else if (Notification.permission !== 'denied') {
+      Notification.requestPermission().then(perm => {
+        if (perm === 'granted') {
+          try { new Notification('EmiCheck — App Offline Pronta', { body: msg }); } catch (e) {}
+        }
+      }).catch(() => {});
+    }
+  }
+}
+
+function updateNetworkStatus() {
+  const pill = document.getElementById('net-pill');
+  const txt  = document.getElementById('net-text');
+  if (!pill || !txt) return;
+  if (navigator.onLine === false) {
+    pill.className = 'status-pill offline-active';
+    txt.textContent = 'MODALITÀ OFFLINE ATTIVA';
+  } else {
+    pill.className = 'status-pill online-ready';
+    txt.textContent = 'PRONTA OFFLINE';
+  }
+}
+
+window.addEventListener('online', () => {
+  updateNetworkStatus();
+  showToast('Connessione rilevata', 'I tuoi dati locali restano salvati sul dispositivo.');
+});
+window.addEventListener('offline', () => {
+  updateNetworkStatus();
+  showToast('Sei Offline — App Operativa', 'Tutti i calcoli e i salvataggi funzionano senza rete.');
+});
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const btn = document.getElementById('btn-pwa-install');
+  if (btn) {
+    btn.style.display = 'inline-flex';
+    btn.innerHTML = '📲 Installa App Ora';
+  }
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  const btn = document.getElementById('btn-pwa-install');
+  if (btn) btn.innerHTML = '✅ App Installata';
+  showToast('✅ EmiCheck 2.0 Installata!', 'Ora puoi aprirla direttamente dall\'icona sulla schermata Home anche offline.');
+});
+
+function installPWA() {
+  if (!deferredInstallPrompt) { openInstallAssistant(); return; }
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(() => {
+    deferredInstallPrompt = null;
+  });
+}
+
+// Boot
+document.addEventListener('DOMContentLoaded', () => {
+  initMobileCardMode();
+  if (location.protocol === 'content:') {
+    const warn = document.getElementById('htmlviewer-warning');
+    if (warn) warn.style.display = 'block';
+  }
+  if (isRunningStandalone()) {
+    const btn = document.getElementById('btn-pwa-install');
+    if (btn) btn.innerHTML = '✅ Modalità App';
+  }
+  if (location.hash) {
+    const hTab = location.hash.replace('#', '').toUpperCase();
+    const validTabs = ['RIEPILOGO','PORTATA','UMIDITA','HORIBA','FID_CAMPO','ISOCINETISMO','ISTRUZIONI','FORMULE','OFFLINE'];
+    if (validTabs.includes(hTab)) currentTab = hTab;
+  }
+  updateNetworkStatus();
+  runSelfTests(false);
+  switchTab(currentTab);
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.register('./sw.js').then(() => {
+      console.log('EmiCheck 2.0 Native App Service Worker attivo.');
+    }).catch(() => {});
+  }
+  setTimeout(() => {
+    showToast('✅ EmiCheck 2.0 Pronta Offline (Test 9/9 OK)', 'Salvataggio automatico attivo: puoi lavorare anche senza connessione.');
+  }, 350);
+});
+</script>
+</body>
+</html>

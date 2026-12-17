@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0B2545"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="#1D3557" stroke="#365F8A" stroke-width="8"/>
+  <path d="M168 388 L188 176 L268 176 L288 388 Z" fill="#E6ECF5" stroke="#0B2545" stroke-width="10"/>
+  <rect x="178" y="152" width="100" height="26" rx="6" fill="#365F8A"/>
+  <path d="M228 128 C228 92, 278 102, 296 74 C312 50, 356 58, 370 82 C384 106, 344 130, 308 126 C278 122, 252 140, 228 128 Z" fill="#E4F0FB" opacity="0.9"/>
+  <circle cx="348" cy="296" r="76" fill="#E1F7E7" stroke="#0A542B" stroke-width="12"/>
+  <path d="M314 298 L338 322 L384 272" fill="none" stroke="#0A542B" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="256" y="454" font-family="Segoe UI, Arial, sans-serif" font-size="44" font-weight="800" fill="#FFFFFF" text-anchor="middle" letter-spacing="1">EmiCheck</text>
+</svg>
