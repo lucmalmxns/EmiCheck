@@ -1,9 +1,9 @@
 {
   "id": "./index.html",
-  "name": "EmiCheck 2.0 — Calcolatore Emissioni in Atmosfera",
+  "name": "EmiCheck v2.5 — Calcolatore Emissioni in Atmosfera",
   "short_name": "EmiCheck",
-  "version": "2.0",
-  "description": "Applicazione offline per campionamento emissioni in atmosfera: Portata Pitot UNI 16911-1, Umidità UNI 14790, Gas Horiba, FID e Isocinetismo UNI 13284-1.",
+  "version": "2.5",
+  "description": "EmiCheck v2.5: applicazione offline per campionamento emissioni in atmosfera (Portata Pitot UNI 16911-1, Umidità UNI 14790, Gas Horiba, FID, Isocinetismo UNI 13284-1 e Metodi + Timer).",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -60,14 +60,14 @@
       "sizes": "540x960",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "EmiCheck 2.0 — Vista Smartphone Campo"
+      "label": "EmiCheck v2.5 — Vista Smartphone Campo"
     },
     {
       "src": "screenshot-wide.png",
       "sizes": "1280x720",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "EmiCheck 2.0 — Quadro Sinottico Desktop"
+      "label": "EmiCheck v2.5 — Quadro Sinottico Desktop"
     }
   ],
   "shortcuts": [
@@ -87,6 +87,18 @@
       "name": "Verifica Isocinetismo",
       "short_name": "Isocinetismo",
       "url": "./index.html#ISOCINETISMO",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Metodi & Timer",
+      "short_name": "Metodi",
+      "url": "./index.html#METODI",
       "icons": [
         {
           "src": "icon-192.png",

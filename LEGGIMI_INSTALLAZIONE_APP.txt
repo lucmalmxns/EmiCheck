@@ -1,45 +1,50 @@
 ======================================================================
-EMICHECK 2.0 — PACCHETTO "VERA APP" (ANDROID, IPHONE E PC WINDOWS/MAC)
+EMICHECK v2.5 — PACCHETTO "VERA APP" (SENZA CARTA DI CREDITO)
 ======================================================================
 
 Perché si apriva il "Visualizzatore HTML" sul telefono?
 Quando tocchi un file .html su WhatsApp o nei Download, Android e iOS lo
 aprono come documento di testo con un visualizzatore bloccato.
 
-Con questo pacchetto puoi usare EmiCheck 2.0 come VERA APP senza mai
-passare dal Visualizzatore HTML:
+Con questo pacchetto puoi installare EmiCheck v2.5 come VERA APP con icona
+sulla schermata Home a costo zero e SENZA inserire alcuna carta di credito.
 
 ----------------------------------------------------------------------
-1) SU SMARTPHONE ANDROID E IPHONE (ICONA APP SULLA SCHERMATA HOME)
+1) SU SMARTPHONE ANDROID E IPHONE TRAMITE GITHUB PAGES (ZERO CARTA)
 ----------------------------------------------------------------------
-Passaggio unico (richiede 20 secondi da PC):
-1. Apri nel browser la pagina gratuita https://app.netlify.com/drop
-2. Trascina al centro della pagina QUESTO FILE ZIP (o la cartella estratta).
-3. Copia il link HTTPS generato (es. https://emicheck-xyz.netlify.app) e
-   inviatelo su WhatsApp.
-4. Tocca il link sul telefono (un link NON apre mai il Visualizzatore HTML!):
-   - Su ANDROID (Chrome): tocca il pulsante verde "📲 Installa App Ora" in alto.
-     Chrome installerà la vera applicazione EmiCheck nel menu App del telefono!
-   - Su IPHONE / IPAD (Safari): tocca Condividi (↑) -> "Aggiungi alla schermata Home".
-     Comparirà l'icona ufficiale EmiCheck a tutto schermo!
-5. Fatto! Da questo momento si apre dall'icona sulla Home in 0,2 secondi e
-   funziona al 100% OFFLINE anche in Modalità Aereo.
+1. Estrai questa cartella ZIP sul PC (es. in Documenti\EmiCheck_v2.5).
+2. Vai su https://github.com e accedi o registrati col piano gratuito
+   "Free" (richiede solo email e password, NESSUNA carta di credito).
+3. Clicca "+" in alto a destra -> "New repository":
+   - Nome repository: emicheck
+   - Visibilità: Public
+   - Spunta "Add a README file" e clicca "Create repository".
+4. Clicca "Add file" -> "Upload files", trascina TUTTI i file estratti
+   dalla cartella (index.html, manifest.json, sw.js, icone .png, ecc. -
+   NON il file .zip chiuso!) e premi il tasto verde "Commit changes".
+5. Nel menu in alto clicca "Settings" -> a sinistra clicca "Pages":
+   - Sotto "Branch", cambia "None" in "main" e clicca "Save".
+6. Attendi circa 60 secondi e ricarica la pagina: in alto apparirà il tuo
+   link https://tuo-username.github.io/emicheck/
+7. Inviati il link sul telefono e aprilo:
+   - Su ANDROID (Chrome): premi "📲 Installa App Ora" in alto.
+   - Su IPHONE / IPAD (Safari): tocca Condividi (↑) -> "Aggiungi alla
+     schermata Home".
+8. Fatto! L'app EmiCheck comparirà tra le app del telefono e funzionerà
+   al 100% OFFLINE anche in Modalità Aereo.
 
 ----------------------------------------------------------------------
-2) VUOI UN FILE .APK DIRETTO DA INSTALLARE SU ANDROID?
+2) VUOI UN FILE .APK DIRETTO DA INSTALLARE SU ANDROID? (ZERO CARTA)
 ----------------------------------------------------------------------
-Questo pacchetto include le icone PNG native e gli screenshot certificati:
-1. Vai su https://www.pwabuilder.com e incolla il link ottenuto al punto 1.
+1. Vai su https://www.pwabuilder.com (servizio gratuito open-source,
+   non richiede account né carta) e incolla il link GitHub Pages del punto 1.
 2. Clicca "Package for store" -> "Android" -> "Download Package".
-3. Otterrai gratuitamente il file EmiCheck.apk da inviare e installare
-   direttamente sui telefoni Android della squadra!
+3. Otterrai il file EmiCheck.apk installabile direttamente su Android!
 
 ----------------------------------------------------------------------
-3) SU PC WINDOWS (PROGRAMMA CON ICONA SUL DESKTOP, SENZA BROWSER)
+3) SU PC WINDOWS (NESSUN SITO NÉ ACCOUNT — 100% LOCALE)
 ----------------------------------------------------------------------
-1. Estrai questa cartella sul PC (es. in Documenti\EmiCheck_2.0).
+1. Estrai questa cartella sul PC.
 2. Fai doppio clic su: Crea_Icona_EmiCheck_su_Desktop.vbs
-   -> Verrà creata sul Desktop l'icona ufficiale "EmiCheck 2.0"!
-3. Aprendo l'icona (o facendo doppio clic su Avvia_EmiCheck_Finestra_App.vbs),
-   EmiCheck 2.0 si apre come programma indipendente in finestra propria,
-   senza barra degli indirizzi e senza schede del browser (100% offline).
+   -> Crea sul Desktop l'icona ufficiale "EmiCheck v2.5" che apre l'app in
+      una finestra programma indipendente senza schede del browser!
