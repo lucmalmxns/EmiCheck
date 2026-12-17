@@ -168,45 +168,12 @@
     font-weight: 700;
   }
 
-  /* Sheet Navigation Tabs */
-  .tabs-bar {
-    background: #162B46;
-    display: flex;
-    overflow-x: auto;
-    padding: 6px 12px 0 12px;
-    gap: 4px;
-    border-bottom: 3px solid var(--sec-hdr-bg);
-    scrollbar-width: thin;
-  }
-  .tab-btn {
-    background: #203A5A;
-    color: #D2E1F0;
-    border: 1px solid #355478;
-    border-bottom: none;
-    border-radius: 8px 8px 0 0;
-    padding: 8px 13px;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-    font-family: inherit;
-    transition: background 0.15s, color 0.15s;
-    border-top: 3px solid transparent;
-  }
-  .tab-btn:hover {
-    background: #2A4B73;
-    color: #FFFFFF;
-  }
-  .tab-btn.active {
-    background: var(--page-bg);
-    color: var(--banner-bg);
-    border-top-color: #4EA8DE;
-  }
+  /* Unified Single Bottom Navigation (top tabs removed) */
 
   /* Main Sheet Container */
   .container {
     max-width: 1080px;
-    margin: 16px auto 40px auto;
+    margin: 16px auto calc(94px + env(safe-area-inset-bottom, 0px)) auto;
     padding: 0 12px;
   }
   .sheet-card {
@@ -470,7 +437,7 @@
   /* Toast Notification Banner */
   .toast-banner {
     position: fixed;
-    bottom: 18px;
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
     right: 18px;
     background: var(--banner-bg);
     color: var(--white);
@@ -650,42 +617,85 @@
     text-align: center !important;
   }
 
-  /* Bottom App Navigation Bar for Smartphones */
+  /* Single Scrollable Bottom App Navigation Dock (All Devices) */
   .bottom-nav {
-    display: none;
+    display: flex;
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
     background: var(--banner-bg);
     border-top: 2px solid #365F8A;
-    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)) 4px;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)) 10px;
     z-index: 120;
-    box-shadow: 0 -3px 14px rgba(11,37,69,0.26);
-    justify-content: space-around;
-    align-items: center;
+    box-shadow: 0 -4px 16px rgba(11,37,69,0.28);
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    gap: 6px;
+    align-items: stretch;
+  }
+  .bottom-nav::-webkit-scrollbar {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .bottom-nav {
+      scrollbar-width: thin;
+      scrollbar-color: #365F8A #0B2545;
+    }
+    .bottom-nav::-webkit-scrollbar {
+      display: block;
+      height: 5px;
+    }
+    .bottom-nav::-webkit-scrollbar-track {
+      background: #0B2545;
+    }
+    .bottom-nav::-webkit-scrollbar-thumb {
+      background: #365F8A;
+      border-radius: 999px;
+    }
   }
   .bnav-btn {
-    background: transparent;
-    border: none;
-    color: #BFD3E6;
+    flex: 0 0 auto;
+    min-width: 76px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.10);
+    color: #C8D9EB;
     font-family: inherit;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 700;
-    padding: 5px 4px;
-    border-radius: 8px;
+    padding: 6px 11px;
+    border-radius: 10px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    justify-content: center;
+    gap: 3px;
     cursor: pointer;
-    flex: 1;
-    min-width: 0;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.08s;
+    -webkit-tap-highlight-color: transparent;
   }
-  .bnav-btn span.bnav-ico { font-size: 15px; line-height: 1.1; }
+  .bnav-btn:first-child { margin-left: auto; }
+  .bnav-btn:last-child  { margin-right: auto; }
+  .bnav-btn:hover {
+    background: rgba(255,255,255,0.10);
+    color: #FFFFFF;
+  }
+  .bnav-btn:active {
+    transform: scale(0.96);
+  }
+  .bnav-btn span.bnav-ico {
+    font-size: 16px;
+    line-height: 1.1;
+  }
   .bnav-btn.active {
     color: #4ADE80;
-    background: rgba(255,255,255,0.08);
+    background: rgba(74, 222, 128, 0.14);
+    border-color: rgba(74, 222, 128, 0.55);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
   }
 
   /* Install App Modal */
@@ -753,8 +763,7 @@
   }
 
   @media (max-width: 780px) {
-    .bottom-nav { display: flex; }
-    .container { margin-bottom: 82px; }
+    .container { margin-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
     /* Prevent iOS auto-zoom on input focus by ensuring 16px font on mobile inputs */
     .cell-input input, .cell-input select, .cell-toggle-off select {
       font-size: 16px !important;
@@ -763,7 +772,7 @@
   }
 
   @media print {
-    .topbar, .tabs-bar, .toast-banner, .bottom-nav, .htmlviewer-alert, .modal-backdrop { display: none !important; }
+    .topbar, .toast-banner, .bottom-nav, .htmlviewer-alert, .modal-backdrop { display: none !important; }
     body { background: #FFFFFF; }
     .container { max-width: 100%; margin: 0; padding: 0; }
     .sheet-card { box-shadow: none; border: 1px solid #000; }
@@ -808,43 +817,37 @@
   </div>
 </header>
 
-<nav class="tabs-bar" id="tabs-bar" role="tablist">
-  <button type="button" class="tab-btn active" data-tab="RIEPILOGO" onclick="switchTab('RIEPILOGO')">RIEPILOGO</button>
-  <button type="button" class="tab-btn" data-tab="PORTATA" onclick="switchTab('PORTATA')">PORTATA</button>
-  <button type="button" class="tab-btn" data-tab="UMIDITA" onclick="switchTab('UMIDITA')">UMIDITÀ</button>
-  <button type="button" class="tab-btn" data-tab="HORIBA" onclick="switchTab('HORIBA')">HORIBA</button>
-  <button type="button" class="tab-btn" data-tab="FID_CAMPO" onclick="switchTab('FID_CAMPO')">FID_CAMPO</button>
-  <button type="button" class="tab-btn" data-tab="ISOCINETISMO" onclick="switchTab('ISOCINETISMO')">ISOCINETISMO</button>
-  <button type="button" class="tab-btn" data-tab="ISTRUZIONI" onclick="switchTab('ISTRUZIONI')">ISTRUZIONI</button>
-  <button type="button" class="tab-btn" data-tab="FORMULE" onclick="switchTab('FORMULE')">FORMULE</button>
-  <button type="button" class="tab-btn" data-tab="OFFLINE" onclick="switchTab('OFFLINE')">OFFLINE &amp; TEST</button>
-</nav>
-
 <main class="container">
   <div id="sheet-root" class="sheet-card"></div>
 </main>
 
 
-<nav class="bottom-nav" id="bottom-nav" aria-label="Navigazione rapida mobile">
-  <button type="button" class="bnav-btn active" data-btab="RIEPILOGO" onclick="switchTab('RIEPILOGO')">
+<nav class="bottom-nav" id="bottom-nav" role="tablist" aria-label="Menu schede a scorrimento">
+  <button type="button" role="tab" aria-selected="true" class="bnav-btn active" data-btab="RIEPILOGO" onclick="switchTab('RIEPILOGO')">
     <span class="bnav-ico">📋</span><span>Riepilogo</span>
   </button>
-  <button type="button" class="bnav-btn" data-btab="PORTATA" onclick="switchTab('PORTATA')">
+  <button type="button" role="tab" aria-selected="false" class="bnav-btn" data-btab="PORTATA" onclick="switchTab('PORTATA')">
     <span class="bnav-ico">🌀</span><span>Portata</span>
   </button>
-  <button type="button" class="bnav-btn" data-btab="UMIDITA" onclick="switchTab('UMIDITA')">
+  <button type="button" role="tab" aria-selected="false" class="bnav-btn" data-btab="UMIDITA" onclick="switchTab('UMIDITA')">
     <span class="bnav-ico">💧</span><span>Umidità</span>
   </button>
-  <button type="button" class="bnav-btn" data-btab="HORIBA" onclick="switchTab('HORIBA')">
+  <button type="button" role="tab" aria-selected="false" class="bnav-btn" data-btab="HORIBA" onclick="switchTab('HORIBA')">
     <span class="bnav-ico">🧪</span><span>Horiba</span>
   </button>
-  <button type="button" class="bnav-btn" data-btab="FID_CAMPO" onclick="switchTab('FID_CAMPO')">
-    <span class="bnav-ico">🔥</span><span>FID</span>
+  <button type="button" role="tab" aria-selected="false" class="bnav-btn" data-btab="FID_CAMPO" onclick="switchTab('FID_CAMPO')">
+    <span class="bnav-ico">🔥</span><span>FID Campo</span>
   </button>
-  <button type="button" class="bnav-btn" data-btab="ISOCINETISMO" onclick="switchTab('ISOCINETISMO')">
+  <button type="button" role="tab" aria-selected="false" class="bnav-btn" data-btab="ISOCINETISMO" onclick="switchTab('ISOCINETISMO')">
     <span class="bnav-ico">🎯</span><span>Isocin.</span>
   </button>
-  <button type="button" class="bnav-btn" data-btab="OFFLINE" onclick="switchTab('OFFLINE')">
+  <button type="button" role="tab" aria-selected="false" class="bnav-btn" data-btab="ISTRUZIONI" onclick="switchTab('ISTRUZIONI')">
+    <span class="bnav-ico">📖</span><span>Istruzioni</span>
+  </button>
+  <button type="button" role="tab" aria-selected="false" class="bnav-btn" data-btab="FORMULE" onclick="switchTab('FORMULE')">
+    <span class="bnav-ico">📐</span><span>Formule</span>
+  </button>
+  <button type="button" role="tab" aria-selected="false" class="bnav-btn" data-btab="OFFLINE" onclick="switchTab('OFFLINE')">
     <span class="bnav-ico">💾</span><span>Archivio</span>
   </button>
 </nav>
@@ -2117,12 +2120,18 @@ function renderSheet() {
 // ============================================================================
 function switchTab(tabId) {
   currentTab = tabId;
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === tabId);
-  });
+  let activeBtn = null;
   document.querySelectorAll('.bnav-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.btab === tabId);
+    const isAct = (btn.dataset.btab === tabId);
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    if (isAct) activeBtn = btn;
   });
+  if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+    try {
+      activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    } catch (e) {}
+  }
   renderSheet();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -2193,7 +2202,7 @@ function openInstallAssistant() {
     ${statusHtml}
     <div class="install-step-box">
       <h4>📲 1. Su Android e iPhone — Installa Icona App su Home (Zero Visualizzatore HTML)</h4>
-      <p>Trascina una sola volta la cartella dello ZIP gratuito su <strong>app.netlify.com/drop</strong> (o <strong>tiiny.host</strong>) dal PC per ottenere un link diretto HTTPS e apri quel <strong>link</strong> sul telefono:<br>
+      <p>Carica gratuitamente i file estratti dallo ZIP su <strong>GitHub Pages</strong> (<strong>github.com</strong> — piano Free con sola email, <strong>nessuna carta di credito</strong> richiesta) per ottenere il tuo link HTTPS permanente e aprilo sul telefono:<br>
       • <strong>Android (Chrome):</strong> premi questo pulsante <strong>📲 Installa App</strong> → Chrome installerà la vera app <strong>EmiCheck</strong> nel menu applicazioni del telefono (100% offline).<br>
       • <strong>iPhone / iPad (Safari):</strong> tocca <strong>Condividi (↑) → Aggiungi alla schermata Home</strong> → avrai l'icona ufficiale EmiCheck a tutto schermo senza bisogno di alcun lettore HTML.</p>
     </div>
@@ -2551,8 +2560,13 @@ document.addEventListener('DOMContentLoaded', () => {
   runSelfTests(false);
   switchTab(currentTab);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('./sw.js').then(() => {
-      console.log('EmiCheck 2.0 Native App Service Worker attivo.');
+    let swRefreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!swRefreshing) { swRefreshing = true; window.location.reload(); }
+    });
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      reg.update().catch(() => {});
+      console.log('EmiCheck 2.0 Native App Service Worker v3 attivo.');
     }).catch(() => {});
   }
   setTimeout(() => {
