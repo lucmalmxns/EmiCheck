@@ -964,208 +964,192 @@
   }
 
 
-  /* === SCHEDA METODI & TIMER DI CAMPIONAMENTO (v2.5) === */
-  .met-search {
-    padding: 12px;
-    background: var(--zebra);
-    text-align: center;
-    border-bottom: 1px solid var(--bdr-grid);
+  /* === REGOLE VISIBILITÀ GLOBALE & CELLE AZIONE WORKBOOK === */
+  [hidden] { display: none !important; }
+
+  td.cell-action {
+    background: var(--summary-bg);
+    padding: 4px 6px;
   }
-  .met-search input {
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-action {
+    background: #DCE5F2 !important;
+    border-color: var(--bdr-sum) !important;
+    padding: 4px 6px !important;
+  }
+  .met-full-btn {
     width: 100%;
-    max-width: 480px;
-    padding: 8px 14px;
-    border: 1px solid var(--bdr-sum);
-    border-radius: 999px;
-    font-family: inherit;
-    font-size: 16px;
-    text-align: center;
-    background: var(--white);
-    color: var(--banner-bg);
-    font-weight: 700;
-    outline: none;
-  }
-  .met-search input:focus {
-    border-color: var(--sec-hdr-bg);
-    box-shadow: 0 0 0 2px rgba(39, 76, 119, 0.18);
-  }
-  .met-count {
-    font-size: 12px;
-    color: var(--note-fg);
-    margin-top: 6px;
-  }
-  .met-actions {
-    margin-top: 8px;
-    display: flex;
     justify-content: center;
-    gap: 8px;
-    flex-wrap: wrap;
+    padding: 6px 10px;
+    font-size: 12.5px;
   }
-
-  .tim {
-    margin: 12px;
-    padding: 14px;
-    border: 1px solid var(--bdr-grid);
-    border-radius: 12px;
-    background: #F3F7FC;
-    text-align: center;
-  }
-  .tim h3 {
-    margin: 0 0 10px 0;
-    font-size: 14px;
-    color: var(--banner-bg);
-  }
-  .tim label {
-    display: block;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--note-fg);
-    text-align: left;
-  }
-  .tim select, .tim input {
-    display: block;
+  .met-timer-btns {
+    display: flex;
+    gap: 6px;
     width: 100%;
-    margin-top: 3px;
-    padding: 8px 9px;
-    border: 1px solid #9AD9AC;
-    border-radius: 8px;
-    background: var(--white);
-    color: var(--input-fg);
-    font: 700 16px var(--font-sans);
+    justify-content: center;
   }
-  .tim-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 8px;
-  }
-  .tim-info {
+  .met-timer-btns .btn-tool {
+    flex: 1;
+    justify-content: center;
+    padding: 6px 6px;
     font-size: 12px;
-    color: var(--note-fg);
-    margin-top: 8px;
-    line-height: 1.45;
   }
-  .tim-vol {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--summary-fg);
-    margin-top: 8px;
-  }
-  .tim-clock {
-    font-size: 38px;
+  .tim-clock-val {
+    font-size: 18px;
     font-weight: 800;
-    color: var(--banner-bg);
     font-variant-numeric: tabular-nums;
-    margin: 6px 0;
-  }
-  .tim-clock.done {
-    color: var(--err-fg);
+    letter-spacing: 0.5px;
   }
 
-  .met-form {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-    gap: 8px;
-    padding: 12px;
-    background: var(--zebra);
-    border-bottom: 1px solid var(--bdr-grid);
+  /* === SCHEDA METODI UNIFORMATA AGLI ALTRI FOGLI (v2.5) === */
+  .wb-table.met-table col.col-m1 { width: 16%; }
+  .wb-table.met-table col.col-m2 { width: 16%; }
+  .wb-table.met-table col.col-m3 { width: 15%; }
+  .wb-table.met-table col.col-m4 { width: 14%; }
+  .wb-table.met-table col.col-m5 { width: 23%; }
+  .wb-table.met-table col.col-m6 { width: 16%; }
+  body:not(.mobile-cards-mode) .wb-table.met-table {
+    min-width: 740px;
   }
-  .met-form[hidden] { display: none !important; }
-  .met-form label {
-    font-size: 11px;
+
+  .met-inline-lbl {
+    display: none;
+  }
+  .met-custom-tag {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 1px 5px;
+    font-size: 9.5px;
     font-weight: 700;
-    color: var(--note-fg);
-    text-align: left;
-  }
-  .met-form input {
-    display: block;
-    width: 100%;
-    margin-top: 3px;
-    padding: 7px 9px;
-    border: 1px solid var(--bdr-sum);
-    border-radius: 6px;
-    font-family: inherit;
-    font-size: 16px;
+    border-radius: 4px;
     background: var(--input-bg);
     color: var(--input-fg);
-    font-weight: 600;
+    border: 1px solid #9AD9AC;
+    vertical-align: middle;
   }
-  .met-form-btns {
-    grid-column: 1 / -1;
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 4px;
+  .met-note-txt {
+    margin-bottom: 5px;
   }
-
-  .wb-table.met-table col:nth-child(1) { width: 14%; }
-  .wb-table.met-table col:nth-child(2) { width: 15%; }
-  .wb-table.met-table col:nth-child(3) { width: 15%; }
-  .wb-table.met-table col:nth-child(4) { width: 14%; }
-  .wb-table.met-table col:nth-child(5) { width: 26%; }
-  .wb-table.met-table col:nth-child(6) { width: 16%; }
-  .met-table tbody tr:nth-child(even) td { background: var(--zebra); }
-  .met-table tr[hidden] { display: none !important; }
-  body:not(.mobile-cards-mode) .wb-table.met-table { min-width: 720px; }
-
   .met-row-btns {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: 5px;
-    margin-top: 6px;
   }
   .met-row-btns .btn-tool {
     font-size: 11px;
     padding: 4px 9px;
   }
 
-  /* Adattamento a schede verticali di METODI quando Vista App è attiva */
-  body.mobile-cards-mode .met-table,
-  body.mobile-cards-mode .met-table tbody,
-  body.mobile-cards-mode .met-table tr,
-  body.mobile-cards-mode .met-table td {
+  /* Scheda METODI (6 colonne) adattata in schede identiche a FORMULE in Vista App */
+  body.mobile-cards-mode .wb-table.met-table,
+  body.mobile-cards-mode .wb-table.met-table tbody {
     display: block;
     width: 100%;
   }
-  body.mobile-cards-mode .met-table colgroup,
-  body.mobile-cards-mode .met-table thead {
+  body.mobile-cards-mode .wb-table.met-table colgroup,
+  body.mobile-cards-mode .wb-table.met-table tr.tbl-hdr {
     display: none !important;
   }
-  body.mobile-cards-mode .met-table tr {
-    border-bottom: 8px solid var(--page-bg);
-  }
-  body.mobile-cards-mode .wb-table.met-table td {
-    text-align: left !important;
-    border: none;
-    border-bottom: 1px solid var(--bdr-grid);
-    padding: 8px 12px;
-  }
-  body.mobile-cards-mode .met-table td::before {
-    content: attr(data-l);
+  body.mobile-cards-mode .wb-table.met-table tr.sec-hdr,
+  body.mobile-cards-mode .wb-table.met-table tr.sec-hdr td {
     display: block;
-    font-size: 10px;
-    font-weight: 700;
-    color: var(--muted-fg);
-    margin-bottom: 2px;
+    width: 100%;
+    border: none !important;
   }
-  body.mobile-cards-mode .met-table td.met-empty {
+  body.mobile-cards-mode .wb-table.met-table tr.met-row {
+    display: grid;
+    grid-template-columns: 1fr minmax(122px, 42%);
+    grid-template-areas:
+      "mpar mflow"
+      "mnorm mflow"
+      "mdur mdur"
+      "msup msup"
+      "mnote mnote";
+    gap: 5px 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--bdr-grid);
+    align-items: center;
+  }
+  body.mobile-cards-mode .wb-table.met-table tr.row-odd { background: var(--white); }
+  body.mobile-cards-mode .wb-table.met-table tr.row-even { background: var(--zebra); }
+  body.mobile-cards-mode .wb-table.met-table tr.met-row > td {
+    border: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+  body.mobile-cards-mode .wb-table.met-table tr.met-row > td.met-empty {
     display: none !important;
   }
-  body.mobile-cards-mode .met-table td.met-par {
-    background: var(--sec-hdr-bg) !important;
-    color: var(--white) !important;
-    font-size: 14px;
+  body.mobile-cards-mode .wb-table.met-table .met-inline-lbl {
+    display: inline;
+    font-weight: 700;
+    color: var(--lbl-calc);
+    font-style: normal;
   }
-  body.mobile-cards-mode .met-table td.met-par::before {
-    color: var(--subtitle-fg);
+  body.mobile-cards-mode .wb-table.met-table td.met-col-par {
+    grid-area: mpar;
+    text-align: left !important;
+    font-size: 13.5px;
   }
-  body.mobile-cards-mode .met-table td.met-par .met-row-btns {
-    justify-content: flex-start;
+  body.mobile-cards-mode .wb-table.met-table td.met-col-norm {
+    grid-area: mnorm;
+    text-align: left !important;
+  }
+  body.mobile-cards-mode .wb-table.met-table td.met-col-norm .mono-formula {
+    display: inline-block;
+    border: 1px solid var(--bdr-grid);
+    padding: 3px 7px;
+    font-size: 11.5px;
+  }
+  body.mobile-cards-mode .wb-table.met-table td.met-col-flow {
+    grid-area: mflow;
+    background: var(--formula-bg) !important;
+    color: var(--formula-fg) !important;
+    border: 1px solid #B4D2EE !important;
+    border-radius: 8px !important;
+    padding: 7px 8px !important;
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center !important;
+    font-size: 12.5px;
+  }
+  body.mobile-cards-mode .wb-table.met-table td.met-col-dur {
+    grid-area: mdur;
+    text-align: left !important;
+    font-size: 12px;
+    color: var(--note-fg);
+  }
+  body.mobile-cards-mode .wb-table.met-table td.met-col-sup {
+    grid-area: msup;
+    text-align: left !important;
+    font-size: 12px;
+    color: var(--lbl-input);
+  }
+  body.mobile-cards-mode .wb-table.met-table td.met-col-note {
+    grid-area: mnote;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    text-align: left !important;
+    font-size: 11.5px;
+    padding-top: 2px !important;
+  }
+  body.mobile-cards-mode .wb-table.met-table td.met-col-note .met-note-txt {
+    margin-bottom: 0;
+    flex: 1 1 180px;
+  }
+  body.mobile-cards-mode .wb-table.met-table td.met-col-note .met-row-btns {
+    justify-content: flex-end;
+    margin-left: auto;
   }
 
   @media print {
-    .topbar, .toast-banner, .bottom-nav, .htmlviewer-alert, .modal-backdrop, .met-search, .met-form, .tim, .met-row-btns { display: none !important; }
+    .topbar, .toast-banner, .bottom-nav, .htmlviewer-alert, .modal-backdrop, .met-no-print, .met-row-btns { display: none !important; }
     body { background: #FFFFFF; }
     .container { max-width: 100%; margin: 0; padding: 0; }
     .sheet-card { box-shadow: none; border: 1px solid #000; }
@@ -1228,8 +1212,8 @@
   <button type="button" role="tab" aria-selected="false" class="bnav-btn" data-btab="HORIBA" onclick="switchTab('HORIBA')">
     <span class="bnav-ico">🧪</span><span>Horiba</span>
   </button>
-  <button type="button" role="tab" aria-selected="false" class="bnav-btn" data-btab="FID_CAMPO" onclick="switchTab('FID_CAMPO')">
-    <span class="bnav-ico">🔥</span><span>FID Campo</span>
+  <button type="button" role="tab" aria-selected="false" class="bnav-btn" data-btab="FID" onclick="switchTab('FID')">
+    <span class="bnav-ico">🔥</span><span>Fid</span>
   </button>
   <button type="button" role="tab" aria-selected="false" class="bnav-btn" data-btab="ISOCINETISMO" onclick="switchTab('ISOCINETISMO')">
     <span class="bnav-ico">🎯</span><span>Isocin.</span>
@@ -1282,11 +1266,10 @@ const LEGACY_KEYS_TIMER    = ['emicheck_2_0_timer'];
 
 const DEFAULT_STATE = {
   umidita: {
-    modalita: 'MANUALE',
-    h_manuale: 1.2,
     vol_secco: 500.0,
     t_cont: 20.0,
     p_cont: 101.3,
+    tara: 250.0,
     peso_finale: 283.0
   },
   horiba: {
@@ -1327,7 +1310,7 @@ const DEFAULT_STATE = {
     ch4_on: 'ON'
   },
   isocinetismo: {
-    ugello: 5.0,
+    ugello: 5,
     t_cont: 8.0,
     vol_aspirato: 500.0,
     tempo: 60.0,
@@ -1335,8 +1318,6 @@ const DEFAULT_STATE = {
     derivata_on: 'OFF',
     portata_der: 1.5,
     vol_der: '',
-    origine_dp: 'DA PORTATA',
-    dp_man: 75.0,
     mostra_calcoli: 'NASCONDI'
   }
 };
@@ -1363,23 +1344,34 @@ let currentTab = 'RIEPILOGO';
 let lastTestResults = [];
 let deferredInstallPrompt = null;
 
+function sanitizeLoadedState(parsed) {
+  const merged = cloneObj(DEFAULT_STATE);
+  if (!parsed || typeof parsed !== 'object') return merged;
+  for (const sec of Object.keys(merged)) {
+    if (parsed[sec] && typeof parsed[sec] === 'object') {
+      for (const k of Object.keys(merged[sec])) {
+        if (parsed[sec][k] !== undefined) merged[sec][k] = parsed[sec][k];
+      }
+    }
+  }
+  if (!Array.isArray(merged.portata.dp_tabella) || merged.portata.dp_tabella.length < 25) {
+    const arr = Array.isArray(parsed?.portata?.dp_tabella) ? parsed.portata.dp_tabella.slice(0, 25) : [];
+    while (arr.length < 25) arr.push(null);
+    merged.portata.dp_tabella = arr;
+  }
+  const ugRaw = merged.isocinetismo.ugello;
+  if (ugRaw !== '' && ugRaw !== null && ugRaw !== undefined) {
+    const ugNum = Number(String(ugRaw).replace(',', '.'));
+    merged.isocinetismo.ugello = Number.isFinite(ugNum) && ugNum > 0 ? Math.max(1, Math.round(ugNum)) : 5;
+  }
+  return merged;
+}
+
 function loadSavedState() {
   try {
     const raw = readStorageWithFallback(STORAGE_KEY_STATE, LEGACY_KEYS_STATE);
     if (!raw) return cloneObj(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    const merged = cloneObj(DEFAULT_STATE);
-    for (const sec of Object.keys(merged)) {
-      if (parsed && typeof parsed[sec] === 'object') {
-        Object.assign(merged[sec], parsed[sec]);
-      }
-    }
-    if (!Array.isArray(merged.portata.dp_tabella) || merged.portata.dp_tabella.length < 25) {
-      const arr = Array.isArray(parsed?.portata?.dp_tabella) ? parsed.portata.dp_tabella.slice(0, 25) : [];
-      while (arr.length < 25) arr.push(null);
-      merged.portata.dp_tabella = arr;
-    }
-    return merged;
+    return sanitizeLoadedState(JSON.parse(raw));
   } catch (e) {
     return cloneObj(DEFAULT_STATE);
   }
@@ -1466,19 +1458,18 @@ function computeAll(st) {
   const mPunti = mArea || (!rect && pos(p.n_linee));
   const mHsat = mTf || mPc;
 
-  // Umidità
-  let mH;
-  if (um.modalita === 'MANUALE') {
-    mH = badH(um.h_manuale);
-    if (mH) hide(U, ['h_sheet']);
-    if (mH || mHsat) U.ctrl_um = MANCA;
-  } else {
-    const mAcqua = no(um.peso_finale);
-    const mMis = mAcqua || pos(um.vol_secco) || no(um.t_cont) || pos(um.p_cont);
-    mH = mMis || mHsat;
-    if (mAcqua) hide(U, ['acqua_g']);
-    if (mMis) hide(U, ['h_mis']);
-    if (mH) { hide(U, ['h_cond', 'h_sheet']); U.ctrl_um = U.ctrl_cond = MANCA; }
+  // Umidità (solo da condensazione con tara manuale)
+  const taraVal = numOrNull(um.tara);
+  const pfVal   = numOrNull(um.peso_finale);
+  const pesoMinoreTara = (taraVal !== null && pfVal !== null && pfVal < taraVal);
+  const mAcqua = taraVal === null || taraVal < 0 || pfVal === null || pfVal < 0 || pesoMinoreTara;
+  const mMis   = mAcqua || pos(um.vol_secco) || no(um.t_cont) || pos(um.p_cont);
+  const mH     = mMis || mHsat;
+  if (mAcqua) hide(U, ['acqua_g']);
+  if (mMis) hide(U, ['h_mis']);
+  if (mH) {
+    hide(U, ['h_cond', 'h_sheet']);
+    U.ctrl_um = U.ctrl_cond = pesoMinoreTara ? 'ERRORE: PESO < TARA' : MANCA;
   }
   if (mHsat) hide(U, ['h_sat']);
 
@@ -1552,7 +1543,8 @@ function computeAll(st) {
 
   // Isocinetismo
   const derOn = iso.derivata_on === 'ON';
-  const mT = pos(iso.tempo), mUg = pos(iso.ugello);
+  const ugVal = numOrNull(iso.ugello);
+  const mT = pos(iso.tempo), mUg = !(ugVal > 0 && Number.isInteger(ugVal));
   const mF = pos(iso.p_cont) || mPc || mTf || no(iso.t_cont) || mDryDenom;
   const noQ = !(numOrNull(iso.portata_der) > 0), noVol = no(iso.vol_der);
   const mQder = derOn && noQ && (noVol || mT);
@@ -1573,9 +1565,7 @@ function computeAll(st) {
   if (mAsp || mF || mT || mUg) hide(I, ['v_asp_ms']);
   if (mIso) { hide(I, ['isocin_pct', 'scost_pct']); I.esito = I.esito_iso = MANCA; }
   if (mAsp || mF || mT || mV) hide(I, ['d_ideale', 'd_cons']);
-  const mDp1 = iso.origine_dp === 'DA PORTATA' ? mDpMed : no(iso.dp_man);
-  if (mDp1) hide(I, ['dp_1pt']);
-  if (mDp1 || mRho || pos(p.k_pitot)) hide(I, ['v_1pt']);
+
   I.nozzleRows.forEach(n => {
     if (mV) n.lmin_cam = NaN;
     if (mV || mF || mQder) n.lmin_cont = NaN;
@@ -1595,31 +1585,21 @@ function computeRaw(st) {
   const p_stat = numOrNull(p.p_stat) ?? 0;
   const p_camino = p_bar + p_stat;
 
-  // --- UMIDITÀ (UNI EN 14790:2017) ---
+  // --- UMIDITÀ (UNI EN 14790:2017 — DA CONDENSAZIONE CON TARA MANUALE) ---
   const h_sat = Math.min(100, (p_camino > 0) ? (100 * 0.61094 * Math.exp(17.625 * t_fumi / (t_fumi + 243.04)) / p_camino) : 100);
-  let acqua_g, h_mis, h_cond, ctrl_cond, h_sheet, ctrl_um;
-
-  if (um.modalita === 'MANUALE') {
-    acqua_g = 'OFF';
-    h_mis = 'OFF';
-    h_cond = 'OFF';
-    ctrl_cond = 'OFF';
-    h_sheet = numOrNull(um.h_manuale) ?? 0;
-    ctrl_um = (h_sheet > h_sat) ? 'SATURO' : 'OK';
-  } else {
-    const pf = numOrNull(um.peso_finale);
-    acqua_g = (pf !== null) ? Math.max(0, pf - 250.0) : 0;
-    const vs = numOrNull(um.vol_secco) ?? 0;
-    const tc = numOrNull(um.t_cont) ?? 20;
-    const pc = numOrNull(um.p_cont) ?? 101.3;
-    const vv = acqua_g / 18.015 * 22.414 / 1000.0;
-    const vg = (vs / 1000.0) * (273.15 / (tc + 273.15)) * (pc / 101.325);
-    h_mis = (vv + vg) > 0 ? (100.0 * vv / (vv + vg)) : 0.0;
-    h_cond = Math.min(h_mis, h_sat);
-    ctrl_cond = (h_mis > h_sat) ? 'SATURO' : 'OK';
-    h_sheet = h_cond;
-    ctrl_um = ctrl_cond;
-  }
+  const tara = numOrNull(um.tara);
+  const pf   = numOrNull(um.peso_finale);
+  const acqua_g = (pf !== null && tara !== null) ? Math.max(0, pf - tara) : 0;
+  const vs = numOrNull(um.vol_secco) ?? 0;
+  const tc = numOrNull(um.t_cont) ?? 20;
+  const pc = numOrNull(um.p_cont) ?? 101.3;
+  const vv = acqua_g / 18.015 * 22.414 / 1000.0;
+  const vg = (vs / 1000.0) * (273.15 / (tc + 273.15)) * (pc / 101.325);
+  const h_mis = (vv + vg) > 0 ? (100.0 * vv / (vv + vg)) : 0.0;
+  const h_cond = Math.min(h_mis, h_sat);
+  const ctrl_cond = (h_mis > h_sat) ? 'SATURO' : 'OK';
+  const h_sheet = h_cond;
+  const ctrl_um = ctrl_cond;
 
   // --- HORIBA INPUTS ---
   const o2_hor_on = (hor.rif_o2_globale === 'ON');
@@ -1877,7 +1857,7 @@ function computeRaw(st) {
     ? `ATTIVO (${fmtIt(o2_rif_hor, 1)}%)`
     : `O2 MANUALE (${fmtIt(o2_hor, 2)}%)`;
 
-  // --- FID_CAMPO (USA UMIDITÀ UNIFICATA DA PORTATA h_p PER SINCRONIA MANUALE/CONDENSA) ---
+  // --- FID (USA UMIDITÀ UNIFICATA DA PORTATA h_p PER SINCRONIA MANUALE/CONDENSA) ---
   const h_fid = h_p;
   const toc_in = numOrNull(fid.toc) ?? 0;
   const toc_dry = (1.0 - h_fid / 100.0) > 0 ? (toc_in / (1.0 - h_fid / 100.0)) : 0;
@@ -1943,7 +1923,7 @@ function computeRaw(st) {
     ? (Math.sqrt(4.0 * ((v_asp_tot / t_iso) * f_vol / 1000.0 / 60.0) / (Math.PI * v_fumi)) * 1000.0)
     : 0;
 
-  const comm_nozzles = [4, 5, 6, 7, 8, 9, 10, 12, 14];
+  const comm_nozzles = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
   let d_cons = 0;
   if (d_ideale > 0) {
     d_cons = comm_nozzles.reduce((best, cur) => Math.abs(cur - d_ideale) < Math.abs(best - d_ideale) ? cur : best, comm_nozzles[0]);
@@ -1956,13 +1936,12 @@ function computeRaw(st) {
     return { d: d_c, lmin_cont: q_cont_c, lmin_cam: q_cam_c };
   });
 
-  const dp_1pt = (iso.origine_dp === 'DA PORTATA') ? dp_mean_eff : (numOrNull(iso.dp_man) ?? 0);
-  const v_1pt = (dp_1pt > 0 && rho_m > 0) ? (k_pitot * Math.sqrt(2.0 * dp_1pt / rho_m)) : 0;
+
 
   return {
     umidita: { h_sheet, h_mis, h_sat, ctrl_um, acqua_g, h_cond, ctrl_cond },
     portata: {
-      area, p_camino, co2_p, o2_p, n2_p, h_p, o2_rif_p_disp, ctrl_gas,
+      area, p_camino, co2_p, o2_p, n2_p, h_p, o2_rif_p_disp, o2_rif_p_num, ctrl_gas,
       mm_dry, mm_wet, rho_m, rho_n,
       n_linee, p_min, n_rad, nd_linea, p_tot, l_max, div_max, div_min,
       ki_list, cm_list, quote_lbl, quote_val, quote_note,
@@ -1985,13 +1964,13 @@ function computeRaw(st) {
       v_fumi, qu_ugello, f_vol, qs_tot, qs_princ, vt_tot, vt_norm,
       q_der_eff, v_der_eff, v_asp_tot, v_camino, v_asp_ms,
       isocin_pct, scost_pct, esito: esito_iso, esito_iso, d_ideale, d_cons,
-      dp_1pt, v_1pt, nozzleRows
+      nozzleRows
     }
   };
 }
 
 // ============================================================================
-// 4. UI ROW BUILDERS (EMICHECK v2.5 VISUAL FIDELITY & BLOCCHI GRIGI)
+// 4. UI ROW BUILDERS (EMICHECK v2.5 — AUTO-HIDE NON-INHERENT BLOCKED FIELDS)
 // ============================================================================
 function rowSecHdr(title, colspan = 3) {
   return `<tr class="sec-hdr"><td colspan="${colspan}">${escHtml(title)}</td></tr>`;
@@ -1999,7 +1978,8 @@ function rowSecHdr(title, colspan = 3) {
 function rowSep(colspan = 3) {
   return `<tr class="sep-row"><td colspan="${colspan}"></td></tr>`;
 }
-function rowSummary(lbl, valText, note, customValClass = '') {
+function rowSummary(lbl, valText, note, customValClass = '', isHidden = false) {
+  if (isHidden || valText === 'OFF') return '';
   const vCls = String(valText).includes('MANCANTE') ? 'cell-warn' : (customValClass || statusClass(valText));
   return `<tr class="row-summary">
     <td class="lbl-sum">${escHtml(lbl)}</td>
@@ -2008,15 +1988,9 @@ function rowSummary(lbl, valText, note, customValClass = '') {
   </tr>`;
 }
 function rowFormula(even, lbl, valText, note, isBlockedGrey = false) {
+  if (isBlockedGrey || valText === 'OFF') return '';
   const trCls = even ? 'row-even' : 'row-odd';
-  if (isBlockedGrey) {
-    return `<tr class="${trCls}">
-      <td class="c-surface muted-cell">${escHtml(lbl)}</td>
-      <td class="cell-blocked"><input type="text" value="" disabled aria-label="${escHtml(lbl)}" /></td>
-      <td class="c-surface muted-cell">${escHtml(note)}</td>
-    </tr>`;
-  }
-  const bCls = (valText === 'OFF') ? 'cell-calc-off' : (valText === 'DATO MANCANTE' ? 'cell-warn' : 'cell-formula');
+  const bCls = (valText === 'DATO MANCANTE') ? 'cell-warn' : 'cell-formula';
   return `<tr class="${trCls}">
     <td class="c-surface lbl-calc">${escHtml(lbl)}</td>
     <td class="${bCls}">${escHtml(valText)}</td>
@@ -2032,47 +2006,36 @@ function rowConst(even, lbl, valText, note) {
   </tr>`;
 }
 function rowInputNum(even, lbl, sec, key, val, note, opts = {}) {
+  if (opts.blocked) return '';
   const trCls = even ? 'row-even' : 'row-odd';
-  if (opts.blocked) {
-    return `<tr class="${trCls}">
-      <td class="c-surface muted-cell">${escHtml(lbl)}</td>
-      <td class="cell-blocked"><input type="text" value="" disabled aria-label="${escHtml(lbl)}" /></td>
-      <td class="c-surface muted-cell">${escHtml(note)}</td>
-    </tr>`;
-  }
-  const step = opts.step || 'any';
+  const isInt = !!opts.integerOnly;
+  const step = isInt ? '1' : (opts.step || 'any');
+  const minAttr = opts.min !== undefined ? ` min="${escHtml(opts.min)}"` : (isInt ? ' min="1"' : '');
   const optional = ['swirl', 'vol_der', 'o2_rif_man'].includes(key) || (key === 'portata_der' && numOrNull(appState.isocinetismo.vol_der) !== null);
   const numVal = numOrNull(val);
-  const isOutH = (key === 'h_manuale' || key === 'umid_man') && (numVal === null || numVal < 0 || numVal >= 100);
-  const isWarn = isOutH || (!optional && (numVal === null || (opts.warnIfNonPos && numVal <= 0)));
+  const isOutH = (key === 'umid_man') && (numVal === null || numVal < 0 || numVal >= 100);
+  const isBadInt = isInt && (numVal === null || numVal <= 0 || !Number.isInteger(numVal));
+  const isBadNonNeg = opts.warnIfNeg && (numVal === null || numVal < 0);
+  const isWarn = !!opts.forceWarn || isOutH || isBadInt || isBadNonNeg || (!optional && (numVal === null || (opts.warnIfNonPos && numVal <= 0)));
   const tdCls = isWarn ? 'cell-input cell-warn' : 'cell-input';
   const inputType = opts.allowText ? 'text' : 'number';
+  const inputMode = opts.allowText ? 'text' : (isInt ? 'numeric' : 'decimal');
+  const intAttrs = isInt
+    ? ` pattern="[0-9]*" onkeydown="if(['.',',','-','+','e','E'].includes(event.key))event.preventDefault()" oninput="if(/[^0-9]/.test(this.value))this.value=this.value.replace(/[^0-9]/g,'')"`
+    : '';
   const placeholder = opts.placeholder || '';
   return `<tr class="${trCls}">
     <td class="c-surface lbl-in">${escHtml(lbl)}</td>
     <td class="${tdCls}">
-      <input type="${inputType}" inputmode="${opts.allowText ? 'text' : 'decimal'}" step="${step}" value="${escHtml(val ?? '')}" placeholder="${escHtml(placeholder)}"
+      <input type="${inputType}" inputmode="${inputMode}" step="${step}"${minAttr}${intAttrs} value="${escHtml(val ?? '')}" placeholder="${escHtml(placeholder)}"
         aria-label="${escHtml(lbl)}" onchange="updateField('${sec}','${key}',this.value)" />
     </td>
     <td class="c-surface note-cell">${escHtml(note)}</td>
   </tr>`;
 }
 function rowSelect(even, lbl, sec, key, val, options, note, opts = {}) {
+  if (opts.blocked || opts.autoOff) return '';
   const trCls = even ? 'row-even' : 'row-odd';
-  if (opts.blocked) {
-    return `<tr class="${trCls}">
-      <td class="c-surface muted-cell">${escHtml(lbl)}</td>
-      <td class="cell-blocked"><input type="text" value="" disabled aria-label="${escHtml(lbl)}" /></td>
-      <td class="c-surface muted-cell">${escHtml(note)}</td>
-    </tr>`;
-  }
-  if (opts.autoOff) {
-    return `<tr class="${trCls}">
-      <td class="c-surface muted-cell">${escHtml(lbl)}</td>
-      <td class="cell-auto-off">OFF</td>
-      <td class="c-surface muted-cell">${escHtml(note)}</td>
-    </tr>`;
-  }
   const isGreyToggle = (opts.greyWhenOff && (String(val).toUpperCase() === 'OFF' || String(val).toUpperCase() === 'NASCONDI'));
   const tdCls = isGreyToggle ? 'cell-toggle-off' : 'cell-input';
   const rowStyle = opts.summaryBar ? ' class="row-summary"' : ` class="${trCls}"`;
@@ -2086,6 +2049,26 @@ function rowSelect(even, lbl, sec, key, val, options, note, opts = {}) {
     </td>
     <td class="${noteCls}">${escHtml(note)}</td>
   </tr>`;
+}
+
+function normalizeZebraRows(container) {
+  if (!container) return;
+  container.querySelectorAll('tbody').forEach(tb => {
+    if (tb.hidden) return;
+    let z = 0;
+    Array.from(tb.children).forEach(tr => {
+      if (tr.hidden) return;
+      if (tr.classList.contains('sec-hdr') || tr.classList.contains('tbl-hdr') || tr.classList.contains('sep-row')) {
+        z = 0;
+        return;
+      }
+      if (tr.classList.contains('row-odd') || tr.classList.contains('row-even')) {
+        tr.classList.toggle('row-odd', z % 2 === 0);
+        tr.classList.toggle('row-even', z % 2 === 1);
+        z++;
+      }
+    });
+  });
 }
 
 // ============================================================================
@@ -2190,67 +2173,111 @@ function selectTimerMethod(idx) {
   renderTimer();
 }
 
-function openTimerFor(idx) {
-  if (timer) showToast('Timer già attivo', 'Azzera il timer in corso prima di sceglierne un altro.');
-  else selectTimerMethod(idx);
-  const el = document.getElementById('tim');
-  if (el) el.scrollIntoView({ behavior: 'smooth' });
-}
-
-function timerVolume(flow, min) {
+function timerVolumeValue(flow, min) {
   const q = numOrNull(flow), t = numOrNull(min);
-  return (q > 0 && t > 0) ? `Volume teorico: ${fmtIt(q * t, 1)} L` : 'Volume teorico: inserisci flusso e durata';
+  return (q > 0 && t > 0) ? `${fmtIt(q * t, 1)} L` : '—';
 }
 
 function timerInput(key, val) {
   timerForm[key] = val;
   const el = document.getElementById('tim-vol');
-  if (el) el.textContent = timerVolume(timerForm.flow, timerForm.min);
+  if (el) el.textContent = timerVolumeValue(timerForm.flow, timerForm.min);
 }
 
 function tapTwice(btn, action) {
   if (btn.dataset.armed) { action(); return; }
   const label = btn.textContent;
   btn.dataset.armed = '1';
-  btn.textContent = 'Tocca ancora per confermare';
-  setTimeout(() => { delete btn.dataset.armed; btn.textContent = label; }, 4000);
+  btn.textContent = 'Conferma?';
+  setTimeout(() => { delete btn.dataset.armed; btn.textContent = label; }, 3800);
 }
 
 function renderTimer() {
-  const box = document.getElementById('tim');
+  const box = document.getElementById('tim-tbody');
   if (!box) return;
   if (timer) {
-    box.innerHTML = `<h3>⏱ ${escHtml(timer.name)}</h3>
-      <div class="tim-info">${timer.flow ? `Flusso ${escHtml(timer.flow)} L/min • ` : ''}${escHtml(timer.min)} min</div>
-      <div class="tim-clock" id="tim-clock"></div>
-      <div class="tim-vol">${escHtml(timerVolume(timer.flow, timer.min))}</div>
-      <div class="met-actions">${timer.done
-        ? '<button type="button" class="btn-tool" onclick="resetTimer()">Chiudi</button>'
-        : `<button type="button" class="btn-tool primary" onclick="pauseTimer()">${timer.paused ? '▶ Riprendi' : '⏸ Pausa'}</button>
-           <button type="button" class="btn-tool danger" onclick="tapTwice(this, resetTimer)">■ Ferma e azzera</button>`}</div>
-      <div class="tim-info">Tieni l'app aperta e lo schermo acceso: in secondo piano l'avviso può non suonare.</div>`;
+    const clockCls = timer.done ? 'cell-err' : (timer.paused ? 'cell-warn' : 'cell-formula');
+    const noteStato = timer.done
+      ? 'Tempo di campionamento terminato!'
+      : (timer.paused ? 'Timer in pausa — premi Riprendi per continuare' : "Tieni l'app aperta e lo schermo acceso per l'avviso sonoro");
+    const cmdHtml = timer.done
+      ? '<button type="button" class="btn-tool primary met-full-btn" onclick="resetTimer()">✓ Chiudi e Azzera</button>'
+      : `<div class="met-timer-btns">
+           <button type="button" class="btn-tool primary" onclick="pauseTimer()">${timer.paused ? '▶ Riprendi' : '⏸ Pausa'}</button>
+           <button type="button" class="btn-tool danger" onclick="tapTwice(this, resetTimer)">■ Azzera</button>
+         </div>`;
+    box.innerHTML = `
+      ${rowSecHdr('1. TIMER DI CAMPIONAMENTO E CALCOLO VOLUME TEORICO')}
+      ${rowSummary('CAMPIONAMENTO ATTIVO', timer.name, `${timer.flow ? 'Flusso impostato: ' + timer.flow + ' L/min • ' : ''}Durata: ${timer.min} min`, 'val-sum')}
+      <tr class="row-summary">
+        <td class="lbl-sum">TEMPO RIMANENTE</td>
+        <td class="${clockCls}"><span id="tim-clock" class="tim-clock-val">--:--</span></td>
+        <td class="note-sum">${escHtml(noteStato)}</td>
+      </tr>
+      ${rowFormula(false, 'VOLUME TEORICO FINE PROVA', timerVolumeValue(timer.flow, timer.min), 'Volume = Flusso (L/min) × Durata (min)')}
+      <tr class="row-summary met-no-print">
+        <td class="lbl-sum">COMANDI TIMER</td>
+        <td class="cell-action">${cmdHtml}</td>
+        <td class="note-sum">${timer.done ? 'Premi per configurare un nuovo prelievo' : 'Doppio tocco su Azzera per interrompere il timer'}</td>
+      </tr>`;
+    normalizeZebraRows(document.getElementById('sheet-root'));
     tickTimer();
     return;
   }
+
   const list = allMetodi();
   const r = timerForm.idx === '' ? null : list[timerForm.idx];
-  const info = !r ? '' : `<div class="tim-info"><b>Flusso da metodo:</b> ${escHtml(r[2] || '—')}<br><b>Limiti / durata:</b> ${escHtml(r[3] || '—')}${/isocinetic/i.test(r[2]) ? '<br>Campionamento isocinetico: leggi il flusso nella scheda ISOCINETISMO.' : ''}</div>`;
-  box.innerHTML = `<h3>⏱ Timer di campionamento</h3>
-    <label>METODO<select onchange="selectTimerMethod(this.value)"><option value="">Scegli…</option>${list.map((m, i) =>
-      `<option value="${i}"${String(i) === timerForm.idx ? ' selected' : ''}>${escHtml(m[1])} — ${escHtml(m[0])}</option>`).join('')}</select></label>
-    ${info}
-    <div class="tim-grid">
-      <label>FLUSSO (L/min)<input type="text" inputmode="decimal" value="${escHtml(timerForm.flow)}" oninput="timerInput('flow', this.value)" /></label>
-      <label>DURATA (min)<input type="text" inputmode="decimal" value="${escHtml(timerForm.min)}" oninput="timerInput('min', this.value)" /></label>
-    </div>
-    <div class="tim-vol" id="tim-vol">${escHtml(timerVolume(timerForm.flow, timerForm.min))}</div>
-    <div class="met-actions"><button type="button" class="btn-tool primary" onclick="startTimer()">▶ Avvia</button></div>`;
+  const metodoNote = !r
+    ? 'Seleziona un metodo qui o premi "⏱ Timer" su una riga del prontuario sotto'
+    : `Metodo: ${r[2] || 'flusso da definire'}${r[3] ? ' • ' + r[3] : ''}${/isocinetic/i.test(r[2]) ? ' (leggi portata in ISOCINETISMO)' : ''}`;
+
+  box.innerHTML = `
+    ${rowSecHdr('1. TIMER DI CAMPIONAMENTO E CALCOLO VOLUME TEORICO')}
+    <tr class="row-odd met-no-print">
+      <td class="c-surface lbl-in">METODO DI CAMPIONAMENTO</td>
+      <td class="cell-input">
+        <select aria-label="Seleziona metodo per il timer" onchange="selectTimerMethod(this.value)">
+          <option value="">— Scegli metodo —</option>
+          ${list.map((m, i) => `<option value="${i}"${String(i) === timerForm.idx ? ' selected' : ''}>${escHtml(m[1])} — ${escHtml(m[0])}</option>`).join('')}
+        </select>
+      </td>
+      <td class="c-surface note-cell">${escHtml(metodoNote)}</td>
+    </tr>
+    <tr class="row-even met-no-print">
+      <td class="c-surface lbl-in">FLUSSO IMPOSTATO (L/min)</td>
+      <td class="cell-input">
+        <input type="text" inputmode="decimal" placeholder="Es. 2,0" value="${escHtml(timerForm.flow)}"
+          aria-label="Flusso impostato (L/min)" oninput="timerInput('flow', this.value)" />
+      </td>
+      <td class="c-surface note-cell">Portata di aspirazione regolata sulla pompa (L/min)</td>
+    </tr>
+    <tr class="row-odd met-no-print">
+      <td class="c-surface lbl-in">DURATA CAMPIONAMENTO (min)</td>
+      <td class="cell-input">
+        <input type="text" inputmode="decimal" placeholder="Es. 60" value="${escHtml(timerForm.min)}"
+          aria-label="Durata campionamento (min)" oninput="timerInput('min', this.value)" />
+      </td>
+      <td class="c-surface note-cell">Tempo complessivo di prelievo previsto (min)</td>
+    </tr>
+    <tr class="row-summary met-no-print">
+      <td class="lbl-sum">VOLUME TEORICO PRELIEVO (L)</td>
+      <td class="val-sum" id="tim-vol">${escHtml(timerVolumeValue(timerForm.flow, timerForm.min))}</td>
+      <td class="note-sum">Calcolato automaticamente: Flusso (L/min) × Durata (min)</td>
+    </tr>
+    <tr class="row-summary met-no-print">
+      <td class="lbl-sum">AVVIO TIMER PRELIEVO</td>
+      <td class="cell-action">
+        <button type="button" class="btn-tool primary met-full-btn" onclick="startTimer()">▶ Avvia Timer</button>
+      </td>
+      <td class="note-sum">Avvia conto alla rovescia con allarme sonoro (tieni schermo acceso)</td>
+    </tr>`;
+  normalizeZebraRows(document.getElementById('sheet-root'));
 }
 
 async function startTimer() {
   const r = allMetodi()[timerForm.idx];
   const min = numOrNull(timerForm.min);
-  if (!r || !(min > 0)) { showToast('Dato mancante', 'Scegli il metodo e inserisci la durata.'); return; }
+  if (!r || !(min > 0)) { showToast('Dato mancante', 'Scegli il metodo e inserisci la durata in minuti.'); return; }
   timer = { name: r[1], flow: timerForm.flow.trim(), min: timerForm.min.trim(), end: Date.now() + min * 60000, done: false };
   storeTimer();
   try { timerAudio = timerAudio || new (window.AudioContext || window.webkitAudioContext)(); timerAudio.resume(); } catch (e) {}
@@ -2313,7 +2340,6 @@ function tickTimer() {
   const el = document.getElementById('tim-clock');
   if (el) {
     el.textContent = left === 0 ? 'TEMPO SCADUTO' : `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
-    el.classList.toggle('done', left === 0);
   }
 }
 setInterval(tickTimer, 500);
@@ -2323,27 +2349,58 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+function openTimerFor(idx) {
+  if (timer) showToast('Timer già attivo', 'Azzera il timer in corso prima di impostarne un altro.');
+  else selectTimerMethod(idx);
+  const el = document.getElementById('tim-tbody');
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+}
+
+function toggleMetodoForm() {
+  const tb = document.getElementById('met-form-tbody');
+  if (!tb) return;
+  if (tb.hidden) openMetodoForm(null);
+  else closeMetodoForm();
+}
+
 function openMetodoForm(idx = null) {
-  const f = document.getElementById('met-form');
+  const tb = document.getElementById('met-form-tbody');
+  if (!tb) return;
   const row = idx === null ? null : getCustomMetodi()[idx];
   metodoEdit = row ? idx : null;
-  f.reset();
-  f.querySelectorAll('input').forEach((el, i) => { el.value = row ? row[i] : ''; });
-  document.getElementById('met-save').textContent = row ? 'Salva modifiche' : 'Salva metodo';
-  f.hidden = false;
-  f.scrollIntoView({ behavior: 'smooth' });
+  for (let i = 0; i < 6; i++) {
+    const inp = document.getElementById(`met-in-${i}`);
+    if (inp) inp.value = row ? row[i] : '';
+  }
+  const hdr = document.getElementById('met-form-hdr-cell');
+  if (hdr) hdr.textContent = row ? `MODIFICA METODO PERSONALIZZATO (${row[1]})` : 'INSERIMENTO NUOVO METODO PERSONALIZZATO';
+  const btnSave = document.getElementById('met-save');
+  if (btnSave) btnSave.textContent = row ? '✓ Salva Modifiche' : '✓ Salva Metodo';
+  const btnToggle = document.getElementById('met-toggle-btn');
+  if (btnToggle) btnToggle.textContent = '✕ Chiudi Modulo';
+  tb.hidden = false;
+  normalizeZebraRows(document.getElementById('sheet-root'));
+  tb.scrollIntoView({ behavior: 'smooth' });
 }
 
 function closeMetodoForm() {
   metodoEdit = null;
-  document.getElementById('met-form').hidden = true;
+  const tb = document.getElementById('met-form-tbody');
+  if (tb) tb.hidden = true;
+  const btnToggle = document.getElementById('met-toggle-btn');
+  if (btnToggle) btnToggle.textContent = '➕ Aggiungi Metodo';
 }
 
-function addMetodo(ev) {
-  ev.preventDefault();
-  const row = Array.from(ev.target.querySelectorAll('input'), el => el.value.trim());
+function saveMetodoForm() {
+  const row = [];
+  for (let i = 0; i < 6; i++) {
+    const inp = document.getElementById(`met-in-${i}`);
+    row.push(inp ? inp.value.trim() : '');
+  }
   if (!row[1]) {
-    showToast('Parametro mancante', 'Scrivi almeno il nome del parametro.');
+    showToast('Parametro obbligatorio', 'Inserisci almeno il nome del Parametro (es. HCl, Polveri).');
+    const pInp = document.getElementById('met-in-1');
+    if (pInp) pInp.focus();
     return;
   }
   const list = getCustomMetodi();
@@ -2353,7 +2410,7 @@ function addMetodo(ev) {
   metodoEdit = null;
   metodiQuery = '';
   renderSheet();
-  showToast(editing ? 'Metodo modificato' : 'Metodo aggiunto', `"${row[1]}" salvato in EmiCheck v2.5.`);
+  showToast(editing ? 'Metodo aggiornato' : 'Metodo salvato', `"${row[1]}" salvato nell'archivio locale EmiCheck v2.5.`);
 }
 
 function deleteMetodo(idx) {
@@ -2367,47 +2424,134 @@ function filterMetodi(q) {
   metodiQuery = q;
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   let n = 0;
-  const rows = document.querySelectorAll('.met-table tbody tr');
+  const rows = document.querySelectorAll('.met-table tbody tr.met-row');
   rows.forEach(tr => {
-    const txt = Array.from(tr.cells, td => (td.firstChild && td.firstChild.nodeType === 3) ? td.firstChild.textContent : '').join(' ').toLowerCase();
-    tr.hidden = !words.every(w => txt.includes(w));
-    if (!tr.hidden) n++;
+    const txt = tr.dataset.search || '';
+    const match = words.every(w => txt.includes(w));
+    tr.hidden = !match;
+    if (match) {
+      tr.classList.toggle('row-odd', n % 2 === 0);
+      tr.classList.toggle('row-even', n % 2 === 1);
+      n++;
+    }
   });
+  const emptyRow = document.getElementById('met-empty-search');
+  if (emptyRow) emptyRow.hidden = (n > 0);
   const cnt = document.getElementById('met-count');
-  if (cnt) cnt.textContent = `${n} di ${rows.length} metodi`;
+  if (cnt) cnt.textContent = `${n} di ${rows.length} metodi visualizzati`;
 }
 
 function renderMetodi(root) {
-  const rowHtml = (r, customIdx, allIdx) => '<tr>' + r.map((v, i) => {
-    const btns = i !== 1 ? '' : `<div class="met-row-btns"><button type="button" class="btn-tool" onclick="openTimerFor(${allIdx})">⏱ Timer</button>${customIdx === null ? '' :
-      `<button type="button" class="btn-tool" onclick="openMetodoForm(${customIdx})">✎ Modifica</button><button type="button" class="btn-tool danger" onclick="tapTwice(this, () => deleteMetodo(${customIdx}))">✕ Elimina</button>`}</div>`;
-    const emptyCls = (!v && i !== 1) ? ' met-empty' : '';
-    return `<td data-l="${METODI_HDR[i]}" class="${i === 1 ? 'lbl-calc met-par' : 'lbl-in'}${emptyCls}">${escHtml(v)}${btns}</td>`;
-  }).join('') + '</tr>';
-  const body = METODI_EMIX.map((r, i) => rowHtml(r, null, i)).join('') + getCustomMetodi().map((r, i) => rowHtml(r, i, METODI_EMIX.length + i)).join('');
+  const customList = getCustomMetodi();
+  const buildMetRow = (r, customIdx, allIdx) => {
+    const ev = (allIdx % 2 === 1);
+    const searchStr = r.join(' ').toLowerCase();
+    const customBadge = customIdx !== null ? '<span class="met-custom-tag">CUSTOM</span>' : '';
+    const btns = `<div class="met-row-btns">
+      <button type="button" class="btn-tool test-ok" onclick="openTimerFor(${allIdx})" title="Imposta questo metodo nel Timer">⏱ Timer</button>
+      ${customIdx === null ? '' : `<button type="button" class="btn-tool" onclick="openMetodoForm(${customIdx})">✎</button><button type="button" class="btn-tool danger" onclick="tapTwice(this, () => deleteMetodo(${customIdx}))">✕</button>`}
+    </div>`;
+    return `<tr class="met-row ${ev ? 'row-even' : 'row-odd'}" data-search="${escHtml(searchStr)}">
+      <td class="c-surface lbl-calc met-col-par">${escHtml(r[1])}${customBadge}</td>
+      <td class="c-surface met-col-norm"><span class="mono-formula">${escHtml(r[0] || '—')}</span></td>
+      <td class="cell-formula met-col-flow">${escHtml(r[2] || '—')}</td>
+      <td class="c-surface lbl-in met-col-dur${!r[3] ? ' met-empty' : ''}"><span class="met-inline-lbl">Durata: </span>${escHtml(r[3] || '—')}</td>
+      <td class="c-surface lbl-in met-col-sup${!r[4] ? ' met-empty' : ''}"><span class="met-inline-lbl">Supporto: </span>${escHtml(r[4] || '—')}</td>
+      <td class="c-surface note-cell met-col-note">
+        ${r[5] ? `<div class="met-note-txt"><span class="met-inline-lbl">Note: </span>${escHtml(r[5])}</div>` : ''}
+        ${btns}
+      </td>
+    </tr>`;
+  };
+
+  const rowsBody = METODI_EMIX.map((r, i) => buildMetRow(r, null, i)).join('')
+    + customList.map((r, i) => buildMetRow(r, i, METODI_EMIX.length + i)).join('');
+
+  const formMeta = [
+    ['PARAMETRO INQUINANTE *', 1, 'Es. Polveri totali, HCl, Metalli', 'Nome del parametro ricercato (campo obbligatorio)'],
+    ['NORMA / METODO DI RIF.', 0, 'Es. UNI EN 13284-1:2017', 'Codice della norma tecnica o metodo interno'],
+    ['FLUSSO DI ASPIRAZIONE', 2, 'Es. 2,0 L/min oppure isocinetico', 'Portata di prelievo prevista dal metodo'],
+    ['LIMITI / DURATA PRELIEVO', 3, 'Es. almeno 60 min (min 50 L)', 'Durata minima e volume minimo/massimo'],
+    ['SUPPORTO DI CAPTAZIONE', 4, 'Es. Filtro FQ 47 mm / Gorgogliatori', 'Tipo di filtro, fiala adsorbente o soluzione'],
+    ['NOTE OPERATIVE / LAVAGGI', 5, 'Es. Lavaggio sonda con HNO3 0,1N', 'Indicazioni su lavaggi, filtrazione o conservazione']
+  ];
+
+  const formRowsHtml = formMeta.map(([lbl, idx, ph, nt], k) => `
+    <tr class="${k % 2 === 0 ? 'row-odd' : 'row-even'}">
+      <td class="c-surface lbl-in">${escHtml(lbl)}</td>
+      <td class="cell-input">
+        <input type="text" id="met-in-${idx}" placeholder="${escHtml(ph)}" autocomplete="off"
+          aria-label="${escHtml(lbl)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveMetodoForm();}" />
+      </td>
+      <td class="c-surface note-cell">${escHtml(nt)}</td>
+    </tr>`).join('');
+
   root.innerHTML = `
-    <div class="sheet-banner">EMICHECK v2.5 — METODI DI CAMPIONAMENTO</div>
-    <div class="sheet-subtitle">Norme, flussi di aspirazione, durate, supporti e lavaggi • I metodi aggiunti restano salvati sul dispositivo</div>
-    <div class="met-search">
-      <input type="search" value="${escHtml(metodiQuery)}" placeholder="Cerca parametro o norma (es. HCl, 14385)" aria-label="Cerca metodo" oninput="filterMetodi(this.value)" />
-      <div class="met-count" id="met-count" aria-live="polite"></div>
-      <div class="met-actions"><button type="button" class="btn-tool primary" onclick="openMetodoForm()">➕ Aggiungi metodo</button></div>
-    </div>
-    <div class="tim" id="tim"></div>
-    <form class="met-form" id="met-form" hidden onsubmit="addMetodo(event)">
-      ${METODI_HDR.map((t, i) => `<label>${t}${i === 1 ? ' *' : ''}<input type="text" autocomplete="off" /></label>`).join('')}
-      <div class="met-form-btns">
-        <button type="submit" class="btn-tool primary" id="met-save">Salva metodo</button>
-        <button type="button" class="btn-tool" onclick="closeMetodoForm()">Annulla</button>
-      </div>
-    </form>
-    <div class="table-scroll-wrap"><table class="wb-table met-table">
-      <colgroup><col><col><col><col><col><col></colgroup>
-      <thead><tr class="tbl-hdr">${METODI_HDR.map(t => `<th>${t}</th>`).join('')}</tr></thead>
-      <tbody>${body}</tbody>
-    </table></div>`;
-  filterMetodi(metodiQuery);
+    <div class="sheet-banner">EMICHECK v2.5 — METODI DI CAMPIONAMENTO E TIMER PRELIEVO</div>
+    <div class="sheet-subtitle">Rif. Norme UNI EN / ISO / EPA / NIOSH / UNICHIM • Verde = Input attivo | Azzurro = Flusso / Calcolo</div>
+
+    <table class="wb-table cols-3">
+      <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
+      <tbody id="tim-tbody"></tbody>
+      <tbody class="met-no-print">
+        ${rowSep()}
+        ${rowSecHdr('2. RICERCA RAPIDA E GESTIONE METODI PERSONALIZZATI')}
+        <tr class="row-odd">
+          <td class="c-surface lbl-in">CERCA PARAMETRO O NORMA</td>
+          <td class="cell-input">
+            <input type="search" value="${escHtml(metodiQuery)}" placeholder="Es. HCl, Polveri, 14385..."
+              aria-label="Cerca metodo" oninput="filterMetodi(this.value)" />
+          </td>
+          <td class="c-surface note-cell"><span id="met-count" aria-live="polite"></span></td>
+        </tr>
+        <tr class="row-summary">
+          <td class="lbl-sum">METODI PERSONALIZZATI (${customList.length})</td>
+          <td class="cell-action">
+            <button type="button" class="btn-tool primary met-full-btn" id="met-toggle-btn" onclick="toggleMetodoForm()">➕ Aggiungi Metodo</button>
+          </td>
+          <td class="note-sum">I metodi aggiunti restano salvati in locale ed esportabili nel backup .json</td>
+        </tr>
+      </tbody>
+      <tbody id="met-form-tbody" class="met-no-print" hidden>
+        <tr class="sec-hdr"><td colspan="3" id="met-form-hdr-cell">INSERIMENTO NUOVO METODO PERSONALIZZATO</td></tr>
+        ${formRowsHtml}
+        <tr class="row-summary">
+          <td class="lbl-sum">SALVATAGGIO METODO</td>
+          <td class="cell-action">
+            <div class="met-timer-btns">
+              <button type="button" class="btn-tool primary" id="met-save" onclick="saveMetodoForm()">✓ Salva Metodo</button>
+              <button type="button" class="btn-tool" onclick="closeMetodoForm()">Annulla</button>
+            </div>
+          </td>
+          <td class="note-sum">Premi Salva per aggiungere il metodo al prontuario e al Timer</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="table-scroll-wrap">
+      <table class="wb-table met-table">
+        <colgroup><col class="col-m1"><col class="col-m2"><col class="col-m3"><col class="col-m4"><col class="col-m5"><col class="col-m6"></colgroup>
+        <tbody>
+          <tr class="sec-hdr"><td colspan="6">3. PRONTUARIO METODI DI CAMPIONAMENTO (NORME, FLUSSI, DURATE, SUPPORTI E LAVAGGI)</td></tr>
+          <tr class="tbl-hdr">
+            <td>Parametro</td>
+            <td>Norma / Metodo</td>
+            <td>Flusso Aspirazione</td>
+            <td>Limiti / Durata</td>
+            <td>Supporto</td>
+            <td>Note &amp; Timer</td>
+          </tr>
+          ${rowsBody}
+          <tr id="met-empty-search" class="row-odd" hidden>
+            <td colspan="6" class="c-surface note-cell" style="padding:16px;">Nessun metodo trovato per il filtro inserito. Cancella il testo di ricerca per visualizzare tutti i metodi.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>`;
+
   renderTimer();
+  filterMetodi(metodiQuery);
+  normalizeZebraRows(root);
 }
 
 // ============================================================================
@@ -2438,7 +2582,7 @@ function renderSheet() {
           ${rowSummary('Controllo Angolo di Swirl (>15°)', c.portata.ctrl_swirl, 'UNI EN ISO 16911-1 pt. 11.1.6')}
           ${rowSummary('Verifica Isocinetismo', c.isocinetismo.esito, 'UNI EN 13284-1 (range 95–115%)')}
           ${rowFormula(false, 'Scostamento Isocinetismo (%)', fmtIt(c.isocinetismo.scost_pct, 1, false, true), 'Differenza rispetto al 100%')}
-          ${rowSummary('Ugello Consigliato (mm)', c.isocinetismo.d_cons > 0 ? fmtIt(c.isocinetismo.d_cons, 1) : (Number.isNaN(c.isocinetismo.d_cons) ? MANCA : '-'), "Diametro commerciale più vicino all'ideale")}
+          ${rowSummary('Ugello Consigliato (mm)', c.isocinetismo.d_cons > 0 ? fmtIt(c.isocinetismo.d_cons, 0) : (Number.isNaN(c.isocinetismo.d_cons) ? MANCA : '-'), "Diametro commerciale più vicino all'ideale")}
           ${rowSummary('Controllo Saturazione Umidità', c.umidita.ctrl_um, 'UNI EN 14790: verifica limite vapore')}
           ${rowFormula(false, 'Portata Secca Norm. (Nm3/h)', fmtIt(c.portata.qn_secca, 1, true), 'UNI EN ISO 16911-1 (0 °C, 101,325 kPa, secco)')}
           ${rowFormula(true,  'Portata Secca Rif. O2 (Nm3/h)', fmtIt(c.portata.qn_rif_o2, 1, true), 'Normalizzata a O2 rif. (se attivo)')}
@@ -2452,7 +2596,7 @@ function renderSheet() {
           ${rowFormula(false, 'SO2 rif./corr. O2 (mg/Nm3)', fmtIt(c.horiba.so2_rif, 1), 'UNI EN 14791 / UNI 10393 (base secca)')}
           ${rowSummary('Flusso Massa SO2 (kg/h)', fmtIt(c.horiba.kgh_so2, 3), 'Flusso orario SO2 su portata secca')}
           ${rowSep()}
-          ${rowSecHdr('3. CONCENTRAZIONI E FLUSSI DI MASSA — FID CAMPO (NORM. ASSOLUTA)')}
+          ${rowSecHdr('3. CONCENTRAZIONI E FLUSSI DI MASSA — FID (NORM. ASSOLUTA)')}
           ${rowFormula(false, 'TOC norm. assoluta (mg/Nm3 secco)', fmtIt(c.fid.toc_dry, 2), 'UNI EN 12619 (corretto per P, T, H2O)')}
           ${rowFormula(true,  'TOC rif./corr. O2 (mg/Nm3 secco)', fmtIt(c.fid.toc_rif_o2, 2), 'Corretto a O2 rif. se attivo')}
           ${rowFormula(false, 'Metanici norm. ass. (mg/Nm3 secco)', fmtIt(c.fid.met_dry, 2), 'Attivo se Composti Metanici = ON')}
@@ -2464,6 +2608,7 @@ function renderSheet() {
           ${rowSummary('Flusso Massa CH4 (kg/h)', fmtIt(c.fid.kgh_ch4, 3), 'Se Metanici e CH4 da metanici = ON')}
         </tbody>
       </table>`;
+    normalizeZebraRows(root);
     return;
   }
 
@@ -2473,14 +2618,16 @@ function renderSheet() {
     const isManGas = (p.origine_gas === 'MANUALE');
     const isAria = (p.origine_gas === 'ARIA AMBIENTE');
     const isTabDp = c.portata.is_tabella_dp;
+    const hasO2RifPortata = (p.origine_gas === 'HORIBA' && appState.horiba.rif_o2_globale === 'ON')
+      || (isManGas && c.portata.o2_rif_p_num !== null);
 
     const noteOrigGas = isManGas
       ? 'Inserimento manuale diretto di CO2, O2, Umidità e O2 rif.'
       : (isAria ? 'Aria amb. secca: CO2 0,04% • O2 20,95% • N2 79,01%' : 'Gas da HORIBA • Umidità da foglio UMIDITÀ');
-    const noteCo2 = isManGas ? 'Valore manuale inserito in B19 (% vol. secco)' : (isAria ? 'Valore automatico aria ambiente (% vol. secco)' : 'Da foglio HORIBA (% vol. secco)');
-    const noteO2  = isManGas ? 'Valore manuale inserito in B20 (% vol. secco)' : (isAria ? 'Valore automatico aria ambiente (% vol. secco)' : 'Da foglio HORIBA (% vol. secco)');
-    const noteUm  = isManGas ? 'Valore manuale inserito in B21 (% vol.)' : 'Da foglio UMIDITÀ (UNI EN 14790)';
-    const noteO2Rif = isAria ? 'Nessuna corr. O2 per aria ambiente' : (isManGas ? (c.portata.o2_rif_p_disp === 'O2 MISURATO' ? 'Nessuna corr. O2 (portata a O2 misurato)' : 'Riferimento O2 manuale attivo') : 'Gestito da foglio HORIBA');
+    const noteCo2 = isAria ? 'Valore automatico aria ambiente (% vol. secco)' : 'Da foglio HORIBA (% vol. secco)';
+    const noteO2  = isAria ? 'Valore automatico aria ambiente (% vol. secco)' : 'Da foglio HORIBA (% vol. secco)';
+    const noteUm  = 'Da foglio UMIDITÀ (UNI EN 14790)';
+    const noteO2Rif = 'Gestito da foglio HORIBA';
 
     let dpTableHtml = '';
     if (isTabDp) {
@@ -2506,19 +2653,16 @@ function renderSheet() {
         ${rowsHtml}`;
     }
 
-    const geomTxt = isRect ? `${fmtIt(numOrNull(p.lato_a) ?? NaN, 2)} × ${fmtIt(numOrNull(p.lato_b) ?? NaN, 2)} m` : `Ø ${fmtIt(numOrNull(p.diametro) ?? NaN, 3)} m`;
-    const geomNote = `${isRect ? 'Area rettangolare' : 'Area circolare'}: ${fmtIt(c.portata.area, 4)} m2`;
+    const noteModDp = isTabDp
+      ? `Tabella attiva in fondo (${c.portata.p_tot} pt. • ΔP medio: ${fmtIt(c.portata.dp_mean_eff, 1)} Pa)`
+      : 'Inserimento diretto del ΔP medio unico';
 
     root.innerHTML = `
       <div class="sheet-banner">EMICHECK v2.5 — CAMPIONAMENTO, PUNTI, PITOT E PORTATA</div>
-      <div class="sheet-subtitle">Rif. UNI EN ISO 16911-1:2013 • Verde = Input attivo | Grigio = Cella bloccata | Azzurro = Formula</div>
+      <div class="sheet-subtitle">Rif. UNI EN ISO 16911-1:2013 • Verde = Input attivo | Azzurro = Formula (senza valori ripetuti)</div>
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
         <tbody>
-          ${rowSecHdr('SINTESI PORTATA E CONTROLLI CAMINO (UNI EN ISO 16911-1)')}
-          ${rowSummary('Portata qv T.Q. (m3/h)', fmtIt(c.portata.qv_tq, 1, true), 'qv = vp · A · 3600 (UNI EN ISO 16911-1 pag. 2)')}
-          ${rowSummary('Portata Norm. Secca (Nm3/h)', fmtIt(c.portata.qn_secca, 1, true), '0 °C, 101,325 kPa, base secca')}
-
           ${rowSecHdr('1. DATI CAMINO E COMPOSIZIONE GAS')}
           ${rowSelect(false, 'TIPO CAMINO', 'portata', 'tipo_camino', p.tipo_camino, ['CIRCOLARE', 'RETTANGOLARE'], isRect ? 'Condotto rettangolare (Lato A e Lato B)' : 'Condotto circolare (Diametro Ø)')}
           ${rowInputNum(true,  'DIAMETRO CAMINO Ø (m)', 'portata', 'diametro', p.diametro, 'Diametro condotto circolare (m)', { blocked: isRect, step: '0.001', warnIfEmpty: true, warnIfNonPos: true })}
@@ -2531,108 +2675,85 @@ function renderSheet() {
           ${rowSelect(false, 'COMPOSIZIONE GAS (ORIGINE)', 'portata', 'origine_gas', p.origine_gas, ['HORIBA', 'ARIA AMBIENTE', 'MANUALE'], noteOrigGas)}
           ${rowInputNum(true,  '% CO2 (SECCO) MANUALE', 'portata', 'co2_man', p.co2_man, 'Inserire % CO2 secca (0–100%)', { blocked: !isManGas, step: '0.01', warnIfEmpty: true })}
           ${rowInputNum(false, '% O2 (SECCO) MANUALE', 'portata', 'o2_man', p.o2_man, 'Inserire % O2 secco (0–20,99%)', { blocked: !isManGas, step: '0.01', warnIfEmpty: true })}
-          ${rowInputNum(true,  'UMIDITÀ (%) MANUALE', 'portata', 'umid_man', p.umid_man, 'Inserire % vapore acqueo (0–99,9%)', { blocked: !isManGas, step: '0.01', warnIfEmpty: true })}
-          ${rowInputNum(false, 'O2 RIFERIMENTO (%) MANUALE', 'portata', 'o2_rif_man', p.o2_rif_man, 'Tenore O2 rif. (0–20,9%; vuoto o OFF = nessuno)', { blocked: !isManGas, allowText: true, placeholder: 'es. 5 o OFF' })}
-          ${rowFormula(true,  '% CO2 (SECCO)', fmtIt(c.portata.co2_p, 2), noteCo2)}
-          ${rowFormula(false, '% O2 (SECCO)', fmtIt(c.portata.o2_p, 2), noteO2)}
+          ${rowFormula(true,  '% CO2 (SECCO)', fmtIt(c.portata.co2_p, 2), noteCo2, isManGas)}
+          ${rowFormula(false, '% O2 (SECCO)', fmtIt(c.portata.o2_p, 2), noteO2, isManGas)}
           ${rowFormula(true,  '% N2 RESIDUO (SECCO)', fmtIt(c.portata.n2_p, 2), 'N2 (+ Ar) per differenza = 100 - CO2 - O2 (pt. 11.2)')}
-          ${rowFormula(false, 'UMIDITÀ (%)', fmtIt(c.portata.h_p, 2), noteUm)}
-          ${rowFormula(true,  'O2 DI RIFERIMENTO (%)', c.portata.o2_rif_p_disp, noteO2Rif)}
+          ${rowInputNum(false, 'UMIDITÀ (%) MANUALE', 'portata', 'umid_man', p.umid_man, 'Inserire % vapore acqueo (0–99,9%)', { blocked: !isManGas, step: '0.01', warnIfEmpty: true })}
+          ${rowInputNum(true,  'O2 RIFERIMENTO (%) MANUALE', 'portata', 'o2_rif_man', p.o2_rif_man, 'Tenore O2 rif. (0–20,9%; vuoto o OFF = nessuno)', { blocked: !isManGas, allowText: true, placeholder: 'es. 5 o OFF' })}
+          ${rowFormula(false, 'UMIDITÀ (%)', fmtIt(c.portata.h_p, 2), noteUm, isManGas)}
+          ${rowFormula(true,  'O2 DI RIFERIMENTO (%)', c.portata.o2_rif_p_disp, noteO2Rif, isManGas || isAria)}
 
           ${rowSep()}
           ${rowSecHdr('2. NUMERO E POSIZIONE PUNTI (UNI EN ISO 16911-1 PT. 11.1.5)')}
-          ${rowFormula(false, 'TIPO CAMINO', p.tipo_camino, 'Da dati camino')}
-          ${rowFormula(true,  'DIAMETRO Ø (m)', fmtIt(numOrNull(p.diametro) ?? NaN, 3), 'Da dati camino', isRect)}
-          ${rowFormula(false, 'SEZIONE A (m2)', fmtIt(c.portata.area, 4), 'Da dati camino')}
-          ${rowInputNum(true, 'N. LINEE (DIAMETRI)', 'portata', 'n_linee', p.n_linee, 'Minimo 2 linee se >1 punto (pag. 7)', { blocked: isRect, step: '1' })}
-          ${rowSelect(false, 'REGOLA DISTRIBUZIONE PUNTI', 'portata', 'regola_punti', p.regola_punti, ['TANGENZIALE', 'GENERALE'], p.regola_punti === 'GENERALE' ? 'Generale: punti anelli + punto centrale' : 'Tangenziale: punti anelli (centro escluso)', { blocked: isRect })}
-          ${rowFormula(true,  'PUNTI MINIMI (UNI EN ISO 16911-1)', String(c.portata.p_min), 'Soglia minima tab. pag. 7-8')}
-          ${rowFormula(false, 'AFFONDAMENTI PER RAGGIO', String(c.portata.n_rad), 'Affondamenti per semidiametro', isRect)}
-          ${rowFormula(true,  'AFFONDAMENTI PER LINEA (nd)', String(c.portata.nd_linea), 'Punti lungo ciascuna linea (nd)', isRect)}
-          ${rowFormula(false, 'PUNTI TOTALI SEZIONE', String(c.portata.p_tot), 'Totale punti sezione (20 suff. se grandi)')}
+          ${rowInputNum(false, 'N. LINEE (DIAMETRI)', 'portata', 'n_linee', p.n_linee, 'Minimo 2 linee se >1 punto (pag. 7)', { blocked: isRect, step: '1' })}
+          ${rowSelect(true, 'REGOLA DISTRIBUZIONE PUNTI', 'portata', 'regola_punti', p.regola_punti, ['TANGENZIALE', 'GENERALE'], p.regola_punti === 'GENERALE' ? 'Generale: punti anelli + punto centrale' : 'Tangenziale: punti anelli (centro escluso)', { blocked: isRect })}
+          ${rowFormula(false, 'PUNTI MINIMI (UNI EN ISO 16911-1)', String(c.portata.p_min), 'Soglia minima tab. pag. 7-8')}
+          ${rowFormula(true,  'AFFONDAMENTI PER RAGGIO', String(c.portata.n_rad), 'Affondamenti per semidiametro', isRect)}
+          ${rowFormula(false, 'AFFONDAMENTI PER LINEA (nd)', String(c.portata.nd_linea), 'Punti lungo ciascuna linea (nd)', isRect)}
+          ${rowFormula(true,  'RETT.: DIVISIONI LATO MAGG.', String(c.portata.div_max), 'Divisioni lato maggiore (min 2 <=1m2, 3 >1m2)', !isRect)}
+          ${rowFormula(false, 'RETT.: DIVISIONI LATO MINORE', String(c.portata.div_min), 'Divisioni lato minore (min 2 <=1m2, 3 >1m2)', !isRect)}
+          ${rowFormula(true,  'PUNTI TOTALI SEZIONE', String(c.portata.p_tot), 'Totale punti sezione piano di misura')}
           ${rowSummary('CONTROLLO LINEE / PUNTI', c.portata.ctrl_linee, 'Verifica linee e note b/c pag. 7-8')}
           ${rowSummary('CONTROLLO PUNTI PITOT', c.portata.ctrl_pitot, isTabDp ? 'Confronto punti ΔP inseriti vs previsti' : 'Verifica inserimento ΔP medio')}
-          ${rowFormula(true,  'RETT.: LATO MAGGIORE (m)', fmtIt(c.portata.l_max, 3), 'Lato maggiore del condotto', !isRect)}
-          ${rowFormula(false, 'RETT.: DIVISIONI LATO MAGG.', String(c.portata.div_max), 'Divisioni lato magg. (min 2 <=1m2, 3 >1m2)', !isRect)}
-          ${rowFormula(true,  'RETT.: DIVISIONI LATO MINORE', String(c.portata.div_min), 'Divisioni lato min. (min 2 <=1m2, 3 >1m2)', !isRect)}
           ${rowSummary(c.portata.quote_lbl, c.portata.quote_val, c.portata.quote_note, 'val-sum')}
 
           ${rowSep()}
-          ${rowSecHdr('3. TRAVERSA PITOT, SWIRL (PT. 11.1.6) E PORTATA')}
+          ${rowSecHdr('3. TRAVERSA PITOT E SWIRL (PT. 11.1.6)')}
           ${rowInputNum(false, 'k PITOT (da certificato)', 'portata', 'k_pitot', p.k_pitot, 'Tubo di Pitot tipo S tarato (pt. 9.2)', { step: '0.001' })}
-          ${rowFormula(true,  'PUNTI TOTALI PREVISTI', String(c.portata.p_tot), 'Da sezione 2 (specifiche camino)')}
-          ${rowFormula(false, 'DENSITÀ FUMI ρM (kg/m3)', fmtIt(c.portata.rho_m, 4), 'Alle condizioni camino')}
-          ${rowFormula(true,  'SEZIONE A (m2)', fmtIt(c.portata.area, 4), 'Da dati camino')}
-          ${rowSelect(false, 'MODALITÀ INSERIMENTO ΔP', 'portata', 'modalita_dp', p.modalita_dp, ['GENERA TABELLA ΔP', 'ΔP MEDIO'], isTabDp ? `Tabella attiva in fondo al foglio (${c.portata.p_tot} pt.)` : 'Inserimento diretto del ΔP medio unico')}
-          ${rowInputNum(true, 'ΔP MEDIO (Pa)', 'portata', 'dp_medio', p.dp_medio, isTabDp ? `Media calcolata da tabella: ${fmtIt(c.portata.dp_mean_eff, 1)} Pa` : 'Inserire il ΔP medio misurato al camino (Pa)', { blocked: isTabDp, step: '0.1', warnIfEmpty: true, warnIfNonPos: true })}
+          ${rowFormula(true,  'DENSITÀ FUMI ρM (kg/m3)', fmtIt(c.portata.rho_m, 4), 'Alle condizioni camino')}
+          ${rowSelect(false, 'MODALITÀ INSERIMENTO ΔP', 'portata', 'modalita_dp', p.modalita_dp, ['GENERA TABELLA ΔP', 'ΔP MEDIO'], noteModDp)}
+          ${rowInputNum(true, 'ΔP MEDIO (Pa)', 'portata', 'dp_medio', p.dp_medio, 'Inserire il ΔP medio misurato al camino (Pa)', { blocked: isTabDp, step: '0.1', warnIfEmpty: true, warnIfNonPos: true })}
           ${rowInputNum(false, 'ANGOLO DI SWIRL (°)', 'portata', 'swirl', p.swirl, 'Angolo swirl (°); se >15° corregge v e portata', { step: '0.5' })}
           ${rowSummary('VELOCITÀ MEDIA vp (m/s)', fmtIt(c.portata.vp, 2), isTabDp ? 'Media velocità puntuali da tabella (swirl corr.)' : 'Calcolata da ΔP medio (swirl >15° corr.)', 'val-sum')}
-          ${rowFormula(true,  'N. PUNTI VALIDI', String(c.portata.n_validi), isTabDp ? `Punti ΔP compilati su ${c.portata.p_tot} previsti` : '1 dato unico (modalità ΔP medio)')}
+          ${rowFormula(true,  'N. PUNTI VALIDI', String(c.portata.n_validi), `Punti ΔP compilati su ${c.portata.p_tot} previsti`, !isTabDp)}
 
           ${rowSep()}
           ${rowSecHdr('4. PORTATA FUMI AL CAMINO (qv = vp · A · 3600)')}
-          ${rowFormula(false, 'VELOCITÀ MEDIA vp (m/s)', fmtIt(c.portata.vp, 2), 'Da traversa Pitot (sezione 3)')}
-          ${rowFormula(true,  'GEOMETRIA SEZIONE ATTIVA', geomTxt, geomNote)}
-          ${rowFormula(false, 'T CAMINO (°C)', fmtIt(numOrNull(p.t_fumi) ?? NaN, 1), 'Temperatura fumi al camino')}
-          ${rowFormula(true,  'UMIDITÀ (%)', fmtIt(c.portata.h_p, 2), 'Umidità fumi unificata')}
-          ${rowFormula(false, 'PORTATA qv T.Q. (m3/h)', fmtIt(c.portata.qv_tq, 1, true), 'qv = vp · A · 3600 (alle condizioni camino)')}
-          ${rowFormula(true,  'PORTATA SECCA (m3/h)', fmtIt(c.portata.qv_secca, 1, true), 'Portata a secco alle condizioni camino')}
+          ${rowSummary('PORTATA qv T.Q. (m3/h)', fmtIt(c.portata.qv_tq, 1, true), 'qv = vp · A · 3600 (alle condizioni camino)', 'val-sum')}
+          ${rowFormula(false, 'PORTATA SECCA (m3/h)', fmtIt(c.portata.qv_secca, 1, true), 'Portata a secco alle condizioni camino')}
           ${rowSummary('PORTATA SECCA NORM. (Nm3/h)', fmtIt(c.portata.qn_secca, 1, true), 'Portata secca a 0 °C e 101,325 kPa', 'val-sum')}
-          ${rowSummary('PORTATA SECCA NORM. RIF. O2 (Nm3/h)', fmtIt(c.portata.qn_rif_o2, 1, true), c.portata.note_qn_rif, 'val-sum')}
+          ${rowSummary('PORTATA SECCA NORM. RIF. O2 (Nm3/h)', fmtIt(c.portata.qn_rif_o2, 1, true), c.portata.note_qn_rif, 'val-sum', !hasO2RifPortata)}
 
           ${dpTableHtml}
         </tbody>
       </table>`;
+    normalizeZebraRows(root);
     return;
   }
 
   if (currentTab === 'UMIDITA') {
     const um = appState.umidita;
-    const isMan = (um.modalita === 'MANUALE');
-    const acquaCls = c.umidita.acqua_g === 'OFF' ? 'cell-calc-off' : (Number.isNaN(c.umidita.acqua_g) ? 'cell-warn' : 'cell-formula');
+    const taraNum = numOrNull(um.tara);
+    const pfNum   = numOrNull(um.peso_finale);
+    const pesoLtTara = (taraNum !== null && pfNum !== null && pfNum < taraNum);
+
     root.innerHTML = `
       <div class="sheet-banner">EMICHECK v2.5 — UMIDITÀ FUMI (CONDENSAZIONE E SATURAZIONE)</div>
-      <div class="sheet-subtitle">Rif. UNI EN 14790:2017 (Torre Fresenius) • Verde = Input attivo | Grigio = Cella bloccata | Azzurro = Formula</div>
+      <div class="sheet-subtitle">Rif. UNI EN 14790:2017 (Torre Fresenius) • Verde = Input attivo (Tara manuale) | Azzurro = Formula</div>
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
         <tbody>
           ${rowSecHdr('SINTESI UMIDITÀ (UNI EN 14790)')}
-          ${rowSummary('UMIDITÀ USATA NEI CALCOLI (%)', fmtIt(c.umidita.h_sheet, 2), isMan ? "Valore manuale impostato dall'operatore" : 'Da condensazione (limitata a saturaz.)', 'val-sum')}
-          ${rowSummary('UMIDITÀ MISURATA CONDENSA (% vol)', c.umidita.h_mis === 'OFF' ? 'OFF' : fmtIt(c.umidita.h_mis, 2), 'UNI EN 14790: % vol. vapore da condensa')}
+          ${rowSummary('UMIDITÀ USATA NEI CALCOLI (%)', fmtIt(c.umidita.h_sheet, 2), 'Da condensazione (limitata a saturazione)', 'val-sum')}
+          ${rowSummary('UMIDITÀ MISURATA CONDENSA (% vol)', fmtIt(c.umidita.h_mis, 2), 'UNI EN 14790: % vol. vapore da condensa')}
           ${rowSummary('LIMITE SATURAZIONE VAPORE (% vol)', fmtIt(c.umidita.h_sat, 2), 'Limite teorico a T e P del camino', 'val-sum')}
           ${rowSummary('CONTROLLO UMIDITÀ', c.umidita.ctrl_um, 'Verifica saturazione vapore al camino')}
 
-          ${rowSecHdr('1. RIFERIMENTI CAMINO (DA PORTATA) E MODALITÀ UMIDITÀ')}
+          ${rowSecHdr('1. RIFERIMENTI CAMINO (DA PORTATA)')}
           ${rowFormula(false, 'T FUMI (°C) da PORTATA', fmtIt(numOrNull(appState.portata.t_fumi) ?? NaN, 1), 'Temperatura fumi da foglio PORTATA')}
           ${rowFormula(true,  'PRESS. ASSOLUTA CAMINO (kPa) da PORTATA', fmtIt(c.portata.p_camino, 3), 'P bar + P statica da foglio PORTATA')}
-          ${rowSelect(false, 'MODALITÀ CALCOLO UMIDITÀ', 'umidita', 'modalita', um.modalita, ['DA CONDENSAZIONE', 'MANUALE'], isMan ? 'Inserimento manuale umidità fumi' : 'Calcolo da condensazione (Torre Fresenius)')}
-          ${rowInputNum(true, 'UMIDITÀ MANUALE (% vol)', 'umidita', 'h_manuale', um.h_manuale, 'Umidità fumi nota/misurata (0–99,9%)', { blocked: !isMan, step: '0.01', warnIfEmpty: true })}
 
           ${rowSep()}
           ${rowSecHdr('2. UMIDITÀ DA CONDENSAZIONE (TORRE FRESENIUS / UNI EN 14790)')}
-          ${rowInputNum(false, 'VOLUME ASPIRATO SECCO (L)', 'umidita', 'vol_secco', um.vol_secco, 'Volume secco letto al contatore volumetrico', { blocked: isMan, step: '0.1', warnIfNonPos: true })}
-          ${rowInputNum(true,  'T CONTATORE (°C)', 'umidita', 't_cont', um.t_cont, 'Temperatura media al contatore', { blocked: isMan, step: '0.1' })}
-          ${rowInputNum(false, 'P CONTATORE (kPa ass.)', 'umidita', 'p_cont', um.p_cont, 'Pressione assoluta al contatore', { blocked: isMan, step: '0.01', warnIfNonPos: true })}
-
-          ${rowSep()}
-          <tr class="tbl-hdr">
-            <td>RECIPIENTE UNIFICATO (TARA)</td>
-            <td>PESO FINALE (g)</td>
-            <td>ACQUA RACCOLTA (g)</td>
-          </tr>
-          <tr class="row-odd has-3col-values">
-            <td class="c-surface ${isMan ? 'muted-cell' : 'lbl-in'}">Recipiente 1, 2, 3, 4 (Tara 250,0 g)</td>
-            ${isMan
-              ? '<td class="cell-blocked"><input type="text" value="" disabled aria-label="Peso finale bloccato" /></td>'
-              : `<td class="cell-input${numOrNull(um.peso_finale) === null ? ' cell-warn' : ''}"><input type="number" inputmode="decimal" step="0.1" min="250" value="${escHtml(um.peso_finale)}" aria-label="Peso finale recipiente (g)" onchange="updateField('umidita','peso_finale',this.value)" /></td>`}
-            <td class="${acquaCls}">${c.umidita.acqua_g === 'OFF' ? 'OFF' : fmtIt(c.umidita.acqua_g, 1)}</td>
-          </tr>
-          ${rowFormula(true,  'ACQUA TOTALE (g)', c.umidita.acqua_g === 'OFF' ? 'OFF' : fmtIt(c.umidita.acqua_g, 1), 'Condensa + gel di silice (Peso finale - 250,0 g)')}
-          ${rowFormula(false, 'UMIDITÀ MISURATA (% vol)', c.umidita.h_mis === 'OFF' ? 'OFF' : fmtIt(c.umidita.h_mis, 2), 'UNI EN 14790: % vol. vapore acqueo')}
-          ${rowSummary('UMIDITÀ DA CONDENSAZIONE (%)', c.umidita.h_cond === 'OFF' ? 'OFF' : fmtIt(c.umidita.h_cond, 2), 'Da condensazione (limitata a saturazione)')}
-          ${rowSummary('CONTROLLO SATURAZIONE CONDENSA', c.umidita.ctrl_cond, 'Verifica saturazione vapore')}
+          ${rowInputNum(false, 'VOLUME ASPIRATO SECCO (L)', 'umidita', 'vol_secco', um.vol_secco, 'Volume secco letto al contatore volumetrico', { step: '0.1', warnIfNonPos: true })}
+          ${rowInputNum(true,  'T CONTATORE (°C)', 'umidita', 't_cont', um.t_cont, 'Temperatura media al contatore', { step: '0.1' })}
+          ${rowInputNum(false, 'P CONTATORE (kPa ass.)', 'umidita', 'p_cont', um.p_cont, 'Pressione assoluta al contatore', { step: '0.01', warnIfNonPos: true })}
+          ${rowInputNum(true,  'TARA INIZIALE (g)', 'umidita', 'tara', um.tara, 'Peso iniziale recipiente / torre Fresenius prima del prelievo (g)', { step: '0.1', min: '0', warnIfNeg: true })}
+          ${rowInputNum(false, 'PESO FINALE (g)', 'umidita', 'peso_finale', um.peso_finale, pesoLtTara ? 'ATTENZIONE: il peso finale è inferiore alla tara impostata!' : 'Peso finale recipiente / torre Fresenius dopo il prelievo (g)', { step: '0.1', min: '0', warnIfNeg: true, forceWarn: pesoLtTara })}
+          ${rowFormula(true,   'ACQUA RACCOLTA TOTALE (g)', fmtIt(c.umidita.acqua_g, 1), 'Condensa + gel di silice (Peso finale − Tara iniziale)')}
         </tbody>
       </table>`;
+    normalizeZebraRows(root);
     return;
   }
 
@@ -2641,7 +2762,7 @@ function renderSheet() {
     const isO2Off = (h.rif_o2_globale === 'OFF');
     root.innerHTML = `
       <div class="sheet-banner">EMICHECK v2.5 — ANALIZZATORE HORIBA (CO2, O2, CO, NOx, SO2)</div>
-      <div class="sheet-subtitle">Rif. 0 °C, 101,325 kPa secco • Verde = Input attivo | Grigio = Cella bloccata | Azzurro = Formula</div>
+      <div class="sheet-subtitle">Rif. 0 °C, 101,325 kPa secco • Verde = Input attivo | Azzurro = Formula (campi non inerenti nascosti)</div>
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
         <tbody>
@@ -2679,10 +2800,11 @@ function renderSheet() {
           ${rowConst(true,  'PM SO2 (kg/kmol)', '64,06', 'Massa molare SO2')}
         </tbody>
       </table>`;
+    normalizeZebraRows(root);
     return;
   }
 
-  if (currentTab === 'FID_CAMPO') {
+  if (currentTab === 'FID') {
     const f = appState.fid;
     const metOff = (f.metanici_on === 'OFF');
     const o2StatusFid = c.horiba.stato_o2_globale === MANCA
@@ -2692,26 +2814,26 @@ function renderSheet() {
           : `O2 MANUALE (${fmtIt(c.horiba.o2_hor, 2)}%)`);
 
     root.innerHTML = `
-      <div class="sheet-banner">EMICHECK v2.5 — FID DA CAMPO (NORMALIZZAZIONE ASSOLUTA P, T, H2O)</div>
-      <div class="sheet-subtitle">Rif. UNI EN 12619 / ISO 25140 • Verde = Input attivo | Grigio = Cella bloccata | Azzurro = Formula</div>
+      <div class="sheet-banner">EMICHECK v2.5 — FID (NORMALIZZAZIONE ASSOLUTA P, T, H2O)</div>
+      <div class="sheet-subtitle">Rif. UNI EN 12619 / ISO 25140 • Verde = Input attivo | Azzurro = Formula (campi non inerenti nascosti)</div>
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
         <tbody>
           ${rowSecHdr('1. LETTURE STRUMENTO (NORM. P,T) E CASELLE ON/OFF')}
           ${rowInputNum(false, 'TOC STRUMENTO norm. P,T (mg/Nm3)', 'fid', 'toc', f.toc, 'Valore TOC (normalizzato P, T)', { step: '0.1' })}
-          ${rowSelect(true, 'COMPOSTI METANICI (ON/OFF)', 'fid', 'metanici_on', f.metanici_on, ['ON', 'OFF'], 'ON = inserimento manuale valore strumento; OFF = escluso', { greyWhenOff: true })}
+          ${rowSelect(true, 'COMPOSTI METANICI (ON/OFF)', 'fid', 'metanici_on', f.metanici_on, ['ON', 'OFF'], 'ON = attiva scorporo metanici, non metanici e CH4; OFF = escluso', { greyWhenOff: true })}
           ${rowInputNum(false, 'COMPOSTI METANICI norm. P,T (mg/Nm3)', 'fid', 'metanici_val', f.metanici_val, 'Inserire valore manuale strumento (mg/Nm3)', { blocked: metOff, step: '0.1', warnIfEmpty: true })}
-          ${rowSelect(true, 'CALCOLO NON METANICI (ON/OFF)', 'fid', 'non_metanici_on', f.non_metanici_on, ['ON', 'OFF'], (metOff || f.non_metanici_on === 'OFF') ? 'Calcolo non metanici disattivato' : 'Calcolo non metanici attivo', { autoOff: metOff, greyWhenOff: true })}
-          ${rowSelect(false, 'CALCOLO CH4 DA METANICI (ON/OFF)', 'fid', 'ch4_on', f.ch4_on, ['ON', 'OFF'], (metOff || f.ch4_on === 'OFF') ? 'Calcolo CH4 da metanici disattivato' : 'Calcolo CH4 da metanici attivo', { autoOff: metOff, greyWhenOff: true })}
+          ${rowSelect(true, 'CALCOLO NON METANICI (ON/OFF)', 'fid', 'non_metanici_on', f.non_metanici_on, ['ON', 'OFF'], f.non_metanici_on === 'OFF' ? 'Calcolo non metanici disattivato' : 'Calcolo non metanici attivo', { autoOff: metOff, greyWhenOff: true })}
+          ${rowSelect(false, 'CALCOLO CH4 DA METANICI (ON/OFF)', 'fid', 'ch4_on', f.ch4_on, ['ON', 'OFF'], f.ch4_on === 'OFF' ? 'Calcolo CH4 da metanici disattivato' : 'Calcolo CH4 da metanici attivo', { autoOff: metOff, greyWhenOff: true })}
           ${rowFormula(true, 'RIFERIMENTO O2 (da HORIBA)', o2StatusFid, 'Controllato da HORIBA!B5 e B6')}
 
           ${rowSecHdr('2. RIFERIMENTI DA ALTRI FOGLI E NORMALIZZAZIONE ASSOLUTA')}
-          ${rowFormula(false, 'UMIDITÀ USATA (%) da PORTATA', fmtIt(c.fid.h_fid, 2), appState.portata.origine_gas === 'MANUALE' ? 'Umidità manuale inserita in PORTATA' : 'Da PORTATA (valore della scheda UMIDITÀ)')}
+          ${rowFormula(false, 'UMIDITÀ USATA (%) da PORTATA', fmtIt(c.fid.h_fid, 2), appState.portata.origine_gas === 'MANUALE' ? 'Umidità manuale inserita in PORTATA' : 'Da PORTATA (valore da condensazione UMIDITÀ)')}
           ${rowSummary('TOC norm. assoluto (mg/Nm3 secco)', fmtIt(c.fid.toc_dry, 2), 'TOC (P,T) / (1 - Umidità/100)', 'val-sum')}
-          ${rowSummary('COMPOSTI METANICI norm. ass. (mg/Nm3)', fmtIt(c.fid.met_dry, 2), 'Metanici (P,T) / (1 - Umidità/100) se ON')}
-          ${rowSummary('COMPOSTI NON METANICI norm. ass.', fmtIt(c.fid.nm_dry, 2), 'TOC norm. ass. - Metanici norm. ass. (se ON)')}
+          ${rowSummary('COMPOSTI METANICI norm. ass. (mg/Nm3)', fmtIt(c.fid.met_dry, 2), 'Metanici (P,T) / (1 - Umidità/100)')}
+          ${rowSummary('COMPOSTI NON METANICI norm. ass.', fmtIt(c.fid.nm_dry, 2), 'TOC norm. ass. - Metanici norm. ass.')}
           ${rowFormula(false, 'COMPOSTI NON MET. rif. O2 (mg/Nm3)', fmtIt(c.fid.nm_rif, 2), 'A O2 rif. se attivo (altrimenti norm. ass.)')}
-          ${rowSummary('METANO CH4 norm. ass. (mg/Nm3)', fmtIt(c.fid.ch4_dry, 2), 'Metanici norm. ass. * (PM CH4 / PM C) se ON')}
+          ${rowSummary('METANO CH4 norm. ass. (mg/Nm3)', fmtIt(c.fid.ch4_dry, 2), 'Metanici norm. ass. * (PM CH4 / PM C)')}
           ${rowFormula(false, 'METANO CH4 rif. O2 (mg/Nm3)', fmtIt(c.fid.ch4_rif, 2), 'A O2 rif. se attivo (altrimenti norm. ass.)')}
           ${rowFormula(true,  'TOC norm. ass. rif. O2 (mg/Nm3)', fmtIt(c.fid.toc_rif_o2, 2), 'TOC norm. ass. (a O2 rif. se ON)')}
 
@@ -2719,27 +2841,27 @@ function renderSheet() {
           ${rowFormula(false, 'TIPO CAMINO', appState.portata.tipo_camino, 'Allineato a PORTATA / HORIBA')}
           ${rowFormula(true,  'PORTATA SECCA NORM (Nm3/h)', fmtIt(c.portata.qn_secca, 1, true), 'UNI 16911-1 (da HORIBA/PORTATA)')}
           ${rowFormula(false, 'g/h TOC (norm. assoluta)', fmtIt(c.fid.gh_toc, 2, true), 'Flusso orario TOC secco norm.')}
-          ${rowFormula(true,  'g/h COMPOSTI METANICI (norm. ass.)', c.fid.gh_met === 'OFF' ? 'OFF' : fmtIt(c.fid.gh_met, 2, true), 'Flusso orario metanici secco norm. (se ON)')}
-          ${rowFormula(false, 'g/h COMPOSTI NON METANICI', c.fid.gh_nm === 'OFF' ? 'OFF' : fmtIt(c.fid.gh_nm, 2, true), 'Flusso orario non metanici (se ON)')}
-          ${rowFormula(true,  'g/h METANO CH4', c.fid.gh_ch4 === 'OFF' ? 'OFF' : fmtIt(c.fid.gh_ch4, 2, true), 'Flusso orario CH4 calcolato (se ON)')}
+          ${rowFormula(true,  'g/h COMPOSTI METANICI (norm. ass.)', c.fid.gh_met === 'OFF' ? 'OFF' : fmtIt(c.fid.gh_met, 2, true), 'Flusso orario metanici secco norm.')}
+          ${rowFormula(false, 'g/h COMPOSTI NON METANICI', c.fid.gh_nm === 'OFF' ? 'OFF' : fmtIt(c.fid.gh_nm, 2, true), 'Flusso orario non metanici')}
+          ${rowFormula(true,  'g/h METANO CH4', c.fid.gh_ch4 === 'OFF' ? 'OFF' : fmtIt(c.fid.gh_ch4, 2, true), 'Flusso orario CH4 calcolato')}
           ${rowSummary('kg/h TOC (norm. assoluta)', fmtIt(c.fid.kgh_toc, 3), 'Flusso massa TOC secco norm.', 'val-sum')}
-          ${rowSummary('kg/h COMPOSTI METANICI', fmtIt(c.fid.kgh_met, 3), 'Flusso massa metanici secco norm. (se ON)')}
-          ${rowSummary('kg/h COMPOSTI NON METANICI', fmtIt(c.fid.kgh_nm, 3), 'Flusso massa non metanici (se ON)')}
-          ${rowSummary('kg/h METANO CH4', fmtIt(c.fid.kgh_ch4, 3), 'Flusso massa CH4 calcolato (se ON)')}
+          ${rowSummary('kg/h COMPOSTI METANICI', fmtIt(c.fid.kgh_met, 3), 'Flusso massa metanici secco norm.')}
+          ${rowSummary('kg/h COMPOSTI NON METANICI', fmtIt(c.fid.kgh_nm, 3), 'Flusso massa non metanici')}
+          ${rowSummary('kg/h METANO CH4', fmtIt(c.fid.kgh_ch4, 3), 'Flusso massa CH4 calcolato')}
 
           ${rowSecHdr('4. PARAMETRI E COSTANTI FID')}
           ${rowConst(false, 'PM C (kg/kmol)', '12,011', 'Massa atomica Carbonio')}
           ${rowConst(true,  'PM CH4 (kg/kmol)', '16,043', 'Massa molare Metano (CH4)')}
-          ${rowFormula(false, 'O2 RIFERIMENTO (%) da HORIBA', fmtIt(c.horiba.o2_rif_fid_val, 2), 'Valore O2 rif. da HORIBA!B6')}
+          ${rowFormula(false, 'O2 RIFERIMENTO (%) da HORIBA', fmtIt(c.horiba.o2_rif_fid_val, 2), 'Valore O2 rif. da HORIBA!B6', appState.horiba.rif_o2_globale === 'OFF')}
         </tbody>
       </table>`;
+    normalizeZebraRows(root);
     return;
   }
 
   if (currentTab === 'ISOCINETISMO') {
     const iso = appState.isocinetismo;
     const derOn = (iso.derivata_on === 'ON');
-    const isDpAuto = (iso.origine_dp === 'DA PORTATA');
     const showDetails = (iso.mostra_calcoli === 'MOSTRA');
 
     const noteVt = derOn
@@ -2748,9 +2870,6 @@ function renderSheet() {
     const noteVolDer = (numOrNull(iso.vol_der) !== null)
       ? 'Volume secco misurato su contatore derivata'
       : `Opz.: vuoto = portata × tempo (${fmtIt((numOrNull(iso.portata_der) ?? NaN) * (numOrNull(iso.tempo) ?? 60), 1)} L)`;
-    const noteOrigDp = isDpAuto
-      ? (c.portata.is_tabella_dp ? `Auto: media valori tabella PORTATA (${c.portata.activeDpsCount} pt.)` : 'Auto: da ΔP medio foglio PORTATA')
-      : 'Inserimento manuale ΔP controllo rapido';
 
     const nozzleRowsHtml = c.isocinetismo.nozzleRows.map((nr, idx) => {
       const cCont = Number.isNaN(nr.lmin_cont) ? 'cell-warn' : 'cell-formula';
@@ -2782,25 +2901,19 @@ function renderSheet() {
         ${rowFormula(false, 'VOL. TOTALE ASPIRATO CONTAT. (L)', fmtIt(c.isocinetismo.v_asp_tot, 1), derOn ? 'Volume effettivo: Principale + Linea Derivata' : 'Volume effettivo aspirato al contatore')}
         ${rowFormula(true,  'VOL. ASPIRATO AL CAMINO (L)', fmtIt(c.isocinetismo.v_camino, 1), 'Volume totale riportato alle condizioni camino')}
         ${rowFormula(false, 'VELOCITÀ ASPIRAZIONE (m/s)', fmtIt(c.isocinetismo.v_asp_ms, 2), "Velocità media effettiva nell'ugello")}
-        ${rowSummary('ISOCINETISMO (%)', fmtIt(c.isocinetismo.isocin_pct, 1), 'UNI 13284-1: V_asp / V_fumi × 100', 'val-sum')}
-        ${rowFormula(false, 'SCOSTAMENTO DA 100% (%)', fmtIt(c.isocinetismo.scost_pct, 1, false, true), 'Scostamento rispetto al 100%')}
+        ${rowFormula(true,  'SCOSTAMENTO DA 100% (%)', fmtIt(c.isocinetismo.scost_pct, 1, false, true), 'Scostamento rispetto al 100%')}
         ${rowSummary('UGELLO IDEALE (mm)', fmtIt(c.isocinetismo.d_ideale, 2), 'Diametro teorico isocinetico a portata totale', 'val-sum')}`;
     }
 
     root.innerHTML = `
-      <div class="sheet-banner">EMICHECK v2.5 — VERIFICA ISOCINETISMO, UGELLI E CONTROLLO PITOT</div>
-      <div class="sheet-subtitle">Rif. UNI EN 13284-1:2017 &amp; UNI EN ISO 16911-1 • Verde = Input attivo | Grigio = Cella bloccata | Azzurro = Formula</div>
+      <div class="sheet-banner">EMICHECK v2.5 — ISOCIN. (VERIFICA ISOCINETISMO E UGELLI)</div>
+      <div class="sheet-subtitle">Rif. UNI EN 13284-1:2017 • Verde = Input attivo | Azzurro = Formula (campi non inerenti nascosti)</div>
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
         <tbody>
-          ${rowSecHdr('SINTESI ISOCINETISMO (UNI EN 13284-1:2017)')}
-          ${rowSummary('ISOCINETISMO (%)', fmtIt(c.isocinetismo.isocin_pct, 1), 'Rapporto V_asp / V_fumi (%)', 'val-sum')}
-          ${rowSummary('ESITO VERIFICA', c.isocinetismo.esito, 'Verifica range isocinetico UNI 13284-1 (95–115%)')}
-          ${rowSummary('UGELLO CONSIGLIATO (mm)', c.isocinetismo.d_cons > 0 ? fmtIt(c.isocinetismo.d_cons, 1) : (Number.isNaN(c.isocinetismo.d_cons) ? MANCA : '-'), "Diametro commerciale più vicino all'ideale", 'val-sum')}
-
           ${rowSecHdr('1. DATI PRELIEVO, CAMINO E LINEA DERIVATA')}
           ${rowFormula(false, 'VELOCITÀ FUMI (m/s)', fmtIt(c.isocinetismo.v_fumi, 2), 'UNI 16911-1 (da foglio PORTATA)')}
-          ${rowInputNum(true,  'UGELLO MONTATO (mm)', 'isocinetismo', 'ugello', iso.ugello, 'Diametro ugello montato sulla sonda', { step: '0.5', warnIfNonPos: true })}
+          ${rowInputNum(true,  'UGELLO MONTATO (mm)', 'isocinetismo', 'ugello', iso.ugello, 'Diametro ugello montato sulla sonda (solo numeri interi)', { integerOnly: true, warnIfNonPos: true })}
           ${rowFormula(false, 'T CAMINO (°C)', fmtIt(numOrNull(appState.portata.t_fumi) ?? NaN, 1), 'UNI 16911-1 (da foglio PORTATA)')}
           ${rowInputNum(true,  'T POMPA / CONTATORE (°C)', 'isocinetismo', 't_cont', iso.t_cont, 'Temperatura contatore/pompa', { step: '0.1' })}
           ${rowFormula(false, '% UMIDITÀ', fmtIt(c.portata.h_p, 2), appState.portata.origine_gas === 'MANUALE' ? 'Da foglio PORTATA (umidità manuale)' : 'UNI 14790 (da foglio UMIDITÀ)')}
@@ -2808,19 +2921,12 @@ function renderSheet() {
           ${rowInputNum(false, 'VOLUME ASPIRATO (L)', 'isocinetismo', 'vol_aspirato', iso.vol_aspirato, derOn ? 'Volume secco letto su contatore principale (L)' : 'Volume secco letto al contatore (L)', { step: '0.1', warnIfNonPos: true })}
           ${rowInputNum(true,  'TEMPO PRELIEVO (min)', 'isocinetismo', 'tempo', iso.tempo, 'Durata prelievo (min)', { step: '1', warnIfNonPos: true })}
           ${rowInputNum(false, 'P CONTATORE (kPa ass.)', 'isocinetismo', 'p_cont', iso.p_cont, 'Pressione assoluta contatore', { step: '0.01', warnIfNonPos: true })}
-          ${rowSelect(true, 'LINEA DERIVATA (ON/OFF)', 'isocinetismo', 'derivata_on', iso.derivata_on, ['OFF', 'ON'], 'ON = attiva linea derivata a valle ugello; OFF = esclusa', { greyWhenOff: true })}
+          ${rowSelect(true, 'LINEA DERIVATA (ON/OFF)', 'isocinetismo', 'derivata_on', iso.derivata_on, ['OFF', 'ON'], 'ON = mostra e attiva linea derivata a valle ugello; OFF = esclusa', { greyWhenOff: true })}
           ${rowInputNum(false, 'PORTATA LINEA DERIVATA (L/min)', 'isocinetismo', 'portata_der', iso.portata_der, 'Portata secca impostata sulla linea derivata (L/min)', { blocked: !derOn, step: '0.05' })}
           ${rowInputNum(true,  'VOLUME LINEA DERIVATA (L) opz.', 'isocinetismo', 'vol_der', iso.vol_der, noteVolDer, { blocked: !derOn, step: '0.1', placeholder: 'Opz. (auto)' })}
 
           ${rowSep()}
-          ${rowSecHdr('2. CONTROLLO RAPIDO PITOT (1 PUNTO — UNI EN ISO 16911-1)')}
-          ${rowSelect(false, 'ORIGINE DELTA P', 'isocinetismo', 'origine_dp', iso.origine_dp, ['DA PORTATA', 'MANUALE'], noteOrigDp)}
-          ${rowInputNum(true, 'DELTA P MANUALE (Pa)', 'isocinetismo', 'dp_man', iso.dp_man, 'Pressione dinamica 1 punto inserita a mano (Pa)', { blocked: isDpAuto, step: '0.1', warnIfEmpty: true, warnIfNonPos: true })}
-          ${rowFormula(false, 'DELTA P USATO (Pa)', fmtIt(c.isocinetismo.dp_1pt, 1), 'ΔP effettivo usato nel controllo rapido')}
-          ${rowFormula(true,  'k PITOT (da PORTATA)', fmtIt(numOrNull(appState.portata.k_pitot) ?? NaN, 3), 'Coeff. tubo di Pitot tarato (da PORTATA)')}
-          ${rowSummary('VELOCITÀ 1 PUNTO (m/s)', fmtIt(c.isocinetismo.v_1pt, 2), 'v = k · √(2·ΔP / ρM) con densità camino calcolata', 'val-sum')}
-
-          ${rowSep()}
+          ${rowSecHdr('2. PORTATE ISOCINETICHE UGELLI COMMERCIALI (4–14 mm)')}
           <tr class="tbl-hdr">
             <td>UGELLO COMMERCIALE (mm)</td>
             <td>${derOn ? 'L/min PRINC. (NETTO)' : 'L/min CONTATORE'}</td>
@@ -2829,17 +2935,24 @@ function renderSheet() {
           ${nozzleRowsHtml}
 
           ${rowSep()}
-          ${rowSelect(false, 'VISUALIZZA CALCOLI DETTAGLIATI', 'isocinetismo', 'mostra_calcoli', iso.mostra_calcoli, ['NASCONDI', 'MOSTRA'], showDetails ? 'Dettaglio calcoli visibile sotto (NASCONDI per chiudere)' : 'Selezionare MOSTRA per espandere i calcoli in fondo', { greyWhenOff: true, summaryBar: true })}
+          ${rowSelect(false, 'VISUALIZZA CALCOLI DETTAGLIATI', 'isocinetismo', 'mostra_calcoli', iso.mostra_calcoli, ['NASCONDI', 'MOSTRA'], showDetails ? 'Dettaglio calcoli visibile sotto (NASCONDI per chiudere)' : 'Selezionare MOSTRA per espandere i calcoli intermedi', { greyWhenOff: true, summaryBar: true })}
           ${detailsHtml}
+
+          ${rowSep()}
+          ${rowSecHdr('SINTESI ISOCINETICA (UNI EN 13284-1:2017)')}
+          ${rowSummary('ISOCINETISMO (%)', fmtIt(c.isocinetismo.isocin_pct, 1), 'Rapporto V_asp / V_fumi (%)', 'val-sum')}
+          ${rowSummary('ESITO VERIFICA', c.isocinetismo.esito, 'Verifica range isocinetico UNI 13284-1 (95–115%)')}
+          ${rowSummary('UGELLO CONSIGLIATO (mm)', c.isocinetismo.d_cons > 0 ? fmtIt(c.isocinetismo.d_cons, 0) : (Number.isNaN(c.isocinetismo.d_cons) ? MANCA : '-'), "Diametro commerciale più vicino all'ideale", 'val-sum')}
         </tbody>
       </table>`;
+    normalizeZebraRows(root);
     return;
   }
 
   if (currentTab === 'ISTRUZIONI') {
     root.innerHTML = `
       <div class="sheet-banner">EMICHECK v2.5 — GUIDA OPERATIVA E ISTRUZIONI D'USO</div>
-      <div class="sheet-subtitle">Riepilogo funzioni, utilizzo offline su smartphone/PC, legenda cromatica, blocchi dinamici, metodi e norme</div>
+      <div class="sheet-subtitle">Riepilogo funzioni, utilizzo offline su smartphone/PC, legenda cromatica, visibilità dinamica, metodi e norme</div>
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
         <tbody>
@@ -2861,35 +2974,36 @@ function renderSheet() {
           </tr>
 
           ${rowSep()}
-          ${rowSecHdr('1. LEGENDA COLORI E REGOLE DI PROTEZIONE DELLE CELLE')}
+          ${rowSecHdr('1. LEGENDA COLORI E VISIBILITÀ DINAMICA DEI CAMPI')}
           <tr class="tbl-hdr tbl-hdr-card2"><td>TIPOLOGIA CELLA</td><td>ESEMPIO VISIVO</td><td>SIGNIFICATO E COMPORTAMENTO OPERATIVO</td></tr>
-          <tr class="row-odd"><td class="c-surface lbl-calc">Input Operatore Attivo</td><td class="cell-input">120,0 / ON</td><td class="c-surface lbl-in">Cella sbloccata compilabile manualmente o tramite menu a tendina.</td></tr>
-          <tr class="row-even"><td class="c-surface lbl-calc">Cella Bloccata da Opzione</td><td class="cell-blocked"><input type="text" value="" disabled aria-label="Cella bloccata" /></td><td class="c-surface lbl-in">Cella disattivata automaticamente dai menu a tendina: viene colorata in grigio pietra senza testo e bloccata.</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">Input Operatore Attivo</td><td class="cell-input">120,0 / ON</td><td class="c-surface lbl-in">Cella attiva compilabile manualmente o tramite menu a tendina.</td></tr>
+          <tr class="row-even"><td class="c-surface lbl-calc">Selettore Disattivato</td><td class="cell-toggle-off">OFF / NASCONDI</td><td class="c-surface lbl-in">Menu a tendina impostato su OFF/NASCONDI: nasconde automaticamente tutti i campi secondari non inerenti.</td></tr>
           <tr class="row-odd"><td class="c-surface lbl-calc">Formula Calcolata</td><td class="cell-formula">10,94 m/s</td><td class="c-surface lbl-in">Calcolo automatico o parametro collegato da un'altra scheda (sola lettura).</td></tr>
           <tr class="row-summary"><td class="lbl-sum">Sintesi / Controllo OK</td><td class="val-sum">OK / ATTIVO</td><td class="note-sum" style="font-style:normal;">Riga riepilogativa o verifica conforme su sfondo acciaio satinato con testo blu zaffiro in grassetto.</td></tr>
           <tr class="row-odd"><td class="c-surface lbl-calc">Costante Normativa</td><td class="cell-const">22,414 L/mol</td><td class="c-surface lbl-in">Costante chimico-fisica fissata dalla norma UNI/ISO di riferimento.</td></tr>
           <tr class="row-even"><td class="c-surface lbl-calc">Avviso / Dato Mancante</td><td class="cell-warn">DATO MANCANTE</td><td class="c-surface lbl-in">Dato richiesto mancante (casella gialla: i risultati dipendenti mostrano DATO MANCANTE) o condizione da verificare (ΔP &lt; 5 Pa, swirl &gt; 15°, saturo).</td></tr>
-          <tr class="row-odd"><td class="c-surface lbl-calc">Fuori Range / Errore</td><td class="cell-err">FUORI RANGE</td><td class="c-surface lbl-in">Superamento dei limiti normativi (es. isocinetismo fuori 95–115% o CO2 + O2 &gt; 100%).</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">Fuori Range / Errore</td><td class="cell-err">FUORI RANGE</td><td class="c-surface lbl-in">Superamento dei limiti normativi (es. isocinetismo fuori 95–115%, peso finale &lt; tara o CO2 + O2 &gt; 100%).</td></tr>
 
           ${rowSep()}
           ${rowSecHdr('2. FUNZIONI DELLE SCHEDE E ORDINE DI COMPILAZIONE CONSIGLIATO')}
           <tr class="tbl-hdr tbl-hdr-card2"><td>SCHEDA</td><td>NORMA DI RIF.</td><td>FUNZIONI PRINCIPALI</td></tr>
-          <tr class="row-odd"><td class="c-surface lbl-calc">1. UMIDITÀ</td><td class="c-surface lbl-calc">UNI EN 14790:2017</td><td class="c-surface lbl-in">Tenore vapore acqueo (% vol) da condensazione (recipiente unificato Tara 250,0 g) o manuale, con verifica limite di saturazione Magnus.</td></tr>
-          <tr class="row-even"><td class="c-surface lbl-calc">2. HORIBA</td><td class="c-surface lbl-calc">UNI EN 14789 / 12039 / 15058 / 14792 / 14791</td><td class="c-surface lbl-in">Letture secche O2, CO2, CO, NOx, SO2; controllo globale O2 di riferimento (ON/OFF), conversione in mg/Nm3 e flussi di massa (g/h e kg/h).</td></tr>
-          <tr class="row-odd"><td class="c-surface lbl-calc">3. PORTATA</td><td class="c-surface lbl-calc">UNI EN ISO 16911-1:2013</td><td class="c-surface lbl-in">Sezione circolare/rettangolare, gas da HORIBA / ARIA AMBIENTE / MANUALE (CO2, O2, Umidità, O2 rif.), quote sonda, velocità Pitot, portate normalizzate e tabella ΔP auto-espandibile in fondo.</td></tr>
-          <tr class="row-even"><td class="c-surface lbl-calc">4. FID_CAMPO</td><td class="c-surface lbl-calc">UNI EN 12619 / ISO 25140</td><td class="c-surface lbl-in">Normalizzazione a secco del TOC usando l'umidità fumi unificata da PORTATA (manuale o condensa); attivazione/esclusione a cascata di Metanici, Non Metanici e CH4 con flussi orari.</td></tr>
-          <tr class="row-odd"><td class="c-surface lbl-calc">5. ISOCINETISMO</td><td class="c-surface lbl-calc">UNI EN 13284-1:2017</td><td class="c-surface lbl-in">Volume teorico totale (100%), linea derivata (ON/OFF), controllo rapido Pitot 1 punto, tabella ugelli 4–14 mm (Col. 2 L/min Contatore/Netto, Col. 3 L/min Camino Umido) e dettaglio calcoli espandibile.</td></tr>
-          <tr class="row-even"><td class="c-surface lbl-calc">6. RIEPILOGO</td><td class="c-surface lbl-calc">Tutte le norme</td><td class="c-surface lbl-in">Cruscotto EmiCheck completo di sola lettura con tutti gli esiti, portate, concentrazioni e flussi in kg/h.</td></tr>
-          <tr class="row-odd"><td class="c-surface lbl-calc">7. METODI</td><td class="c-surface lbl-calc">37 Norme UNI / EPA / NIOSH</td><td class="c-surface lbl-in">Consultazione rapida metodi con ricerca per parametro/norma, aggiunta/modifica metodi personalizzati e <strong>⏱ Timer di campionamento</strong> con calcolo volume teorico (flusso × durata) e allarme sonoro.</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">1. Umidità</td><td class="c-surface lbl-calc">UNI EN 14790:2017</td><td class="c-surface lbl-in">Tenore vapore acqueo (% vol) da condensazione (Torre Fresenius) con impostazione manuale della Tara iniziale e del Peso finale, e verifica limite di saturazione Magnus.</td></tr>
+          <tr class="row-even"><td class="c-surface lbl-calc">2. Horiba</td><td class="c-surface lbl-calc">UNI EN 14789 / 12039 / 15058 / 14792 / 14791</td><td class="c-surface lbl-in">Letture secche O2, CO2, CO, NOx, SO2; controllo globale O2 di riferimento (ON/OFF), conversione in mg/Nm3 e flussi di massa (g/h e kg/h).</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">3. Portata</td><td class="c-surface lbl-calc">UNI EN ISO 16911-1:2013</td><td class="c-surface lbl-in">Sezione circolare/rettangolare, gas da HORIBA / ARIA AMBIENTE / MANUALE, quote sonda, velocità Pitot, portate normalizzate e tabella ΔP auto-espandibile senza valori duplicati.</td></tr>
+          <tr class="row-even"><td class="c-surface lbl-calc">4. Fid</td><td class="c-surface lbl-calc">UNI EN 12619 / ISO 25140</td><td class="c-surface lbl-in">Normalizzazione a secco del TOC usando l'umidità fumi unificata da Portata; attivazione/esclusione a cascata di Metanici, Non Metanici e CH4 con flussi orari.</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">5. Isocin.</td><td class="c-surface lbl-calc">UNI EN 13284-1:2017</td><td class="c-surface lbl-in">Ugello montato intero, volume teorico totale (100%), linea derivata (ON/OFF), tabella ugelli commerciali 4–14 mm (inclusi 11 e 13 mm), calcoli espandibili e Sintesi Isocinetica a fine foglio.</td></tr>
+          <tr class="row-even"><td class="c-surface lbl-calc">6. Riepilogo</td><td class="c-surface lbl-calc">Tutte le norme</td><td class="c-surface lbl-in">Cruscotto EmiCheck completo di sola lettura con tutti gli esiti, portate, concentrazioni e flussi in kg/h.</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">7. Metodi</td><td class="c-surface lbl-calc">37 Norme UNI / EPA / NIOSH</td><td class="c-surface lbl-in">Timer di campionamento con volume teorico (flusso × durata) e allarme sonoro, ricerca rapida metodi per parametro/norma e gestione metodi personalizzati.</td></tr>
 
           ${rowSep()}
-          ${rowSecHdr('3. MATRICE DEI MENU A TENDINA E BLOCCHI DINAMICI')}
-          <tr class="row-odd"><td class="c-surface lbl-calc">PORTATA • Tipo Camino</td><td class="c-surface lbl-in">CIRCOLARE / RETTANGOLARE</td><td class="c-surface lbl-in">CIRCOLARE blocca Lato A, Lato B e griglia rett.; RETTANGOLARE blocca Diametro, N. Linee, Regola e anelli circolari.</td></tr>
-          <tr class="row-even"><td class="c-surface lbl-calc">PORTATA • Composizione Gas</td><td class="c-surface lbl-in">HORIBA / ARIA AMBIENTE / MANUALE</td><td class="c-surface lbl-in">MANUALE sblocca CO2, O2, Umidità e O2 rif. manuali (aggiornando anche FID_CAMPO); HORIBA e ARIA AMBIENTE li bloccano in grigio.</td></tr>
-          <tr class="row-odd"><td class="c-surface lbl-calc">PORTATA • Modalità ΔP</td><td class="c-surface lbl-in">GENERA TABELLA ΔP / ΔP MEDIO</td><td class="c-surface lbl-in">GENERA TABELLA blocca ΔP Medio e genera in fondo esattamente i punti richiesti; ΔP MEDIO chiude la tabella.</td></tr>
-          <tr class="row-even"><td class="c-surface lbl-calc">UMIDITÀ / HORIBA / FID / ISO</td><td class="c-surface lbl-in">Selettori ON / OFF</td><td class="c-surface lbl-in">Bloccano in grigio i campi non pertinenti e disattivano a cascata Non Metanici e CH4 quando Metanici = OFF.</td></tr>
+          ${rowSecHdr('3. MATRICE DEI MENU A TENDINA E CAMPI AUTO-NASCOSTI')}
+          <tr class="row-odd"><td class="c-surface lbl-calc">Portata • Tipo Camino</td><td class="c-surface lbl-in">CIRCOLARE / RETTANGOLARE</td><td class="c-surface lbl-in">CIRCOLARE nasconde Lato A, Lato B e divisioni rettangolari; RETTANGOLARE nasconde Diametro Ø, N. Linee, Regola e affondamenti circolari.</td></tr>
+          <tr class="row-even"><td class="c-surface lbl-calc">Portata • Composizione Gas</td><td class="c-surface lbl-in">HORIBA / ARIA AMBIENTE / MANUALE</td><td class="c-surface lbl-in">MANUALE mostra solo gli input manuali CO2, O2, Umidità e O2 rif. (senza eco ripetuti); HORIBA e ARIA AMBIENTE li nascondono.</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">Portata • Modalità ΔP</td><td class="c-surface lbl-in">GENERA TABELLA ΔP / ΔP MEDIO</td><td class="c-surface lbl-in">GENERA TABELLA nasconde ΔP Medio e mostra in fondo i punti richiesti; ΔP MEDIO nasconde la tabella punti e mostra ΔP Medio.</td></tr>
+          <tr class="row-even"><td class="c-surface lbl-calc">Horiba / Fid / Isocin.</td><td class="c-surface lbl-in">Selettori ON / OFF</td><td class="c-surface lbl-in">Mostrano esclusivamente le righe inerenti alla modalità selezionata, nascondendo O2 rif., Metanici/CH4 e Linea Derivata quando OFF.</td></tr>
         </tbody>
       </table>`;
+    normalizeZebraRows(root);
     return;
   }
 
@@ -2897,8 +3011,8 @@ function renderSheet() {
     const p = appState.portata;
     const isCirc = (p.tipo_camino === 'CIRCOLARE');
     const fSec = (t) => `<tr class="sec-hdr"><td colspan="5">${escHtml(t)}</td></tr>
-      <tr class="tbl-hdr"><td>Grandezza</td><td>Formula</td><td>Spiegazione</td><td>Cella Excel</td><td>Valore Live</td></tr>`;
-    const fRow = (ev, g, fml, sp, ref, val) => `<tr class="${ev ? 'row-even' : 'row-odd'}">
+      <tr class="tbl-hdr"><td>Grandezza</td><td>Formula</td><td>Spiegazione</td><td>Cella Rif.</td><td>Valore Live</td></tr>`;
+    const fRow = (ev, g, fml, sp, ref, val, hideRow = false) => hideRow ? '' : `<tr class="${ev ? 'row-even' : 'row-odd'}">
       <td class="c-surface lbl-calc">${escHtml(g)}</td>
       <td class="c-surface"><span class="mono-formula">${escHtml(fml)}</span></td>
       <td class="c-surface note-cell">${escHtml(sp)}</td>
@@ -2908,20 +3022,20 @@ function renderSheet() {
 
     root.innerHTML = `
       <div class="sheet-banner">EMICHECK v2.5 — FORMULE USATE NEL CALCOLATORE</div>
-      <div class="sheet-subtitle">Ogni riga mostra formula matematica, significato simboli, riferimento cella v2.5 e valore live calcolato</div>
+      <div class="sheet-subtitle">Ogni riga mostra formula matematica, significato simboli, riferimento scheda v2.5 e valore live calcolato</div>
       <div class="table-scroll-wrap"><table class="wb-table cols-5">
         <colgroup><col class="col-f1"><col class="col-f2"><col class="col-f3"><col class="col-f4"><col class="col-f5"></colgroup>
         <tbody>
           ${fSec('1. SEZIONE E PRESSIONE DEL CAMINO')}
-          ${fRow(false, 'Area sezione circolare', 'A = π · D² / 4', 'D = diametro interno (m); A in m²', 'PORTATA • B14', isCirc ? fmtIt(c.portata.area, 4) : '—')}
-          ${fRow(true,  'Area sezione rettangolare', 'A = a · b', 'a, b = lati condotto (m)', 'PORTATA • B14', !isCirc ? fmtIt(c.portata.area, 4) : '—')}
+          ${fRow(false, 'Area sezione circolare', 'A = π · D² / 4', 'D = diametro interno (m); A in m²', 'PORTATA • B14', fmtIt(c.portata.area, 4), !isCirc)}
+          ${fRow(true,  'Area sezione rettangolare', 'A = a · b', 'a, b = lati condotto (m)', 'PORTATA • B14', fmtIt(c.portata.area, 4), isCirc)}
           ${fRow(false, 'Pressione assoluta camino', 'Pc = Pbar + Pst', 'Somma pressione barometrica e statica (kPa)', 'PORTATA • B31', fmtIt(c.portata.p_camino, 3))}
 
-          ${fSec('2. UMIDITÀ FUMI (UNI EN 14790)')}
-          ${fRow(false, 'Acqua raccolta', 'mw = Pfinale − 250,0', 'Peso finale meno tara unificata 250,0 g', 'UMIDITÀ • C21', c.umidita.acqua_g === 'OFF' ? 'OFF' : fmtIt(c.umidita.acqua_g, 1))}
-          ${fRow(true,  'Umidità misurata', 'h = 100 · Vv / (Vv + Vg)', '% vol. vapore acqueo nei fumi', 'UMIDITÀ • B23', c.umidita.h_mis === 'OFF' ? 'OFF' : fmtIt(c.umidita.h_mis, 2))}
+          ${fSec('2. UMIDITÀ FUMI DA CONDENSAZIONE (UNI EN 14790)')}
+          ${fRow(false, 'Acqua raccolta', 'mw = Pfinale − Tara', 'Peso finale meno tara iniziale impostata (g)', 'UMIDITÀ • B22', fmtIt(c.umidita.acqua_g, 1))}
+          ${fRow(true,  'Umidità misurata', 'h = 100 · Vv / (Vv + Vg)', '% vol. vapore acqueo nei fumi', 'UMIDITÀ • B23', fmtIt(c.umidita.h_mis, 2))}
           ${fRow(false, 'Limite di saturazione', 'hsat = 100 · 0,61094 · e^(17,625·t/(t+243,04)) / Pc', 'Formula di Magnus (max 100%)', 'UMIDITÀ • B7', fmtIt(c.umidita.h_sat, 2))}
-          ${fRow(true,  'Umidità usata (foglio)', 'h = manuale oppure min(h_mis; hsat)', 'Inviata agli altri fogli (o manuale su PORTATA)', 'PORTATA • B26', fmtIt(c.portata.h_p, 2))}
+          ${fRow(true,  'Umidità usata nei calcoli', 'h = min(h_mis; hsat)', 'Inviata agli altri fogli (o manuale su PORTATA)', 'PORTATA • B26', fmtIt(c.portata.h_p, 2))}
 
           ${fSec('3. COMPOSIZIONE E DENSITÀ DEI FUMI')}
           ${fRow(false, 'Azoto residuo', 'N2 = 100 − CO2 − O2', '% vol secco (da HORIBA, ARIA AMB. o MANUALE)', 'PORTATA • B25', fmtIt(c.portata.n2_p, 2))}
@@ -2940,17 +3054,18 @@ function renderSheet() {
           ${fRow(false, 'Incertezza estesa velocità', 'U(v) = √(0,4867² + (0,0717·v)²)', 'm/s (k=2, UNI EN ISO 16911-1)', 'PORTATA • B86', fmtIt(c.portata.u_vel, 2))}
           ${fRow(true,  'Incertezza estesa portata', 'U(q) = √(0,38² + (0,102·qv)²)', 'm³/h (k=2, UNI EN ISO 16911-1)', 'PORTATA • B87', fmtIt(c.portata.u_port, 1, true))}
 
-          ${fSec('5. ANALIZZATORE HORIBA, FID E ISOCINETISMO')}
+          ${fSec('5. ANALIZZATORE HORIBA, FID E ISOCIN.')}
           ${fRow(false, 'Conversione ppm → mg/Nm³', 'C = ppm · PM / 22,414', 'CO (PM 28), NOx (46), SO2 (64,06)', 'HORIBA • B16', fmtIt(c.horiba.co_raw, 1))}
           ${fRow(true,  'Correzione O2 riferimento', 'Crif = C · (21 − O2rif) / (21 − O2mis)', 'Attiva quando Riferimento O2 = ON', 'HORIBA • B13', fmtIt(c.horiba.co_rif, 1))}
-          ${fRow(false, 'TOC su base secca', 'TOCs = TOC / (1 − h/100)', 'Normalizzazione assoluta H2O da PORTATA (mg/Nm³)', 'FID_CAMPO • B13', fmtIt(c.fid.toc_dry, 2))}
-          ${fRow(true,  "Portata umida all'ugello", 'Qu = v · π · (d/2)² · 0,06', 'L/min alle condizioni del camino (Col. C ugelli)', 'ISOCINETISMO • C32:C40', fmtIt(c.isocinetismo.qu_ugello, 2))}
-          ${fRow(false, 'Fattore camino / contatore', 'f = (Pm/Pc)·(t+273,15)/((tm+273,15)·(1−h/100))', 'Rapporto volumetrico camino/contatore', 'ISOCINETISMO • D45', fmtIt(c.isocinetismo.f_vol, 3))}
-          ${fRow(true,  'Portata secca al contatore', 'Qs,net = MAX(0 ; Qu / f − Qder)', 'L/min contatore / princ. netto (Col. B ugelli)', 'ISOCINETISMO • B32:B40', fmtIt(c.isocinetismo.qs_princ, 2))}
-          ${fRow(false, 'Volume teorico totale', 'Vt = Qs · tempo', 'Litri teorici al contatore (100% isocin.)', 'ISOCINETISMO • B16', fmtIt(c.isocinetismo.vt_tot, 1))}
-          ${fRow(true,  'Percentuale Isocinetismo', 'I = va / v · 100', 'Conforme UNI EN 13284-1 tra 95% e 115%', 'ISOCINETISMO • B5', Number.isNaN(c.isocinetismo.isocin_pct) ? MANCA : fmtIt(c.isocinetismo.isocin_pct, 1) + '%')}
+          ${fRow(false, 'TOC su base secca', 'TOCs = TOC / (1 − h/100)', 'Normalizzazione assoluta H2O da PORTATA (mg/Nm³)', 'Fid • B13', fmtIt(c.fid.toc_dry, 2))}
+          ${fRow(true,  "Portata umida all'ugello", 'Qu = v · π · (d/2)² · 0,06', 'L/min alle condizioni del camino (ugelli 4–14 mm)', 'Isocin. • Col. C', fmtIt(c.isocinetismo.qu_ugello, 2))}
+          ${fRow(false, 'Fattore camino / contatore', 'f = (Pm/Pc)·(t+273,15)/((tm+273,15)·(1−h/100))', 'Rapporto volumetrico camino/contatore', 'Isocin. • f', fmtIt(c.isocinetismo.f_vol, 3))}
+          ${fRow(true,  'Portata secca al contatore', 'Qs,net = MAX(0 ; Qu / f − Qder)', 'L/min contatore / princ. netto (ugelli 4–14 mm)', 'Isocin. • Col. B', fmtIt(c.isocinetismo.qs_princ, 2))}
+          ${fRow(false, 'Volume teorico totale', 'Vt = Qs · tempo', 'Litri teorici al contatore (100% isocin.)', 'Isocin. • B16', fmtIt(c.isocinetismo.vt_tot, 1))}
+          ${fRow(true,  'Percentuale Isocinetismo', 'I = va / v · 100', 'Conforme UNI EN 13284-1 tra 95% e 115%', 'Isocin. • Sintesi', Number.isNaN(c.isocinetismo.isocin_pct) ? MANCA : fmtIt(c.isocinetismo.isocin_pct, 1) + '%')}
         </tbody>
       </table></div>`;
+    normalizeZebraRows(root);
     return;
   }
 
@@ -3018,6 +3133,7 @@ function renderSheet() {
           ${testRowsHtml}
         </tbody>
       </table>`;
+    normalizeZebraRows(root);
     return;
   }
 }
@@ -3124,9 +3240,12 @@ function openInstallAssistant() {
 }
 
 function updateField(sec, key, rawVal) {
-  const stringFields = ['tipo_camino','origine_gas','regola_punti','modalita_dp','modalita','rif_o2_globale','metanici_on','non_metanici_on','ch4_on','derivata_on','origine_dp','mostra_calcoli','o2_rif_man','vol_der'];
+  const stringFields = ['tipo_camino','origine_gas','regola_punti','modalita_dp','rif_o2_globale','metanici_on','non_metanici_on','ch4_on','derivata_on','mostra_calcoli','o2_rif_man','vol_der'];
   if (stringFields.includes(key)) {
     appState[sec][key] = rawVal;
+  } else if (sec === 'isocinetismo' && key === 'ugello') {
+    const digits = String(rawVal ?? '').trim().replace(/[^0-9]/g, '');
+    appState.isocinetismo.ugello = digits === '' ? '' : parseInt(digits, 10);
   } else {
     const parsed = numOrNull(rawVal);
     appState[sec][key] = (rawVal === '') ? '' : (parsed !== null ? parsed : rawVal);
@@ -3173,7 +3292,7 @@ function saveCurrentToArchive() {
 function loadArchiveItem(idx) {
   const arch = getSavedArchive();
   if (!arch[idx]) return;
-  appState = cloneObj(arch[idx].state);
+  appState = sanitizeLoadedState(arch[idx].state);
   saveStateToLocal();
   renderSheet();
   showToast('EmiCheck v2.5 — Rilievo caricato', `Ripristinato "${arch[idx].name}".`);
@@ -3220,11 +3339,7 @@ function handleImportJSON(ev) {
       const data = JSON.parse(e.target.result);
       const st = data.state || data.currentState || data;
       if (st.portata && st.umidita && st.horiba) {
-        const merged = cloneObj(DEFAULT_STATE);
-        for (const sec of Object.keys(merged)) {
-          if (st[sec]) Object.assign(merged[sec], st[sec]);
-        }
-        appState = merged;
+        appState = sanitizeLoadedState(st);
         if (Array.isArray(data.archive) && data.archive.length > 0) {
           try { localStorage.setItem(STORAGE_KEY_ARCHIVE, JSON.stringify(data.archive.slice(0, 50))); } catch (_) {}
         }
@@ -3264,18 +3379,19 @@ function runSelfTests(notifyUser = false) {
   const near = (a, b, tol = 1e-2) => typeof a === 'number' && Number.isFinite(a) && Math.abs(a - b) <= tol;
   const results = [];
 
-  // T1: Default v2.5
+  // T1: Default v2.5 (Umidità da condensazione 8,10% + Aria Amb. + ΔP Medio 435 Pa)
   const s1 = cloneObj(DEFAULT_STATE);
   const r1 = computeAll(s1);
   results.push({
-    name: '1. Default v2.5 (Aria Amb. + ΔP Medio 435 Pa)',
-    pass: near(r1.portata.area, 0.7854, 1e-3) && near(r1.portata.vp, 26.2347, 1e-2) && near(r1.portata.qn_secca, 51005.7, 1.0),
-    detail: `A=${fmtIt(r1.portata.area,4)} m² • vp=${fmtIt(r1.portata.vp,2)} m/s • Qn=${fmtIt(r1.portata.qn_secca,1,true)} Nm³/h`
+    name: '1. Default v2.5 (Condensazione 8,10% + Aria Amb. + ΔP 435 Pa)',
+    pass: near(r1.umidita.h_sheet, 8.1009, 1e-2) && near(r1.portata.area, 0.7854, 1e-3) && near(r1.portata.vp, 26.5832, 1e-2) && near(r1.portata.qn_secca, 48073.1, 1.5),
+    detail: `H2O=${fmtIt(r1.umidita.h_sheet,2)}% • vp=${fmtIt(r1.portata.vp,2)} m/s • Qn=${fmtIt(r1.portata.qn_secca,1,true)} Nm³/h`
   });
 
-  // T2: Condensazione (Tara 250g -> 283g = 33g H2O -> 8,10%) + Tabella Pitot + HORIBA O2 Rif ON (5%)
+  // T2: Tara Manuale Personalizzata (310,0 g -> 343,0 g = 33,0 g H2O -> 8,10%) + Traversa Pitot + O2 Rif 5%
   const s2 = cloneObj(DEFAULT_STATE);
-  s2.umidita.modalita = 'DA CONDENSAZIONE';
+  s2.umidita.tara = 310.0;
+  s2.umidita.peso_finale = 343.0;
   s2.portata.diametro = 0.8;
   s2.portata.p_stat = 0.0;
   s2.portata.origine_gas = 'HORIBA';
@@ -3283,9 +3399,9 @@ function runSelfTests(notifyUser = false) {
   s2.horiba.rif_o2_globale = 'ON';
   const r2 = computeAll(s2);
   results.push({
-    name: '2. Condensazione Tara 250g + Traversa Pitot + O2 Rif. 5%',
+    name: '2. Tara Manuale (310→343 g = 33 g) + Traversa Pitot + O2 Rif. 5%',
     pass: near(r2.umidita.acqua_g, 33.0, 1e-3) && near(r2.umidita.h_sheet, 8.1009, 1e-2) && near(r2.portata.vp, 10.9354, 1e-2) && near(r2.portata.qn_rif_o2, 12157.8, 1.0),
-    detail: `H2O=${fmtIt(r2.umidita.h_sheet,2)}% • vp=${fmtIt(r2.portata.vp,2)} m/s • Qn_O2=${fmtIt(r2.portata.qn_rif_o2,1,true)} Nm³/h`
+    detail: `Acqua=${fmtIt(r2.umidita.acqua_g,1)} g • H2O=${fmtIt(r2.umidita.h_sheet,2)}% • vp=${fmtIt(r2.portata.vp,2)} m/s • Qn_O2=${fmtIt(r2.portata.qn_rif_o2,1,true)} Nm³/h`
   });
 
   // T3: Regola GENERALE (5 punti con centro a 40,0 cm per Ø=0,8 m)
@@ -3334,41 +3450,46 @@ function runSelfTests(notifyUser = false) {
     detail: `vp corretta=${fmtIt(r6.portata.vp,2)} m/s • Esito=${r6.portata.ctrl_swirl}`
   });
 
-  // T7: Limite teorico di saturazione Magnus (T=35 °C, Peso=350 g -> SATURO) + Blocco Dato Mancante
+  // T7: Limite teorico di saturazione Magnus (T=35 °C, Tara=310g, Peso=410g -> SATURO) & Blocco Peso < Tara
   const s7 = cloneObj(s2);
   s7.portata.t_fumi = 35.0;
-  s7.umidita.peso_finale = 350.0;
+  s7.umidita.peso_finale = 410.0;
   const r7 = computeAll(s7);
-  const s7_miss = cloneObj(s2);
-  s7_miss.umidita.peso_finale = '';
-  const r7_miss = computeAll(s7_miss);
+  const s7_lt = cloneObj(s2);
+  s7_lt.umidita.peso_finale = 300.0; // < tara 310.0
+  const r7_lt = computeAll(s7_lt);
   results.push({
-    name: '7. Saturazione Magnus (35 °C) & Blocco Dati Mancanti',
-    pass: r7.umidita.ctrl_um === 'SATURO' && near(r7.umidita.h_sheet, r7.umidita.h_sat, 1e-4) && Number.isNaN(r7_miss.umidita.h_sheet) && Number.isNaN(r7_miss.fid.toc_dry),
+    name: '7. Saturazione Magnus (35 °C) & Protezione Peso < Tara',
+    pass: r7.umidita.ctrl_um === 'SATURO' && near(r7.umidita.h_sheet, r7.umidita.h_sat, 1e-4) && Number.isNaN(r7_lt.umidita.h_sheet) && r7_lt.umidita.ctrl_um.includes('PESO < TARA'),
     detail: `Misurata=${fmtIt(r7.umidita.h_mis,2)}% > Limite=${fmtIt(r7.umidita.h_sat,2)}% → Usata=${fmtIt(r7.umidita.h_sheet,2)}% (SATURO)`
   });
 
-  // T8: FID_CAMPO Cascata ON / OFF Metanici -> Non Metanici & CH4
+  // T8: Fid Cascata ON / OFF Metanici -> Non Metanici & CH4
   const s8 = cloneObj(s2);
   s8.fid.metanici_on = 'ON';
   const r8 = computeAll(s8);
   results.push({
-    name: '8. FID Campo: Cascata ON/OFF Metanici, Non Met. e CH4',
+    name: '8. Fid: Cascata ON/OFF Metanici, Non Met. e CH4',
     pass: r2.fid.met_dry === 'OFF' && r2.fid.nm_dry === 'OFF' && r2.fid.ch4_dry === 'OFF' && near(r8.fid.toc_dry, 130.58, 0.05) && near(r8.fid.ch4_dry, 52.03, 0.05),
     detail: `OFF→blocco auto; ON→TOC=${fmtIt(r8.fid.toc_dry,2)}, NonMet=${fmtIt(r8.fid.nm_dry,2)}, CH4=${fmtIt(r8.fid.ch4_dry,2)} mg/Nm³`
   });
 
-  // T9: Isocinetismo 100% + Linea Derivata + Tabella Ugelli con colonne invertite (v2.5)
+  // T9: Isocin. 100% + Derivata + Ugelli 4–14 mm (inclusi 11 e 13 mm) + Vincolo Ugello Intero
   const s9 = cloneObj(s2);
   s9.isocinetismo.derivata_on = 'ON';
   s9.isocinetismo.portata_der = 1.5;
   s9.isocinetismo.vol_aspirato = r2.isocinetismo.vt_tot - (1.5 * 60.0);
   const r9 = computeAll(s9);
-  const u5 = r9.isocinetismo.nozzleRows.find(n => n.d === 5);
+  const u5  = r9.isocinetismo.nozzleRows.find(n => n.d === 5);
+  const u11 = r9.isocinetismo.nozzleRows.find(n => n.d === 11);
+  const u13 = r9.isocinetismo.nozzleRows.find(n => n.d === 13);
+  const s9_float = cloneObj(s9);
+  s9_float.isocinetismo.ugello = 5.5;
+  const r9_float = computeAll(s9_float);
   results.push({
-    name: '9. Isocinetismo 100% + Derivata + Colonne Ugelli Invertite (v2.5)',
-    pass: near(r9.isocinetismo.isocin_pct, 100.0, 1e-2) && r9.isocinetismo.esito === 'OK' && near(u5.lmin_cont, r9.isocinetismo.qs_princ, 1e-3) && near(u5.lmin_cam, r9.isocinetismo.qu_ugello, 1e-3),
-    detail: `Vt=${fmtIt(r9.isocinetismo.vt_tot,1)} L • Isoc=${fmtIt(r9.isocinetismo.isocin_pct,1)}% • Ug.5mm: Cont.Netto=${fmtIt(u5.lmin_cont,2)} | Camino=${fmtIt(u5.lmin_cam,2)} L/min`
+    name: '9. Isocin. 100% + Ugelli 11/13 mm + Vincolo Ugello Intero',
+    pass: r9.isocinetismo.nozzleRows.length === 11 && !!u11 && !!u13 && near(r9.isocinetismo.isocin_pct, 100.0, 1e-2) && r9.isocinetismo.esito === 'OK' && near(u5.lmin_cont, r9.isocinetismo.qs_princ, 1e-3) && Number.isNaN(r9_float.isocinetismo.isocin_pct),
+    detail: `11 ugelli (incl. 11 e 13 mm) • Isoc=${fmtIt(r9.isocinetismo.isocin_pct,1)}% • Ug.11=${fmtIt(u11.lmin_cont,2)} L/min • Ug.13=${fmtIt(u13.lmin_cont,2)} L/min`
   });
 
   lastTestResults = results;
@@ -3468,8 +3589,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btn) btn.innerHTML = '✅ Modalità App';
   }
   if (location.hash) {
-    const hTab = location.hash.replace('#', '').toUpperCase();
-    const validTabs = ['RIEPILOGO','PORTATA','UMIDITA','HORIBA','FID_CAMPO','ISOCINETISMO','METODI','ISTRUZIONI','FORMULE','OFFLINE'];
+    let hTab = location.hash.replace('#', '').toUpperCase();
+    if (hTab === 'FID_CAMPO') hTab = 'FID';
+    const validTabs = ['RIEPILOGO','PORTATA','UMIDITA','HORIBA','FID','ISOCINETISMO','METODI','ISTRUZIONI','FORMULE','OFFLINE'];
     if (validTabs.includes(hTab)) currentTab = hTab;
   }
   updateNetworkStatus();
@@ -3482,7 +3604,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
       reg.update().catch(() => {});
-      console.log('EmiCheck v2.5 Native App Service Worker attivo.');
+      console.log('EmiCheck v2.5 Native App Service Worker v3 attivo.');
     }).catch(() => {});
   }
   setTimeout(() => {
