@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" translate="no">
 <head>
 <meta charset="UTF-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0B2545">
@@ -489,46 +490,95 @@
   }
   .htmlviewer-alert strong { color: #8C1020; }
 
-  /* Mobile Card Mode (trasforma le righe a 3 colonne in pratiche schede app verticali su smartphone!) */
+  /* Mobile Card Mode (schede verticali + tabelle a 3 colonne e prontuario formule ottimizzati) */
+  .table-scroll-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  body:not(.mobile-cards-mode) .wb-table.cols-5 {
+    min-width: 640px;
+  }
+
   body.mobile-cards-mode .wb-table.cols-3,
   body.mobile-cards-mode .wb-table.cols-3 tbody {
     display: block;
     width: 100%;
   }
   body.mobile-cards-mode .wb-table.cols-3 colgroup { display: none; }
-  body.mobile-cards-mode .wb-table.cols-3 tr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--bdr-grid);
-    padding: 6px 10px;
-    gap: 4px;
-  }
+
   body.mobile-cards-mode .wb-table.cols-3 tr.sec-hdr,
   body.mobile-cards-mode .wb-table.cols-3 tr.sep-row {
-    padding: 0;
-  }
-  body.mobile-cards-mode .wb-table.cols-3 tr.sec-hdr td {
-    width: 100%;
     display: block;
-    border: none !important;
-  }
-  body.mobile-cards-mode .wb-table.cols-3 tr.tbl-hdr {
-    display: grid;
-    grid-template-columns: 1.2fr 1fr 1fr;
+    width: 100%;
     padding: 0;
-    gap: 0;
   }
-  body.mobile-cards-mode .wb-table.cols-3 tr.tbl-hdr td {
+  body.mobile-cards-mode .wb-table.cols-3 tr.sec-hdr td,
+  body.mobile-cards-mode .wb-table.cols-3 tr.sep-row td {
+    display: block;
+    width: 100%;
     border: none !important;
-    padding: 8px 6px !important;
-    font-size: 11.5px !important;
   }
-  /* Standard 3-col data/summary rows in Card Mode */
-  body.mobile-cards-mode .wb-table.cols-3 tr.row-odd,
-  body.mobile-cards-mode .wb-table.cols-3 tr.row-even,
-  body.mobile-cards-mode .wb-table.cols-3 tr.row-summary {
+
+  /* Intestazioni tabelle numeriche a 3 colonne (Fresenius, Ugelli, Traversa Pitot) */
+  body.mobile-cards-mode .wb-table.cols-3 tr.tbl-hdr:not(.tbl-hdr-card2) {
+    display: grid !important;
+    grid-template-columns: 1.15fr 1fr 1fr !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    background: var(--tbl-hdr-bg) !important;
+    border-bottom: 1px solid var(--bdr-dark);
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr.tbl-hdr:not(.tbl-hdr-card2) > td {
+    grid-area: auto !important;
+    border: none !important;
+    border-right: 1px solid rgba(255,255,255,0.18) !important;
+    border-radius: 0 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    text-align: center !important;
+    padding: 8px 6px !important;
+    font-size: 11px !important;
+    line-height: 1.25;
+    opacity: 1 !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr.tbl-hdr:not(.tbl-hdr-card2) > td:last-child {
+    border-right: none !important;
+  }
+
+  /* Intestazioni tabelle descrittive a 2 colonne in Vista App (Istruzioni, Auto-Test) */
+  body.mobile-cards-mode .wb-table.cols-3 tr.tbl-hdr.tbl-hdr-card2 {
+    display: grid !important;
+    grid-template-columns: 1fr minmax(126px, 42%) !important;
+    column-gap: 10px !important;
+    padding: 8px 12px !important;
+    background: var(--tbl-hdr-bg) !important;
+    border-bottom: 1px solid var(--bdr-dark);
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr.tbl-hdr.tbl-hdr-card2 > td {
+    grid-area: auto !important;
+    border: none !important;
+    padding: 0 4px !important;
+    font-size: 11px !important;
+    line-height: 1.25;
+    opacity: 1 !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr.tbl-hdr.tbl-hdr-card2 > td:nth-child(1) {
+    text-align: left !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr.tbl-hdr.tbl-hdr-card2 > td:nth-child(2) {
+    text-align: center !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr.tbl-hdr.tbl-hdr-card2 > td:nth-child(3) {
+    display: none !important;
+  }
+
+  /* Righe standard a scheda (Etichetta + Nota a sinistra, Valore/Input a destra) */
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-odd:not(.has-3col-values),
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-even:not(.has-3col-values),
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-summary:not(.has-3col-values) {
     display: grid;
     grid-template-columns: 1fr minmax(126px, 42%);
     grid-template-areas:
@@ -537,10 +587,12 @@
     column-gap: 10px;
     row-gap: 2px;
     padding: 9px 12px;
+    border-bottom: 1px solid var(--bdr-grid);
+    align-items: center;
   }
-  body.mobile-cards-mode .wb-table.cols-3 tr.row-odd > td,
-  body.mobile-cards-mode .wb-table.cols-3 tr.row-even > td,
-  body.mobile-cards-mode .wb-table.cols-3 tr.row-summary > td {
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-odd:not(.has-3col-values) > td,
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-even:not(.has-3col-values) > td,
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-summary:not(.has-3col-values) > td {
     border: none !important;
     padding: 2px 4px !important;
     background: transparent !important;
@@ -552,12 +604,16 @@
     border-top: 1.5px solid var(--bdr-sum);
     border-bottom: 1.5px solid var(--bdr-sum);
   }
-  body.mobile-cards-mode .wb-table.cols-3 tr > td:nth-child(1) {
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-odd:not(.has-3col-values) > td:nth-child(1),
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-even:not(.has-3col-values) > td:nth-child(1),
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-summary:not(.has-3col-values) > td:nth-child(1) {
     grid-area: lbl;
     text-align: left !important;
     font-size: 13.5px;
   }
-  body.mobile-cards-mode .wb-table.cols-3 tr > td:nth-child(2) {
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-odd:not(.has-3col-values) > td:nth-child(2),
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-even:not(.has-3col-values) > td:nth-child(2),
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-summary:not(.has-3col-values) > td:nth-child(2) {
     grid-area: val;
     border-radius: 8px !important;
     padding: 7px 8px !important;
@@ -565,56 +621,177 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    text-align: center !important;
+    overflow-wrap: anywhere;
     border: 1px solid var(--bdr-grid) !important;
   }
-  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-input {
-    background: var(--input-bg) !important;
-    border-color: #9AD9AC !important;
-  }
-  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-formula {
-    background: var(--formula-bg) !important;
-    border-color: #B4D2EE !important;
-  }
-  body.mobile-cards-mode .wb-table.cols-3 tr > td.val-sum {
-    background: #DCE5F2 !important;
-    border-color: var(--bdr-sum) !important;
-  }
-  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-const {
-    background: var(--const-bg) !important;
-  }
-  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-blocked {
-    background: var(--blocked-bg) !important;
-    border-color: #C2CBD6 !important;
-  }
-  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-toggle-off,
-  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-auto-off,
-  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-calc-off {
-    background: var(--blocked-bg) !important;
-  }
-  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-warn {
-    background: var(--warn-bg) !important;
-    border-color: #E6C259 !important;
-  }
-  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-err {
-    background: var(--err-bg) !important;
-    border-color: #E8A2A8 !important;
-  }
-  body.mobile-cards-mode .wb-table.cols-3 tr > td:nth-child(3) {
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-odd:not(.has-3col-values) > td:nth-child(3),
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-even:not(.has-3col-values) > td:nth-child(3),
+  body.mobile-cards-mode .wb-table.cols-3 tr.row-summary:not(.has-3col-values) > td:nth-child(3) {
     grid-area: note;
     text-align: left !important;
     font-size: 11.5px;
     opacity: 0.92;
   }
-  /* Keep 3-column numeric tables (Nozzles / Pitot ΔP / Fresnel) aligned as 3 columns when 3rd col is cell-formula */
+
+  /* Righe dati a 3 colonne simmetriche (Recipiente Condensa, Tabella Ugelli, Tabella ΔP) */
   body.mobile-cards-mode .wb-table.cols-3 tr.has-3col-values {
     display: grid !important;
-    grid-template-columns: 1.2fr 1fr 1fr !important;
-    grid-template-areas: none !important;
-    padding: 6px 8px !important;
+    grid-template-columns: 1.15fr 1fr 1fr !important;
+    column-gap: 8px !important;
+    padding: 7px 10px !important;
+    border-bottom: 1px solid var(--bdr-grid);
+    align-items: center;
   }
-  body.mobile-cards-mode .wb-table.cols-3 tr.has-3col-values > td {
-    grid-area: auto !important;
+  body.mobile-cards-mode .wb-table.cols-3 tr.has-3col-values > td:nth-child(1) {
     text-align: center !important;
+    font-size: 13px !important;
+    padding: 4px !important;
+    border: none !important;
+    background: transparent !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr.has-3col-values > td:nth-child(2),
+  body.mobile-cards-mode .wb-table.cols-3 tr.has-3col-values > td:nth-child(3) {
+    border-radius: 8px !important;
+    padding: 7px 6px !important;
+    min-height: 38px !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    text-align: center !important;
+    font-size: 13.5px !important;
+    opacity: 1 !important;
+    border: 1px solid var(--bdr-grid) !important;
+  }
+
+  /* Colori stati celle in Vista App (sia colonna 2 sia colonna 3) */
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-input {
+    background: var(--input-bg) !important;
+    color: var(--input-fg) !important;
+    border-color: #9AD9AC !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-formula {
+    background: var(--formula-bg) !important;
+    color: var(--formula-fg) !important;
+    border-color: #B4D2EE !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.val-sum {
+    background: #DCE5F2 !important;
+    color: var(--summary-fg) !important;
+    font-weight: 700 !important;
+    border-color: var(--bdr-sum) !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-const {
+    background: var(--const-bg) !important;
+    color: var(--const-fg) !important;
+    border-color: #E5C98B !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-blocked {
+    background: var(--blocked-bg) !important;
+    color: transparent !important;
+    border-color: #C2CBD6 !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-toggle-off {
+    background: var(--blocked-bg) !important;
+    color: var(--toggle-fg) !important;
+    border-color: #C2CBD6 !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-auto-off,
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-calc-off {
+    background: var(--calcoff-bg) !important;
+    color: var(--calcoff-fg) !important;
+    border-color: #C9D2DC !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-warn {
+    background: var(--warn-bg) !important;
+    color: var(--warn-fg) !important;
+    border-color: #E6C259 !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-err {
+    background: var(--err-bg) !important;
+    color: var(--err-fg) !important;
+    border-color: #E8A2A8 !important;
+  }
+
+  /* Scheda FORMULE (5 colonne) adattata in schede leggibili in Vista App */
+  body.mobile-cards-mode .wb-table.cols-5,
+  body.mobile-cards-mode .wb-table.cols-5 tbody {
+    display: block;
+    width: 100%;
+  }
+  body.mobile-cards-mode .wb-table.cols-5 colgroup,
+  body.mobile-cards-mode .wb-table.cols-5 tr.tbl-hdr {
+    display: none !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-5 tr.sec-hdr,
+  body.mobile-cards-mode .wb-table.cols-5 tr.sec-hdr td {
+    display: block;
+    width: 100%;
+    border: none !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-5 tr.row-odd,
+  body.mobile-cards-mode .wb-table.cols-5 tr.row-even {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "fg fval"
+      "ffml ffml"
+      "fsp fref";
+    gap: 5px 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--bdr-grid);
+    align-items: center;
+  }
+  body.mobile-cards-mode .wb-table.cols-5 tr.row-odd { background: var(--white); }
+  body.mobile-cards-mode .wb-table.cols-5 tr.row-even { background: var(--zebra); }
+  body.mobile-cards-mode .wb-table.cols-5 tr.row-odd > td,
+  body.mobile-cards-mode .wb-table.cols-5 tr.row-even > td {
+    border: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-5 tr > td:nth-child(1) {
+    grid-area: fg;
+    text-align: left !important;
+    font-size: 13.5px;
+  }
+  body.mobile-cards-mode .wb-table.cols-5 tr > td:nth-child(2) {
+    grid-area: ffml;
+    text-align: left !important;
+  }
+  body.mobile-cards-mode .wb-table.cols-5 tr > td:nth-child(2) .mono-formula {
+    display: block;
+    width: 100%;
+    padding: 5px 8px;
+    border: 1px solid var(--bdr-grid);
+    font-size: 11.5px;
+    overflow-x: auto;
+  }
+  body.mobile-cards-mode .wb-table.cols-5 tr > td:nth-child(3) {
+    grid-area: fsp;
+    text-align: left !important;
+    font-size: 11.5px;
+  }
+  body.mobile-cards-mode .wb-table.cols-5 tr > td:nth-child(4) {
+    grid-area: fref;
+    text-align: right !important;
+    font-size: 11px;
+    color: var(--muted-fg);
+    white-space: nowrap;
+  }
+  body.mobile-cards-mode .wb-table.cols-5 tr > td:nth-child(5) {
+    grid-area: fval;
+    background: var(--formula-bg) !important;
+    color: var(--formula-fg) !important;
+    border: 1px solid #B4D2EE !important;
+    border-radius: 8px !important;
+    padding: 5px 10px !important;
+    min-width: 92px;
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13.5px;
   }
 
   /* Single Scrollable Bottom App Navigation Dock (All Devices) */
@@ -1422,7 +1599,7 @@ function computeAll(st) {
     isocinetismo: {
       v_fumi, qu_ugello, f_vol, qs_tot, qs_princ, vt_tot, vt_norm,
       q_der_eff, v_der_eff, v_asp_tot, v_camino, v_asp_ms,
-      isocin_pct, scost_pct, esito_iso, d_ideale, d_cons,
+      isocin_pct, scost_pct, esito: esito_iso, esito_iso, d_ideale, d_cons,
       dp_1pt, v_1pt, nozzleRows
     }
   };
@@ -1963,7 +2140,7 @@ function renderSheet() {
 
           ${rowSep()}
           ${rowSecHdr('1. LEGENDA COLORI E REGOLE DI PROTEZIONE DELLE CELLE')}
-          <tr class="tbl-hdr"><td>TIPOLOGIA CELLA</td><td>ESEMPIO VISIVO</td><td>SIGNIFICATO E COMPORTAMENTO OPERATIVO</td></tr>
+          <tr class="tbl-hdr tbl-hdr-card2"><td>TIPOLOGIA CELLA</td><td>ESEMPIO VISIVO</td><td>SIGNIFICATO E COMPORTAMENTO OPERATIVO</td></tr>
           <tr class="row-odd"><td class="c-surface lbl-calc">Input Operatore Attivo</td><td class="cell-input">120,0 / ON</td><td class="c-surface lbl-in">Cella sbloccata compilabile manualmente o tramite menu a tendina.</td></tr>
           <tr class="row-even"><td class="c-surface lbl-calc">Cella Bloccata da Opzione</td><td class="cell-blocked"></td><td class="c-surface lbl-in">Cella disattivata automaticamente dai menu a tendina: viene colorata in grigio pietra senza testo e bloccata.</td></tr>
           <tr class="row-odd"><td class="c-surface lbl-calc">Formula Calcolata</td><td class="cell-formula">10,94 m/s</td><td class="c-surface lbl-in">Calcolo automatico o parametro pescato da un'altra scheda (sola lettura).</td></tr>
@@ -1974,7 +2151,7 @@ function renderSheet() {
 
           ${rowSep()}
           ${rowSecHdr('2. FUNZIONI DELLE SCHEDE E ORDINE DI COMPILAZIONE CONSIGLIATO')}
-          <tr class="tbl-hdr"><td>SCHEDA</td><td>NORMA DI RIF.</td><td>FUNZIONI PRINCIPALI</td></tr>
+          <tr class="tbl-hdr tbl-hdr-card2"><td>SCHEDA</td><td>NORMA DI RIF.</td><td>FUNZIONI PRINCIPALI</td></tr>
           <tr class="row-odd"><td class="c-surface lbl-calc">1. UMIDITÀ</td><td class="c-surface lbl-calc">UNI EN 14790:2017</td><td class="c-surface lbl-in">Tenore vapore acqueo (% vol) da condensazione (recipiente unificato Tara 250,0 g) o manuale, con verifica limite di saturazione Magnus.</td></tr>
           <tr class="row-even"><td class="c-surface lbl-calc">2. HORIBA</td><td class="c-surface lbl-calc">UNI EN 14789 / 12039 / 15058 / 14792 / 14791</td><td class="c-surface lbl-in">Letture secche O2, CO2, CO, NOx, SO2; controllo globale O2 di riferimento (ON/OFF), conversione in mg/Nm3 e flussi di massa (g/h e kg/h).</td></tr>
           <tr class="row-odd"><td class="c-surface lbl-calc">3. PORTATA</td><td class="c-surface lbl-calc">UNI EN ISO 16911-1:2013</td><td class="c-surface lbl-in">Sezione circolare/rettangolare, gas da HORIBA / ARIA AMBIENTE / MANUALE (CO2, O2, Umidità, O2 rif.), quote sonda, velocità Pitot, portate normalizzate e tabella ΔP auto-espandibile in fondo.</td></tr>
@@ -2002,7 +2179,7 @@ function renderSheet() {
     root.innerHTML = `
       <div class="sheet-banner">FORMULE USATE NEL CALCOLATORE</div>
       <div class="sheet-subtitle">Ogni riga mostra formula matematica, significato simboli, riferimento cella 2.0 e valore live calcolato</div>
-      <table class="wb-table cols-5">
+      <div class="table-scroll-wrap"><table class="wb-table cols-5">
         <colgroup><col class="col-f1"><col class="col-f2"><col class="col-f3"><col class="col-f4"><col class="col-f5"></colgroup>
         <tbody>
           ${fSec('1. SEZIONE E PRESSIONE DEL CAMINO')}
@@ -2043,7 +2220,7 @@ function renderSheet() {
           ${fRow(false, 'Volume teorico totale', 'Vt = Qs · tempo', 'Litri teorici al contatore (100% isocin.)', 'ISOCINETISMO • B16', fmtIt(c.isocinetismo.vt_tot, 1))}
           ${fRow(true,  'Percentuale Isocinetismo', 'I = va / v · 100', 'Conforme UNI EN 13284-1 tra 95% e 115%', 'ISOCINETISMO • B5', fmtIt(c.isocinetismo.isocin_pct, 1) + '%')}
         </tbody>
-      </table>`;
+      </table></div>`;
     return;
   }
 
@@ -2107,7 +2284,7 @@ function renderSheet() {
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
         <tbody>
           ${rowSecHdr(`VERIFICA AUTOMATICA MOTORE DI CALCOLO (${passedCount}/${lastTestResults.length} TEST SUPERATI)`)}
-          <tr class="tbl-hdr"><td>SCENARIO DI TEST</td><td>ESITO</td><td>CONFRONTO VALORI ATTESI VS CALCOLATI</td></tr>
+          <tr class="tbl-hdr tbl-hdr-card2"><td>SCENARIO DI TEST</td><td>ESITO</td><td>CONFRONTO VALORI ATTESI VS CALCOLATI</td></tr>
           ${testRowsHtml}
         </tbody>
       </table>`;
@@ -2564,9 +2741,9 @@ document.addEventListener('DOMContentLoaded', () => {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!swRefreshing) { swRefreshing = true; window.location.reload(); }
     });
-    navigator.serviceWorker.register('./sw.js').then((reg) => {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
       reg.update().catch(() => {});
-      console.log('EmiCheck 2.0 Native App Service Worker v3 attivo.');
+      console.log('EmiCheck 2.0 Native App Service Worker v4 attivo.');
     }).catch(() => {});
   }
   setTimeout(() => {
