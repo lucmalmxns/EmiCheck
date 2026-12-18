@@ -380,6 +380,41 @@
     background: #FFFBEB !important;
     color: var(--warn-fg) !important;
   }
+  .signed-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+  }
+  .signed-input-wrap input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .btn-sign {
+    flex: 0 0 auto;
+    width: 30px;
+    min-height: 31px;
+    border: 1px solid rgba(10,84,43,0.35);
+    border-radius: 5px;
+    background: #FFFFFF;
+    color: var(--input-fg);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-sign:hover {
+    background: #CCF2D6;
+  }
+  .btn-sign:active {
+    transform: scale(0.95);
+  }
 
   .mono-formula {
     font-family: var(--font-mono);
@@ -1453,7 +1488,7 @@ function computeAll(st) {
 
   const rect = p.tipo_camino === 'RETTANGOLARE';
   const mTf = no(p.t_fumi);
-  const mPc = pos(p.p_bar) || no(p.p_stat);
+  const mPc = pos(p.p_bar) || no(p.p_stat) || !(P.p_camino > 0);
   const mArea = rect ? (pos(p.lato_a) || pos(p.lato_b)) : pos(p.diametro);
   const mPunti = mArea || (!rect && pos(p.n_linee));
   const mHsat = mTf || mPc;
@@ -1651,7 +1686,7 @@ function computeRaw(st) {
   const rho_m = (t_fumi + 273.15) > 0 ? (p_camino * 1000.0 * mm_wet / (8314.462 * (t_fumi + 273.15))) : 0;
   const rho_n = 101.325 * 1000.0 * mm_wet / (8314.462 * 273.15);
 
-  // --- PORTATA SECTION 2: SAMPLING POINTS (UNI EN ISO 16911-1) ---
+  // --- PORTATA SECTION 2: SAMPLING POINTS (UNI EN ISO 16911-1 / UNI EN 15259 — MAX 20 PUNTI) ---
   const n_linee = Math.max(1, Math.round(numOrNull(p.n_linee) ?? 2));
   const regola = p.regola_punti;
   let p_min = 1, n_rad = 0, nd_linea = 0, p_tot = 1, l_max = 0, div_max = 0, div_min = 0;
@@ -1660,7 +1695,7 @@ function computeRaw(st) {
     if (area < 0.1) p_min = 1;
     else if (area <= 1.0) p_min = 4;
     else if (area <= 2.0) p_min = 9;
-    else p_min = Math.max(12, Math.ceil(4.0 * area));
+    else p_min = Math.min(20, Math.max(12, Math.ceil(4.0 * area)));
     l_max = Math.max(l1, l2);
     const l_min = Math.min(l1, l2);
     if (p_min === 1 || l_min <= 0) {
@@ -1669,41 +1704,75 @@ function computeRaw(st) {
       const minDiv = (area <= 1.0) ? 2 : 3;
       div_max = Math.max(minDiv, Math.ceil(Math.sqrt(p_min * l_max / l_min)));
       div_min = Math.max(minDiv, Math.ceil(p_min / div_max));
+      if (div_max * div_min > 20) {
+        let bestA = minDiv, bestB = minDiv, bestPts = -1, bestErr = Infinity;
+        const targetRatio = l_max / l_min;
+        for (let b = minDiv; b <= 20; b++) {
+          for (let a = b; a * b <= 20; a++) {
+            const pts = a * b;
+            const err = Math.abs((a / b) - targetRatio);
+            if (pts > bestPts || (pts === bestPts && err < bestErr)) {
+              bestPts = pts; bestErr = err; bestA = a; bestB = b;
+            }
+          }
+        }
+        div_max = bestA;
+        div_min = bestB;
+      }
     }
     p_tot = div_max * div_min;
   } else {
-    if (diam < 0.35 || area < 0.1) p_min = 1;
-    else if (diam <= 1.1 && area <= 1.0) p_min = 4;
-    else if (diam <= 1.6 && area <= 2.0) p_min = 8;
-    else p_min = Math.max(12, Math.ceil(4.0 * area));
+    if (diam < 0.35) p_min = 1;
+    else if (diam <= 1.1) p_min = 4;
+    else if (diam <= 1.6) p_min = 8;
+    else p_min = Math.min(20, Math.max(12, Math.ceil(4.0 * area)));
 
-    n_rad = (p_min === 1) ? 0 : Math.ceil(p_min / (2.0 * n_linee));
     if (p_min === 1) {
+      n_rad = 0;
       nd_linea = 1;
       p_tot = 1;
     } else if (regola === 'GENERALE') {
+      const max_n_rad = Math.max(1, Math.floor((20 - 1) / (2 * n_linee)));
+      n_rad = Math.min(max_n_rad, Math.max(1, Math.ceil((p_min - 1) / (2.0 * n_linee))));
       nd_linea = 2 * n_rad + 1;
-      p_tot = n_linee * 2 * n_rad + 1;
+      p_tot = 2 * n_linee * n_rad + 1;
     } else {
+      const max_n_rad = Math.max(1, Math.floor(20 / (2 * n_linee)));
+      n_rad = Math.min(max_n_rad, Math.max(1, Math.ceil(p_min / (2.0 * n_linee))));
       nd_linea = 2 * n_rad;
-      p_tot = n_linee * 2 * n_rad;
+      p_tot = 2 * n_linee * n_rad;
     }
   }
 
   let ctrl_linee = 'OK';
   if (tipo_camino === 'CIRCOLARE' && p_min > 1 && n_linee < 2) ctrl_linee = 'ATTENZIONE: ALMENO 2 LINEE';
-  else if (p_tot > 20) ctrl_linee = 'ATTENZIONE: OLTRE 20 PUNTI (nota b/c)';
+  else if (p_tot > 20) ctrl_linee = 'ATTENZIONE: RIDURRE N. LINEE (MAX 20 PT.)';
 
   const ki_list = [], cm_list = [], rect_x = [], rect_y = [];
   if (tipo_camino === 'CIRCOLARE') {
     for (let g = 1; g <= nd_linea; g++) {
       let ki;
-      if (p_min === 1) ki = 50.0;
-      else if (g <= n_rad) ki = 100.0 * (1.0 - Math.sqrt((2.0 * (n_rad - g + 1) - 1.0) / (2.0 * n_rad))) / 2.0;
-      else if (regola === 'GENERALE' && g === n_rad + 1) ki = 50.0;
-      else {
-        const off = (regola === 'GENERALE') ? 1 : 0;
-        ki = 100.0 * (1.0 + Math.sqrt((2.0 * (g - n_rad - off) - 1.0) / (2.0 * n_rad))) / 2.0;
+      if (p_min === 1) {
+        ki = 50.0;
+      } else if (regola === 'GENERALE') {
+        const n_eq = 2 * n_linee * n_rad + 1;
+        if (g <= n_rad) {
+          const k = n_rad - g + 1;
+          ki = 50.0 * (1.0 - Math.sqrt((2.0 * n_linee * k - n_linee + 1.0) / n_eq));
+        } else if (g === n_rad + 1) {
+          ki = 50.0;
+        } else {
+          const k = g - (n_rad + 1);
+          ki = 50.0 * (1.0 + Math.sqrt((2.0 * n_linee * k - n_linee + 1.0) / n_eq));
+        }
+      } else {
+        if (g <= n_rad) {
+          const k = n_rad - g + 1;
+          ki = 50.0 * (1.0 - Math.sqrt((2.0 * k - 1.0) / (2.0 * n_rad)));
+        } else {
+          const k = g - n_rad;
+          ki = 50.0 * (1.0 + Math.sqrt((2.0 * k - 1.0) / (2.0 * n_rad)));
+        }
       }
       ki_list.push(ki);
       cm_list.push(ki / 100.0 * diam * 100.0);
@@ -1718,13 +1787,13 @@ function computeRaw(st) {
   if (tipo_camino === 'RETTANGOLARE') {
     quote_lbl = 'QUOTE GRIGLIA RETTANGOLARE';
     quote_val = `Griglia ${div_max}×${div_min} (${p_tot} pt.)`;
-    const sx = rect_x.slice(0, 8).map(v => fmtIt(v, 1)).join(' • ');
-    const sy = rect_y.slice(0, 8).map(v => fmtIt(v, 1)).join(' • ');
+    const sx = rect_x.map(v => fmtIt(v, 1)).join(' • ');
+    const sy = rect_y.map(v => fmtIt(v, 1)).join(' • ');
     quote_note = rect_x.length ? `Magg.: ${sx} cm | Min.: ${sy} cm` : '-';
   } else {
     quote_lbl = 'QUOTE SONDA SU LINEA (cm)';
-    const scm = cm_list.slice(0, 10).map(v => fmtIt(v, 1)).join(' • ') + (cm_list.length > 10 ? ' • ...' : '');
-    const ski = ki_list.slice(0, 10).map(v => fmtIt(v, 1) + '%').join(' • ') + (ki_list.length > 10 ? ' • ...' : '');
+    const scm = cm_list.map(v => fmtIt(v, 1)).join(' • ');
+    const ski = ki_list.map(v => fmtIt(v, 1) + '%').join(' • ');
     quote_val = cm_list.length ? `${scm} cm` : '-';
     quote_note = ki_list.length ? `Ki: ${ski}` : '-';
   }
@@ -1739,7 +1808,7 @@ function computeRaw(st) {
   const tableRows = [];
   const activeDps = [];
   const activeVels = [];
-  const maxSlots = Math.min(p_tot, 25);
+  const maxSlots = p_tot;
 
   if (is_tabella_dp) {
     const l_min = Math.min(l1, l2);
@@ -2019,17 +2088,22 @@ function rowInputNum(even, lbl, sec, key, val, note, opts = {}) {
   const isWarn = !!opts.forceWarn || isOutH || isBadInt || isBadNonNeg || (!optional && (numVal === null || (opts.warnIfNonPos && numVal <= 0)));
   const tdCls = isWarn ? 'cell-input cell-warn' : 'cell-input';
   const inputType = opts.allowText ? 'text' : 'number';
-  const inputMode = opts.allowText ? 'text' : (isInt ? 'numeric' : 'decimal');
+  // Su iOS Safari inputmode="decimal" nasconde il tasto meno (−): per i campi con segno (allowNeg) omettiamo inputmode
+  const inputModeAttr = opts.allowText
+    ? ' inputmode="text"'
+    : (isInt ? ' inputmode="numeric"' : (opts.allowNeg ? '' : ' inputmode="decimal"'));
   const intAttrs = isInt
     ? ` pattern="[0-9]*" onkeydown="if(['.',',','-','+','e','E'].includes(event.key))event.preventDefault()" oninput="if(/[^0-9]/.test(this.value))this.value=this.value.replace(/[^0-9]/g,'')"`
     : '';
   const placeholder = opts.placeholder || '';
+  const inputHtml = `<input type="${inputType}"${inputModeAttr} step="${step}"${minAttr}${intAttrs} value="${escHtml(val ?? '')}" placeholder="${escHtml(placeholder)}"
+        aria-label="${escHtml(lbl)}" onchange="updateField('${sec}','${key}',this.value)" />`;
+  const cellInner = opts.showSignBtn
+    ? `<div class="signed-input-wrap">${inputHtml}<button type="button" class="btn-sign" title="Inverti segno (+ / −)" aria-label="Inverti segno + o −" onmousedown="event.preventDefault()" onclick="toggleFieldSign('${sec}','${key}',this)">±</button></div>`
+    : inputHtml;
   return `<tr class="${trCls}">
     <td class="c-surface lbl-in">${escHtml(lbl)}</td>
-    <td class="${tdCls}">
-      <input type="${inputType}" inputmode="${inputMode}" step="${step}"${minAttr}${intAttrs} value="${escHtml(val ?? '')}" placeholder="${escHtml(placeholder)}"
-        aria-label="${escHtml(lbl)}" onchange="updateField('${sec}','${key}',this.value)" />
-    </td>
+    <td class="${tdCls}">${cellInner}</td>
     <td class="c-surface note-cell">${escHtml(note)}</td>
   </tr>`;
 }
@@ -2669,9 +2743,9 @@ function renderSheet() {
           ${rowInputNum(false, 'LATO A l1 (m)', 'portata', 'lato_a', p.lato_a, 'Lato a condotto rettangolare (m)', { blocked: !isRect, step: '0.001', warnIfEmpty: true, warnIfNonPos: true })}
           ${rowInputNum(true,  'LATO B l2 (m)', 'portata', 'lato_b', p.lato_b, 'Lato b condotto rettangolare (m)', { blocked: !isRect, step: '0.001', warnIfEmpty: true, warnIfNonPos: true })}
           ${rowFormula(false, 'SEZIONE A (m2)', fmtIt(c.portata.area, 4), 'Area sezione piano misura (pt. 11.1.1)')}
-          ${rowInputNum(true,  'T FUMI (°C)', 'portata', 't_fumi', p.t_fumi, 'Termocoppia tipo K (pt. 9.3)', { step: '0.1' })}
+          ${rowInputNum(true,  'T FUMI (°C)', 'portata', 't_fumi', p.t_fumi, 'Termocoppia tipo K (pt. 9.3)', { step: '0.1', allowNeg: true })}
           ${rowInputNum(false, 'PRESS. BAROMETRICA (kPa)', 'portata', 'p_bar', p.p_bar, 'Pressione atmosferica (kPa)', { step: '0.01' })}
-          ${rowInputNum(true,  'PRESS. STATICA CAMINO (kPa)', 'portata', 'p_stat', p.p_stat, 'Pressione statica condotto (kPa)', { step: '0.001' })}
+          ${rowInputNum(true,  'PRESS. STATICA CAMINO (kPa)', 'portata', 'p_stat', p.p_stat, 'Pressione statica condotto (+ sovrapressione / − depressione, kPa)', { step: '0.001', allowNeg: true, showSignBtn: true, forceWarn: !(c.portata.p_camino > 0) })}
           ${rowSelect(false, 'COMPOSIZIONE GAS (ORIGINE)', 'portata', 'origine_gas', p.origine_gas, ['HORIBA', 'ARIA AMBIENTE', 'MANUALE'], noteOrigGas)}
           ${rowInputNum(true,  '% CO2 (SECCO) MANUALE', 'portata', 'co2_man', p.co2_man, 'Inserire % CO2 secca (0–100%)', { blocked: !isManGas, step: '0.01', warnIfEmpty: true })}
           ${rowInputNum(false, '% O2 (SECCO) MANUALE', 'portata', 'o2_man', p.o2_man, 'Inserire % O2 secco (0–20,99%)', { blocked: !isManGas, step: '0.01', warnIfEmpty: true })}
@@ -2687,12 +2761,12 @@ function renderSheet() {
           ${rowSecHdr('2. NUMERO E POSIZIONE PUNTI (UNI EN ISO 16911-1 PT. 11.1.5)')}
           ${rowInputNum(false, 'N. LINEE (DIAMETRI)', 'portata', 'n_linee', p.n_linee, 'Minimo 2 linee se >1 punto (pag. 7)', { blocked: isRect, step: '1' })}
           ${rowSelect(true, 'REGOLA DISTRIBUZIONE PUNTI', 'portata', 'regola_punti', p.regola_punti, ['TANGENZIALE', 'GENERALE'], p.regola_punti === 'GENERALE' ? 'Generale: punti anelli + punto centrale' : 'Tangenziale: punti anelli (centro escluso)', { blocked: isRect })}
-          ${rowFormula(false, 'PUNTI MINIMI (UNI EN ISO 16911-1)', String(c.portata.p_min), 'Soglia minima tab. pag. 7-8')}
+          ${rowFormula(false, 'PUNTI MINIMI (UNI EN ISO 16911-1)', String(c.portata.p_min), 'Soglia minima Prospetto 2/3 (bloccata max 20 pt.)')}
           ${rowFormula(true,  'AFFONDAMENTI PER RAGGIO', String(c.portata.n_rad), 'Affondamenti per semidiametro', isRect)}
           ${rowFormula(false, 'AFFONDAMENTI PER LINEA (nd)', String(c.portata.nd_linea), 'Punti lungo ciascuna linea (nd)', isRect)}
           ${rowFormula(true,  'RETT.: DIVISIONI LATO MAGG.', String(c.portata.div_max), 'Divisioni lato maggiore (min 2 <=1m2, 3 >1m2)', !isRect)}
           ${rowFormula(false, 'RETT.: DIVISIONI LATO MINORE', String(c.portata.div_min), 'Divisioni lato minore (min 2 <=1m2, 3 >1m2)', !isRect)}
-          ${rowFormula(true,  'PUNTI TOTALI SEZIONE', String(c.portata.p_tot), 'Totale punti sezione piano di misura')}
+          ${rowFormula(true,  'PUNTI TOTALI SEZIONE', String(c.portata.p_tot), 'Totale punti sezione (bloccato max 20 pt.)')}
           ${rowSummary('CONTROLLO LINEE / PUNTI', c.portata.ctrl_linee, 'Verifica linee e note b/c pag. 7-8')}
           ${rowSummary('CONTROLLO PUNTI PITOT', c.portata.ctrl_pitot, isTabDp ? 'Confronto punti ΔP inseriti vs previsti' : 'Verifica inserimento ΔP medio')}
           ${rowSummary(c.portata.quote_lbl, c.portata.quote_val, c.portata.quote_note, 'val-sum')}
@@ -2703,7 +2777,7 @@ function renderSheet() {
           ${rowFormula(true,  'DENSITÀ FUMI ρM (kg/m3)', fmtIt(c.portata.rho_m, 4), 'Alle condizioni camino')}
           ${rowSelect(false, 'MODALITÀ INSERIMENTO ΔP', 'portata', 'modalita_dp', p.modalita_dp, ['GENERA TABELLA ΔP', 'ΔP MEDIO'], noteModDp)}
           ${rowInputNum(true, 'ΔP MEDIO (Pa)', 'portata', 'dp_medio', p.dp_medio, 'Inserire il ΔP medio misurato al camino (Pa)', { blocked: isTabDp, step: '0.1', warnIfEmpty: true, warnIfNonPos: true })}
-          ${rowInputNum(false, 'ANGOLO DI SWIRL (°)', 'portata', 'swirl', p.swirl, 'Angolo swirl (°); se >15° corregge v e portata', { step: '0.5' })}
+          ${rowInputNum(false, 'ANGOLO DI SWIRL (°)', 'portata', 'swirl', p.swirl, 'Angolo swirl (°); se >15° corregge v e portata', { step: '0.5', allowNeg: true, showSignBtn: true })}
           ${rowSummary('VELOCITÀ MEDIA vp (m/s)', fmtIt(c.portata.vp, 2), isTabDp ? 'Media velocità puntuali da tabella (swirl corr.)' : 'Calcolata da ΔP medio (swirl >15° corr.)', 'val-sum')}
           ${rowFormula(true,  'N. PUNTI VALIDI', String(c.portata.n_validi), `Punti ΔP compilati su ${c.portata.p_tot} previsti`, !isTabDp)}
 
@@ -2746,7 +2820,7 @@ function renderSheet() {
           ${rowSep()}
           ${rowSecHdr('2. UMIDITÀ DA CONDENSAZIONE (TORRE FRESENIUS / UNI EN 14790)')}
           ${rowInputNum(false, 'VOLUME ASPIRATO SECCO (L)', 'umidita', 'vol_secco', um.vol_secco, 'Volume secco letto al contatore volumetrico', { step: '0.1', warnIfNonPos: true })}
-          ${rowInputNum(true,  'T CONTATORE (°C)', 'umidita', 't_cont', um.t_cont, 'Temperatura media al contatore', { step: '0.1' })}
+          ${rowInputNum(true,  'T CONTATORE (°C)', 'umidita', 't_cont', um.t_cont, 'Temperatura media al contatore', { step: '0.1', allowNeg: true })}
           ${rowInputNum(false, 'P CONTATORE (kPa ass.)', 'umidita', 'p_cont', um.p_cont, 'Pressione assoluta al contatore', { step: '0.01', warnIfNonPos: true })}
           ${rowInputNum(true,  'TARA INIZIALE (g)', 'umidita', 'tara', um.tara, 'Peso iniziale recipiente / torre Fresenius prima del prelievo (g)', { step: '0.1', min: '0', warnIfNeg: true })}
           ${rowInputNum(false, 'PESO FINALE (g)', 'umidita', 'peso_finale', um.peso_finale, pesoLtTara ? 'ATTENZIONE: il peso finale è inferiore alla tara impostata!' : 'Peso finale recipiente / torre Fresenius dopo il prelievo (g)', { step: '0.1', min: '0', warnIfNeg: true, forceWarn: pesoLtTara })}
@@ -2915,7 +2989,7 @@ function renderSheet() {
           ${rowFormula(false, 'VELOCITÀ FUMI (m/s)', fmtIt(c.isocinetismo.v_fumi, 2), 'UNI 16911-1 (da foglio PORTATA)')}
           ${rowInputNum(true,  'UGELLO MONTATO (mm)', 'isocinetismo', 'ugello', iso.ugello, 'Diametro ugello montato sulla sonda (solo numeri interi)', { integerOnly: true, warnIfNonPos: true })}
           ${rowFormula(false, 'T CAMINO (°C)', fmtIt(numOrNull(appState.portata.t_fumi) ?? NaN, 1), 'UNI 16911-1 (da foglio PORTATA)')}
-          ${rowInputNum(true,  'T POMPA / CONTATORE (°C)', 'isocinetismo', 't_cont', iso.t_cont, 'Temperatura contatore/pompa', { step: '0.1' })}
+          ${rowInputNum(true,  'T POMPA / CONTATORE (°C)', 'isocinetismo', 't_cont', iso.t_cont, 'Temperatura contatore/pompa', { step: '0.1', allowNeg: true })}
           ${rowFormula(false, '% UMIDITÀ', fmtIt(c.portata.h_p, 2), appState.portata.origine_gas === 'MANUALE' ? 'Da foglio PORTATA (umidità manuale)' : 'UNI 14790 (da foglio UMIDITÀ)')}
           ${rowFormula(true,  'VOLUME ASPIRATO TEORICO TOTALE (L)', fmtIt(c.isocinetismo.vt_tot, 1), noteVt)}
           ${rowInputNum(false, 'VOLUME ASPIRATO (L)', 'isocinetismo', 'vol_aspirato', iso.vol_aspirato, derOn ? 'Volume secco letto su contatore principale (L)' : 'Volume secco letto al contatore (L)', { step: '0.1', warnIfNonPos: true })}
@@ -3254,6 +3328,19 @@ function updateField(sec, key, rawVal) {
   renderSheet();
 }
 
+function toggleFieldSign(sec, key, btn) {
+  const inp = (btn && btn.parentElement) ? btn.parentElement.querySelector('input') : null;
+  const cur = (inp && inp.value !== '') ? numOrNull(inp.value) : numOrNull(appState[sec][key]);
+  if (cur !== null && cur !== 0) {
+    appState[sec][key] = Number((-cur).toPrecision(12));
+    saveStateToLocal();
+    renderSheet();
+  } else if (inp) {
+    inp.focus();
+    showToast('Inserisci prima il valore numerico', 'Poi premi ± per renderlo negativo, oppure digita − dalla tastiera.');
+  }
+}
+
 function updateDpPoint(idx, rawVal) {
   const parsed = numOrNull(rawVal);
   appState.portata.dp_tabella[idx] = (rawVal === '') ? null : parsed;
@@ -3404,26 +3491,37 @@ function runSelfTests(notifyUser = false) {
     detail: `Acqua=${fmtIt(r2.umidita.acqua_g,1)} g • H2O=${fmtIt(r2.umidita.h_sheet,2)}% • vp=${fmtIt(r2.portata.vp,2)} m/s • Qn_O2=${fmtIt(r2.portata.qn_rif_o2,1,true)} Nm³/h`
   });
 
-  // T3: Regola GENERALE (5 punti con centro a 40,0 cm per Ø=0,8 m)
+  // T3: Regola GENERALE Prospetto D.1 + Blocco max 20 punti grandi diametri + P statica negativa
   const s3 = cloneObj(s2);
   s3.portata.regola_punti = 'GENERALE';
+  s3.portata.p_stat = -0.5;
   const r3 = computeAll(s3);
+  const s3_big = cloneObj(DEFAULT_STATE);
+  s3_big.portata.diametro = 3.5;
+  const r3_big = computeAll(s3_big);
+  const s3_d16 = cloneObj(DEFAULT_STATE);
+  s3_d16.portata.diametro = 1.6;
+  const r3_d16 = computeAll(s3_d16);
   results.push({
-    name: '3. Regola GENERALE (Punto centrale automatico)',
-    pass: r3.portata.p_tot === 5 && near(r3.portata.cm_list[1], 40.0, 1e-2) && r3.portata.ctrl_pitot.includes('4 PUNTI SU 5'),
-    detail: `Punti previsti=${r3.portata.p_tot} • Quote=${r3.portata.quote_val} • Check=${r3.portata.ctrl_pitot}`
+    name: '3. Regola GENERALE (D.1), Blocco 20 pt. Grandi Ø & P Statica Negativa',
+    pass: r3.portata.p_tot === 5 && near(r3.portata.ki_list[0], 11.27, 0.05) && near(r3.portata.cm_list[1], 40.0, 1e-2) && near(r3.portata.p_camino, 100.8, 1e-3) && r3_d16.portata.p_tot === 8 && r3_big.portata.p_tot === 20 && r3_big.portata.n_rad === 5 && r3_big.portata.nd_linea === 10,
+    detail: `Ø 3,5m→${r3_big.portata.p_tot} pt. (5/raggio) • Ø 1,6m→${r3_d16.portata.p_tot} pt. • Gen Ki=${fmtIt(r3.portata.ki_list[0],1)}% • Pc(-0,5)=${fmtIt(r3.portata.p_camino,2)} kPa`
   });
 
-  // T4: Camino RETTANGOLARE 1,5 × 1,2 m -> Griglia 4×3 (12 punti)
+  // T4: Camino RETTANGOLARE (1,5 × 1,2 m → 4×3 = 12 pt. e 3,0 × 3,0 m → bloccato 5×4 = 20 pt.)
   const s4 = cloneObj(s2);
   s4.portata.tipo_camino = 'RETTANGOLARE';
   s4.portata.lato_a = 1.5;
   s4.portata.lato_b = 1.2;
   const r4 = computeAll(s4);
+  const s4_big = cloneObj(s4);
+  s4_big.portata.lato_a = 3.0;
+  s4_big.portata.lato_b = 3.0;
+  const r4_big = computeAll(s4_big);
   results.push({
-    name: '4. Camino RETTANGOLARE (1,50 × 1,20 m → Griglia 4×3)',
-    pass: near(r4.portata.area, 1.80, 1e-4) && r4.portata.div_max === 4 && r4.portata.div_min === 3 && r4.portata.p_tot === 12,
-    detail: `Sezione=${fmtIt(r4.portata.area,2)} m² • ${r4.portata.quote_val}`
+    name: '4. Camino RETTANGOLARE (Griglia 4×3 e Blocco 5×4 = 20 pt.)',
+    pass: near(r4.portata.area, 1.80, 1e-4) && r4.portata.div_max === 4 && r4.portata.div_min === 3 && r4.portata.p_tot === 12 && r4_big.portata.p_tot === 20 && r4_big.portata.div_max === 5 && r4_big.portata.div_min === 4,
+    detail: `1,5×1,2m → ${r4.portata.quote_val} • 3,0×3,0m → ${r4_big.portata.quote_val}`
   });
 
   // T5: Composizione Gas MANUALE (CO2=12%, O2=7%, H2O=10%, O2_rif=11%) + Sincronia Umidità TOC
@@ -3604,7 +3702,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
       reg.update().catch(() => {});
-      console.log('EmiCheck v2.5 Native App Service Worker v3 attivo.');
+      console.log('EmiCheck v2.5 Native App Service Worker v4 attivo.');
     }).catch(() => {});
   }
   setTimeout(() => {
