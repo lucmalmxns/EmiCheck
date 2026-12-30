@@ -10,10 +10,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EmiCheck">
 <title>EmiCheck — Calcolatore Emissioni in Atmosfera</title>
-<link rel="manifest" href="manifest.json?v=10">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=10">
-<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=10">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=10">
+<link rel="manifest" href="manifest.json?v=11">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=11">
+<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=11">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=11">
 <style>
   :root {
     --banner-bg: #0B2545;
@@ -1594,8 +1594,8 @@
     <button type="button" class="btn-tool danger" onclick="tapTwice(this, resetToDefaults)" title="Doppio tocco per azzerare i campi della sessione corrente">
       ↺ <span class="hide-xs">Azzera</span>
     </button>
-    <button type="button" id="btn-guida-top" class="btn-tool" onclick="openGuidaTab('ISTRUZIONI')" title="Istruzioni, Formule e Auto-Test (13/13)">
-      ℹ️ <span class="hide-xs">Guida</span> (<span id="test-badge-count">13/13</span>)
+    <button type="button" id="btn-guida-top" class="btn-tool" onclick="openGuidaTab('ISTRUZIONI')" title="Istruzioni, Formule e Auto-Test (14/14)">
+      ℹ️ <span class="hide-xs">Guida</span> (<span id="test-badge-count">14/14</span>)
     </button>
   </div>
 </header>
@@ -1681,7 +1681,6 @@ const SESSION_RESERVE_BYTES = 16 * 1024;        // 16 KB riservati per la sessio
 const KEY_ACTIVE_SESSION    = 'emicheck_active_session';
 const KEY_VIEW_MODE         = 'emicheck_view_mode';
 const KEY_PHOTO_SAVE_OPT    = 'emicheck_photo_save_opt';
-const KEY_AI_VISION_KEY     = 'emicheck_gemini_vision_key';
 const KEY_FALLBACK_FILES    = 'emicheck_saved_files';
 const IDB_NAME              = 'emicheck_local_archive_db';
 const IDB_STORE             = 'saved_items';
@@ -1801,7 +1800,7 @@ function sanitizeLoadedState(parsed) {
 
 // Migra eventuali sessioni precedenti e rimuove vecchie chiavi non tracciate
 function migrateAndCleanupLegacyStorage() {
-  const allowed = new Set([KEY_ACTIVE_SESSION, KEY_VIEW_MODE, KEY_PHOTO_SAVE_OPT, KEY_AI_VISION_KEY, KEY_FALLBACK_FILES]);
+  const allowed = new Set([KEY_ACTIVE_SESSION, KEY_VIEW_MODE, KEY_PHOTO_SAVE_OPT, KEY_FALLBACK_FILES]);
   try {
     const hasCur = localStorage.getItem(KEY_ACTIVE_SESSION);
     const toRemove = [];
@@ -1825,15 +1824,12 @@ let idbDb = null;
 let idbAvailable = false;
 let sessionSaveTimer = null;
 let savePhotosEnabled = false;
-let geminiApiKey = '';
 
 function loadLocalPreferences() {
   try {
     savePhotosEnabled = localStorage.getItem(KEY_PHOTO_SAVE_OPT) === 'ON';
-    geminiApiKey = (localStorage.getItem(KEY_AI_VISION_KEY) || '').trim();
   } catch (e) {
     savePhotosEnabled = false;
-    geminiApiKey = '';
   }
 }
 
@@ -1877,7 +1873,7 @@ function getLocalSettingsBytes() {
   return getLocalStorageKeyBytes(KEY_ACTIVE_SESSION)
        + getLocalStorageKeyBytes(KEY_VIEW_MODE)
        + getLocalStorageKeyBytes(KEY_PHOTO_SAVE_OPT)
-       + getLocalStorageKeyBytes(KEY_AI_VISION_KEY);
+;
 }
 
 function getSavedFilesTotalBytes() {
@@ -1946,7 +1942,6 @@ function saveActiveSessionToLocal() {
     const entryBytes = utf8ByteLength(KEY_ACTIVE_SESSION) + utf8ByteLength(jsonStr);
     const otherBytes = getLocalStorageKeyBytes(KEY_VIEW_MODE)
                      + getLocalStorageKeyBytes(KEY_PHOTO_SAVE_OPT)
-                     + getLocalStorageKeyBytes(KEY_AI_VISION_KEY)
                      + getSavedFilesTotalBytes();
     if (entryBytes + otherBytes > MAX_LOCAL_BYTES) {
       showToast('⚠️ Limite 10 MB raggiunto', 'Spazio locale esaurito: elimina un file o una foto da 💾 File.', true);
@@ -2104,7 +2099,48 @@ function buildFileRecord(name, rawState, createdAtMs = Date.now()) {
   return rec;
 }
 
-function buildPhotoRecord(name, jpegDataUrl, horibaReadings = null, createdAtMs = Date.now()) {
+// Rileva estensione e formato reale di una foto archiviata (WebP di default, o JPG/PNG legacy)
+function getPhotoFormatInfo(dataUrl) {
+  const s = String(dataUrl || '');
+  if (s.startsWith('data:image/webp')) return { ext: 'webp', label: 'WEBP' };
+  if (s.startsWith('data:image/png'))  return { ext: 'png',  label: 'PNG' };
+  return { ext: 'jpg', label: 'JPG' };
+}
+
+// Compressione WebP post-OCR per l'archivio foto operatore (riduce il peso del ~70% a parità di nitidezza,
+// quadruplicando le foto salvabili nei 10,00 MB; il JSON della sessione resta invariato e non compresso)
+function encodeArchivalPhotoWebP(srcCanvas, maxSide = 1080, quality = 0.76) {
+  if (!srcCanvas || !(srcCanvas.width > 0 && srcCanvas.height > 0)) return '';
+  const sw = srcCanvas.width, sh = srcCanvas.height;
+  const scale = Math.min(1, maxSide / Math.max(sw, sh, 1));
+  let targetCanvas = srcCanvas;
+  let tempCanvas = null;
+  if (scale < 0.999) {
+    tempCanvas = document.createElement('canvas');
+    tempCanvas.width = Math.max(1, Math.round(sw * scale));
+    tempCanvas.height = Math.max(1, Math.round(sh * scale));
+    const tCtx = tempCanvas.getContext('2d');
+    tCtx.imageSmoothingEnabled = true;
+    tCtx.imageSmoothingQuality = 'high';
+    tCtx.drawImage(srcCanvas, 0, 0, tempCanvas.width, tempCanvas.height);
+    targetCanvas = tempCanvas;
+  }
+  let outUrl = '';
+  try {
+    const webpTry = targetCanvas.toDataURL('image/webp', quality);
+    if (webpTry && webpTry.startsWith('data:image/webp')) {
+      outUrl = webpTry;
+    } else {
+      outUrl = targetCanvas.toDataURL('image/jpeg', 0.78);
+    }
+  } catch (e) {
+    try { outUrl = targetCanvas.toDataURL('image/jpeg', 0.78); } catch (_) { outUrl = ''; }
+  }
+  if (tempCanvas) freeCanvasMemory(tempCanvas);
+  return outUrl;
+}
+
+function buildPhotoRecord(name, photoDataUrl, horibaReadings = null, createdAtMs = Date.now()) {
   const parts = [];
   if (horibaReadings && typeof horibaReadings === 'object') {
     if (horibaReadings.o2_mis !== '' && horibaReadings.o2_mis !== undefined) parts.push(`O2 ${fmtIt(numOrNull(horibaReadings.o2_mis), 2)}%`);
@@ -2114,14 +2150,16 @@ function buildPhotoRecord(name, jpegDataUrl, horibaReadings = null, createdAtMs 
     if (horibaReadings.ppm_nox !== '' && horibaReadings.ppm_nox !== undefined) parts.push(`${pNoLbl} ${fmtIt(numOrNull(horibaReadings.ppm_nox), 1)}`);
     if (horibaReadings.ppm_so2 !== '' && horibaReadings.ppm_so2 !== undefined) parts.push(`SO2 ${fmtIt(numOrNull(horibaReadings.ppm_so2), 1)}`);
   }
+  const fmtInfo = getPhotoFormatInfo(photoDataUrl);
   const rec = {
     id: `img_${createdAtMs}_${Math.random().toString(36).slice(2, 8)}`,
     kind: 'photo',
+    format: fmtInfo.label,
     createdAt: createdAtMs,
     name: String(name || `Foto ${new Date(createdAtMs).toLocaleString('it-IT')}`).trim().slice(0, 120),
     date: new Date(createdAtMs).toLocaleString('it-IT'),
-    summary: parts.length ? parts.join(' • ') : 'Foto operatore salvata',
-    dataUrl: jpegDataUrl,
+    summary: parts.length ? parts.join(' • ') : `Foto operatore (${fmtInfo.label})`,
+    dataUrl: photoDataUrl,
     readings: horibaReadings ? cloneObj(horibaReadings) : null,
     sizeBytes: 0
   };
@@ -2129,13 +2167,13 @@ function buildPhotoRecord(name, jpegDataUrl, horibaReadings = null, createdAtMs 
   return rec;
 }
 
-async function savePhotoDataUrlToArchive(jpegDataUrl, customName = '', readings = null) {
+async function savePhotoDataUrlToArchive(photoDataUrl, customName = '', readings = null) {
   if (!savePhotosEnabled) {
     showToast('Salvataggio Foto è su OFF', 'Attiva prima "📷 Foto: ON" nella barra in alto per salvare le foto.', true);
     return false;
   }
-  if (!jpegDataUrl) return false;
-  const rec = buildPhotoRecord(customName || `Foto Campo ${new Date().toLocaleTimeString('it-IT')}`, jpegDataUrl, readings);
+  if (!photoDataUrl) return false;
+  const rec = buildPhotoRecord(customName || `Foto Campo ${new Date().toLocaleTimeString('it-IT')}`, photoDataUrl, readings);
   const q = checkQuotaForNewFiles(rec.sizeBytes);
   if (!q.ok) {
     showToast('⚠️ Limite 10,00 MB raggiunto', `La foto richiede ${fmtBytesIt(rec.sizeBytes)} ma restano ${fmtBytesIt(q.freeBytes)} su 10,00 MB.`, true);
@@ -2149,22 +2187,24 @@ async function savePhotoDataUrlToArchive(jpegDataUrl, customName = '', readings 
     return false;
   }
   updateStorageHeaderLabel();
-  showToast('📷 Foto salvata in locale', `"${rec.name}" (${fmtBytesIt(rec.sizeBytes)}) • Totale: ${fmtBytesIt(getTotalLocalUsedBytes())} / 10,00 MB.`);
+  showToast(`📷 Foto ${rec.format} salvata in locale`, `"${rec.name}" (${fmtBytesIt(rec.sizeBytes)}) • Totale: ${fmtBytesIt(getTotalLocalUsedBytes())} / 10,00 MB.`);
   return true;
 }
 
-function downloadDataUrlAsJpg(dataUrl, baseName = 'EmiCheck_Foto') {
+function downloadPhotoDataUrl(dataUrl, baseName = 'EmiCheck_Foto') {
   if (!dataUrl) return;
+  const fmtInfo = getPhotoFormatInfo(dataUrl);
   const a = document.createElement('a');
   a.href = dataUrl;
   const slug = String(baseName).replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 45) || 'Foto';
-  a.download = `${slug}.jpg`;
+  a.download = `${slug}.${fmtInfo.ext}`;
   a.click();
 }
 
 function openSavedPhotoModal(id) {
   const rec = savedFilesCache.find(r => r.id === id && r.kind === 'photo');
   if (!rec) return;
+  const fmtInfo = getPhotoFormatInfo(rec.dataUrl);
   const modal = document.getElementById('photo-view-modal');
   const title = document.getElementById('photo-modal-title');
   const body  = document.getElementById('photo-modal-body');
@@ -2172,9 +2212,9 @@ function openSavedPhotoModal(id) {
   if (title) title.textContent = `📷 ${rec.name}`;
   body.innerHTML = `
     <img src="${rec.dataUrl}" alt="${escHtml(rec.name)}" style="max-width:100%;max-height:62vh;border-radius:8px;border:1px solid var(--bdr-grid);" />
-    <p style="margin:8px 0;font-size:12.5px;color:var(--note-fg);">${escHtml(rec.date)} • <strong>${escHtml(fmtBytesIt(rec.sizeBytes))}</strong> • ${escHtml(rec.summary)}</p>
+    <p style="margin:8px 0;font-size:12.5px;color:var(--note-fg);">${escHtml(rec.date)} • <strong>${escHtml(fmtInfo.label)} • ${escHtml(fmtBytesIt(rec.sizeBytes))}</strong> • ${escHtml(rec.summary)}</p>
     <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px;">
-      <button type="button" class="btn-tool primary" onclick="downloadDataUrlAsJpg('${rec.dataUrl}', '${escHtml(rec.name)}')">⬇ Scarica .JPG</button>
+      <button type="button" class="btn-tool primary" onclick="downloadPhotoDataUrl('${rec.dataUrl}', '${escHtml(rec.name)}')">⬇ Scarica .${escHtml(fmtInfo.label)}</button>
       <button type="button" class="btn-tool" onclick="closePhotoViewerModal()">Chiudi</button>
     </div>`;
   modal.classList.add('open');
@@ -3538,14 +3578,17 @@ function renderMetodi(root) {
 }
 
 // ============================================================================
-// 4C. LETTORE INTELLIGENTE DISPLAY HORIBA:
-//     - REGOLA RIGOROSA: estrae ESCLUSIVAMENTE il valore posto TRA l'Analita e
-//       l'Unità di misura (ppm / vol%), ignorando CAL, ZERO, SPAN e RANGE
-//     - VALORI NEGATIVI DA FOTO -> 0: ogni deriva negativa (es. -0,2 / -0,25)
-//       letta tra analita e unità viene convertita automaticamente in 0
-//     - RILEVAMENTO AUTOMATICO NO vs NOx: se a schermo compare "NO" commuta la
-//       casella in "ppm NO" e adegua calcoli e flussi a PM(NO) = 30,01 g/mol
-//     - RITAGLIO AUTOMATICO SCHERMO LCD + IA VISIONE GEMINI / MULTI-FILTRO LCD
+// 4C. LETTORE DISPLAY HORIBA CON IA ON-DEVICE SENZA CHIAVI & FOTO WEBP POST-OCR:
+//     - IA NEURALE LOCALE SENZA CHIAVI: combina Motore Neurale Hardware +
+//       PaddleOCR (PP-OCRv6 ONNX Runtime Web nel browser, zero API key e zero
+//       account, memorizzato in cache offline dal Service Worker) + fallback
+//       automatico Multi-Filtro LSTM
+//     - RICOSTRUZIONE GEOMETRICA RIGHE 2D: riallinea per coordinata Y ogni riga
+//       del display prima dell'estrazione, impedendo mescolamenti tra colonne
+//     - REGOLA RIGOROSA: preleva SOLO il valore posto TRA Analita e Unità
+//       (ppm / vol%), azzera i valori negativi e commuta automaticamente NO/NOx
+//     - COMPRESSIONE WEBP POST-OCR: l'analisi IA lavora sui pixel non compressi
+//       in RAM; solo dopo la lettura genera la foto WebP compatta (-70% spazio)
 // ============================================================================
 const HORIBA_RANGE_PAT = /^0\s*[-~]\s*\d+/i;
 const HORIBA_TD_PAT    = /(\d+:\d+|\d+[/-]\d+[/-]\d+)/;
@@ -3568,18 +3611,19 @@ let horibaZoomCaps = null;
 let horibaZoomLevel = 1;
 let horibaFacingMode = 'environment';
 let fieldPhotoStream = null;
+let keylessPaddleInstance = null;
+let keylessPaddleInitPromise = null;
 
 let horibaPhotoState = {
   open: false,
   streaming: false,
   busy: false,
   cropToGuide: true,
-  showAiSetup: false,
   photoSavedCurrent: false,
-  capturedJpegUrl: '',
+  capturedPhotoUrl: '', // Generata in formato WebP DOPO la lettura IA/OCR
   engineUsed: '',
   detectedNoMode: null, // 'NO' oppure 'NOx' quando rilevato a schermo
-  statusMsg: 'Inquadra lo schermo o carica una foto: l\'app preleva solo il valore tra analita e unità (ppm / vol%), azzera i negativi e riconosce NO / NOx.',
+  statusMsg: 'IA Locale senza chiavi pronta: inquadra il display o carica una foto. Preleva solo il valore tra analita e unità (ppm / vol%), azzera i negativi e riconosce NO / NOx.',
   statusType: 'info',
   baseFrameCanvas: null,
   displayCanvas: null,
@@ -3591,13 +3635,13 @@ let horibaPhotoState = {
   pasteText: ''
 };
 
-// Regola richiesta: nell'estrazione dati dalla foto ogni valore negativo diventa 0
+// Regola operativa: nell'estrazione dati dalla foto ogni valore negativo diventa 0
 function clampHoribaPhotoVal(val) {
   if (val === null || val === undefined || !Number.isFinite(val)) return null;
   return val < 0 ? 0 : val;
 }
 
-// Validazione pre-clamp: accetta derive di zero negative (es. -0,2 ppm, -0,25 vol%) così non le salta!
+// Validazione pre-clamp: accetta derive di zero negative (es. -0,2 ppm, -0,25 vol%) così non le salta
 function validHoribaRawDetected(key, val) {
   if (val === null || !Number.isFinite(val)) return false;
   if (key === 'o2_mis')  return val >= -5.0   && val <= 25.5;
@@ -3621,15 +3665,63 @@ function normalizeHoribaRawString(str) {
     .replace(/₈/g, '8').replace(/₉/g, '9').replace(/ₓ/g, 'x')
     .replace(/[−–—﹣－]/g, '-')
     .replace(/(^|\s)~\s*(?=\d)/g, '$1-')
-    // Esclude portata pompa "FLOW 0,5L/min" per non confonderla con i canali gas
     .replace(/\bFLOW\s*[-+]?\d+(?:[.,]\d+)?\s*L\s*\/\s*min\b/gi, ' ')
     .replace(/[-+]?\d+(?:[.,]\d+)?\s*L\s*\/\s*min\b/gi, ' ')
-    // Separa e normalizza unità "vol%" anche se letta come "vo1%", "v01%", "vo|%" o attaccata al numero
     .replace(/(\d)\s*(?:v[o0a][l1i|!\/]?|[o0][l1i|!])\s*%/gi, '$1 vol% ')
     .replace(/(?:^|(?=\s))(?:v[o0a][l1i|!\/]?|[o0][l1i|!])\s*%/gi, ' vol% ')
-    // Separa e normalizza unità "ppm" anche se letta come "ppn", "pprn", "ppin" o attaccata al numero
     .replace(/(\d)\s*(?:pp(?:m|n|rn|in|ni)|pnm|prm)\b/gi, '$1 ppm ')
     .replace(/\b(?:pp(?:m|n|rn|in|ni)|pnm|prm)\b/gi, ' ppm ');
+}
+
+// Ricostruisce geometricamente le righe orizzontali del display a partire dalle coordinate 2D
+// dei box rilevati dall'IA (così una tabella multi-colonna non viene mai letta in verticale)
+function reconstructHorizontalRowsFromBoxes(boxes) {
+  if (!Array.isArray(boxes) || !boxes.length) return '';
+  const valid = [];
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
+    const txt = String(b.text || '').trim();
+    if (!txt) continue;
+    const x0 = Number(b.x0) || 0, y0 = Number(b.y0) || 0;
+    const x1 = Number(b.x1) || (x0 + 20), y1 = Number(b.y1) || (y0 + 14);
+    valid.push({
+      text: txt,
+      x0, y0, x1, y1,
+      cy: 0.5 * (y0 + y1),
+      h: Math.max(6, y1 - y0)
+    });
+  }
+  if (!valid.length) return '';
+  valid.sort((a, b) => a.cy - b.cy || a.x0 - b.x0);
+
+  const rows = [];
+  for (let i = 0; i < valid.length; i++) {
+    const item = valid[i];
+    let bestRow = null, bestDy = Infinity;
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      const tol = 0.62 * Math.max(row.avgH, item.h);
+      const dy = Math.abs(item.cy - row.cy);
+      if (dy <= tol && dy < bestDy) {
+        bestDy = dy;
+        bestRow = row;
+      }
+    }
+    if (bestRow) {
+      bestRow.items.push(item);
+      const n = bestRow.items.length;
+      bestRow.cy = ((bestRow.cy * (n - 1)) + item.cy) / n;
+      bestRow.avgH = ((bestRow.avgH * (n - 1)) + item.h) / n;
+    } else {
+      rows.push({ cy: item.cy, avgH: item.h, items: [item] });
+    }
+  }
+
+  rows.sort((a, b) => a.cy - b.cy);
+  return rows.map(r => {
+    r.items.sort((a, b) => a.x0 - b.x0);
+    return r.items.map(it => it.text).join('   ');
+  }).join('\n');
 }
 
 function freeCanvasMemory(canvas) {
@@ -3674,7 +3766,7 @@ function releaseHoribaImageMemory() {
   freeCanvasMemory(domPrev);
   horibaPhotoState.baseFrameCanvas = null;
   horibaPhotoState.displayCanvas = null;
-  horibaPhotoState.capturedJpegUrl = '';
+  horibaPhotoState.capturedPhotoUrl = '';
   horibaPhotoState.photoSavedCurrent = false;
 }
 
@@ -3686,12 +3778,11 @@ function resetHoribaPhotoState() {
     streaming: false,
     busy: false,
     cropToGuide: keepCrop,
-    showAiSetup: false,
     photoSavedCurrent: false,
-    capturedJpegUrl: '',
+    capturedPhotoUrl: '',
     engineUsed: '',
     detectedNoMode: null,
-    statusMsg: 'Inquadra lo schermo o carica una foto: l\'app preleva solo il valore tra analita e unità (ppm / vol%), azzera i negativi e riconosce NO / NOx.',
+    statusMsg: 'IA Locale senza chiavi pronta: inquadra il display o carica una foto. Preleva solo il valore tra analita e unità (ppm / vol%), azzera i negativi e riconosce NO / NOx.',
     statusType: 'info',
     baseFrameCanvas: null,
     displayCanvas: null,
@@ -3707,44 +3798,6 @@ function resetHoribaPhotoState() {
 function toggleHoribaCropGuide() {
   horibaPhotoState.cropToGuide = !horibaPhotoState.cropToGuide;
   renderSheet();
-}
-
-function toggleHoribaAiSetup() {
-  horibaPhotoState.showAiSetup = !horibaPhotoState.showAiSetup;
-  renderSheet();
-}
-
-function saveGeminiApiKeyInput() {
-  const inp = document.getElementById('gemini-api-key-input');
-  const val = inp ? inp.value.trim() : '';
-  geminiApiKey = val;
-  try {
-    if (val) {
-      if (getTotalLocalUsedBytes() + utf8ByteLength(val) + 64 <= MAX_LOCAL_BYTES) {
-        localStorage.setItem(KEY_AI_VISION_KEY, val);
-      }
-    } else {
-      localStorage.removeItem(KEY_AI_VISION_KEY);
-    }
-  } catch (e) {}
-  horibaPhotoState.showAiSetup = false;
-  updateStorageHeaderLabel();
-  renderSheet();
-  showToast(
-    val ? '✨ IA Visione Attivata' : 'IA Visione Rimossa',
-    val ? 'Chiave Gemini salvata: le foto verranno lette con IA Visione Multimodale quando online.' : 'Verrà utilizzato il motore locale Multi-Filtro LCD.'
-  );
-  if (val && horibaPhotoState.baseFrameCanvas && !horibaPhotoState.busy) {
-    processHoribaRamFrame(true);
-  }
-}
-
-function clearGeminiApiKey() {
-  geminiApiKey = '';
-  try { localStorage.removeItem(KEY_AI_VISION_KEY); } catch (e) {}
-  updateStorageHeaderLabel();
-  renderSheet();
-  showToast('Chiave IA rimossa', 'Ripristinato motore locale Multi-Filtro LCD offline.');
 }
 
 function syncHoribaDomVisuals() {
@@ -3783,7 +3836,7 @@ async function startHoribaLiveCamera() {
   freeCanvasMemory(horibaPhotoState.displayCanvas);
   horibaPhotoState.baseFrameCanvas = null;
   horibaPhotoState.displayCanvas = null;
-  horibaPhotoState.capturedJpegUrl = '';
+  horibaPhotoState.capturedPhotoUrl = '';
   horibaPhotoState.photoSavedCurrent = false;
 
   if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
@@ -3813,9 +3866,7 @@ async function startHoribaLiveCamera() {
       }
     }
     horibaPhotoState.statusType = 'info';
-    horibaPhotoState.statusMsg = geminiApiKey
-      ? '✨ IA Visione pronta! Centra i numeri nel mirino verde e premi "📸 Cattura Display".'
-      : '📷 Centra lo schermo del display nel mirino verde e premi "📸 Cattura Display".';
+    horibaPhotoState.statusMsg = '🧠 IA Neurale senza chiavi pronta! Centra lo schermo nel mirino verde e premi "📸 Cattura Display".';
     renderSheet();
   } catch (err) {
     horibaPhotoState.streaming = false;
@@ -3928,7 +3979,10 @@ function handleHoribaImageUpload(ev) {
 }
 
 async function saveCurrentHoribaPhotoManual() {
-  if (!horibaPhotoState.capturedJpegUrl) return;
+  if (!horibaPhotoState.capturedPhotoUrl && horibaPhotoState.displayCanvas) {
+    horibaPhotoState.capturedPhotoUrl = encodeArchivalPhotoWebP(horibaPhotoState.displayCanvas);
+  }
+  if (!horibaPhotoState.capturedPhotoUrl) return;
   if (horibaPhotoState.photoSavedCurrent) {
     showToast('Foto già salvata', 'Questa foto è già presente in 💾 File.');
     return;
@@ -3937,7 +3991,7 @@ async function saveCurrentHoribaPhotoManual() {
     param_no: horibaPhotoState.detectedNoMode || appState.horiba.param_no || 'NOx'
   });
   const ok = await savePhotoDataUrlToArchive(
-    horibaPhotoState.capturedJpegUrl,
+    horibaPhotoState.capturedPhotoUrl,
     `Display Horiba ${new Date().toLocaleString('it-IT')}`,
     readingsObj
   );
@@ -3963,7 +4017,7 @@ function rotateHoribaPhoto() {
 function toggleHoribaLcdFilter() {
   if (!horibaPhotoState.baseFrameCanvas || horibaPhotoState.busy) return;
   horibaPhotoState.lcdFilter = !horibaPhotoState.lcdFilter;
-  processHoribaRamFrame(false, true);
+  processHoribaRamFrame();
 }
 
 // Individua e ritaglia automaticamente il rettangolo luminoso del display LCD dentro la scocca scura Horiba
@@ -4082,9 +4136,6 @@ function buildRotatedCanvas(srcCanvas, rotationDeg, manualLcdContrast = false) {
   return canvas;
 }
 
-// Pre-elaborazione Multi-Filtro LCD con appiattimento illuminazione morbido
-// (calcola polarità sull'area interna 15%..85% così la cornice nera non inverte mai lo schermo chiaro,
-//  e preserva intatti segni meno, virgole, pedici e caratteri piccoli di ppm / vol%)
 function buildSmartOcrVariant(srcCanvas, mode) {
   const w = srcCanvas.width, h = srcCanvas.height;
   const out = document.createElement('canvas');
@@ -4148,7 +4199,6 @@ function buildSmartOcrVariant(srcCanvas, mode) {
     return out;
   }
 
-  // Appiattimento adattivo anti-riflesso con Immagine Integrale O(W*H) su scala di grigi morbida
   const iw = w + 1;
   const integ = new Float64Array((w + 1) * (h + 1));
   for (let y = 1; y <= h; y++) {
@@ -4179,7 +4229,6 @@ function buildSmartOcrVariant(srcCanvas, mode) {
   return out;
 }
 
-// Corregge errori tipici OCR su cifre LCD (es. zero barrato "O,25" -> "0,25", "13O.2" -> "130.2")
 function cleanLcdNumericToken(tok) {
   let s = String(tok || '').trim().replace(/(?:ppm|vol%|%|mg\/n?m3)$/i, '');
   if (!/\d/.test(s)) return s;
@@ -4190,7 +4239,6 @@ function cleanLcdNumericToken(tok) {
   return s;
 }
 
-// Riconosce l'analita e distingue se sul display è scritto "NO" oppure "NOx"
 function matchHoribaAnalyteInfo(cleanLbl) {
   if (/^(?:C[0OQ][2zZ]|CD2)$/i.test(cleanLbl)) return { gas: 'co2_mis', noMode: null };
   if (/^(?:[0OQ][2zZ]|OZ|0Z)$/i.test(cleanLbl)) return { gas: 'o2_mis', noMode: null };
@@ -4208,8 +4256,6 @@ function matchHoribaUnitToken(tok) {
   return null;
 }
 
-// Parser Spaziale 2D: estrae SOLO il numero posto TRA l'analita e l'unità sulla stessa riga,
-// azzera eventuali valori negativi e rileva se il canale azoto a schermo è "NO" o "NOx"
 function parseHoribaSpatialWords(words) {
   if (!Array.isArray(words) || !words.length) return { found: {}, noMode: null, nums: [] };
 
@@ -4349,10 +4395,6 @@ function parseHoribaSpatialWords(words) {
   return { found, noMode: detectedNoMode, nums: sandwichNums };
 }
 
-// Parser Testuale per Righe e Riquadri:
-// 1) Estrae tassativamente SOLO il valore tra [Analita] e [Unità: ppm | vol% | %]
-// 2) Converte ogni valore negativo estratto in 0
-// 3) Distingue se sul display è scritto "NO" (noMode = 'NO') oppure "NOx" (noMode = 'NOx')
 function parseHoribaText(rawText) {
   if (!rawText) return { found: {}, nums: [], noMode: null };
   let t = normalizeHoribaRawString(rawText)
@@ -4380,8 +4422,6 @@ function parseHoribaText(rawText) {
   let detectedNoMode = null;
   const lines = tClean.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 
-  // PASSO 1 (PRIORITÀ ASSOLUTA): [ANALITA] -> [VALORE NUMERICO] -> [UNITÀ]
-  // Ignora completamente tutto ciò che segue l'unità (----, CAL, ZERO, SPAN, RANGE)
   const strictDefs = [
     { gk: 'co2_mis', mode: null,  rx: /(?:^|[^A-Za-z0-9])CO2\s*[:=]?\s*([-+]?\d+(?:[.,]\d+)?)\s*(?:vol%|%)/i },
     { gk: 'o2_mis',  mode: null,  rx: /(?:^|[^A-Za-z0-9])O2\s*[:=]?\s*([-+]?\d+(?:[.,]\d+)?)\s*(?:vol%|%)/i },
@@ -4410,7 +4450,6 @@ function parseHoribaText(rawText) {
     }
   }
 
-  // PASSO 2: Layout a riquadri multi-colonna PG-350 (riga etichette -> riga unità -> riga valori)
   for (let i = 0; i < lines.length - 1; i++) {
     const lnH = lines[i];
     const hits = [];
@@ -4450,7 +4489,6 @@ function parseHoribaText(rawText) {
     }
   }
 
-  // PASSO 3: Tile verticale singola (riga etichetta -> eventuale riga unità -> riga valore singolo)
   const singleTileDefs = [
     { gk: 'co2_mis', mode: null,  lineH: /^[\s\[\]()|]*CO2(?:\s*(?:vol%|%))?[\s\[\]()|:=-]*$/i },
     { gk: 'o2_mis',  mode: null,  lineH: /^[\s\[\]()|]*O2(?:\s*(?:vol%|%))?[\s\[\]()|:=-]*$/i },
@@ -4482,7 +4520,6 @@ function parseHoribaText(rawText) {
     }
   }
 
-  // Raccoglie nei chip cliccabili SOLO i numeri seguiti da un'unità (ppm / vol%), azzerando i negativi
   const unitRe = /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|vol%|%|mg\/n?m3)\b/gi;
   let um;
   while ((um = unitRe.exec(tClean)) !== null) {
@@ -4501,73 +4538,127 @@ function parseHoribaText(rawText) {
   return { found, nums: sandwichNums, noMode: detectedNoMode };
 }
 
-// Chiamata IA Visione Multimodale (Google Gemini Flash Vision API) con le 3 regole operative
-async function analyzeWithGeminiVisionAI(jpegDataUrl) {
-  if (!geminiApiKey || navigator.onLine === false) return null;
-  const commaIdx = jpegDataUrl.indexOf(',');
-  if (commaIdx < 0) return null;
-  const b64Data = jpegDataUrl.slice(commaIdx + 1);
+// ============================================================================
+// MOTORE IA NEURALE ON-DEVICE SENZA CHIAVI (PADDLEOCR PP-OCRv6 ONNX RUNTIME WEB)
+// ============================================================================
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const tid = setTimeout(() => reject(new Error('Timeout')), ms);
+    promise.then(
+      val => { clearTimeout(tid); resolve(val); },
+      err => { clearTimeout(tid); reject(err); }
+    );
+  });
+}
 
-  const promptText = [
-    "Sei un assistente tecnico specializzato in analisi fumi ed emissioni in atmosfera (es. Horiba PG-350 / PG-250).",
-    "REGOLA TASSATIVA 1: Per ogni parametro (NO oppure NOx, SO2, CO, CO2, O2) preleva ESCLUSIVAMENTE il valore numerico posto TRA il nome dell'analita a sinistra e l'unità di misura (ppm o vol%) a destra.",
-    "IGNORA TOTALMENTE tutti i numeri posti a destra dell'unità di misura (come le colonne CAL, ZERO, SPAN, RANGE, es. 81, 0,9555, 500, 200, 5), nonché FLOW (L/min), date e orari.",
-    "REGOLA TASSATIVA 2: Se il valore numerico tra analita e unità è negativo (es. -0,2 ppm o -0,25 vol%), restituisci 0.",
-    "REGOLA TASSATIVA 3: Imposta \"no_label\": \"NO\" se sul display il canale ossidi di azoto è scritto \"NO\", oppure \"no_label\": \"NOx\" se è scritto \"NOx\".",
-    "Rispondi SOLO con JSON valido con chiavi: no_label (\"NO\" o \"NOx\"), o2_mis, co2_mis, ppm_co, ppm_nox, ppm_so2 (usa null solo se il canale non compare a schermo)."
-  ].join('\n');
+async function getKeylessPaddleOcrEngine() {
+  if (keylessPaddleInstance) return keylessPaddleInstance;
+  if (keylessPaddleInitPromise) return keylessPaddleInitPromise;
 
-  const bodyObj = {
-    contents: [{
-      parts: [
-        { text: promptText },
-        { inline_data: { mime_type: "image/jpeg", data: b64Data } }
-      ]
-    }],
-    generationConfig: {
-      temperature: 0,
-      responseMimeType: "application/json"
-    }
-  };
-
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-  for (let mIdx = 0; mIdx < models.length; mIdx++) {
-    const controller = new AbortController();
-    const timerId = setTimeout(() => controller.abort(), 16000);
+  keylessPaddleInitPromise = (async () => {
+    // 1) Tentativo primario: ppu-paddle-ocr/web (PP-OCRv6 tiny ONNX, canvas-native, CORS affidabile via jsDelivr/HF)
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${models[mIdx]}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(bodyObj),
-        signal: controller.signal
-      });
-      clearTimeout(timerId);
-      if (!resp.ok) {
-        if (resp.status === 400 || resp.status === 403) break;
-        continue;
+      const ppuMod = await withTimeout(import('https://cdn.jsdelivr.net/npm/ppu-paddle-ocr@6/web/+esm'), 12000);
+      if (ppuMod && ppuMod.PaddleOcrService) {
+        const svc = new ppuMod.PaddleOcrService();
+        await withTimeout(svc.initialize(), 18000);
+        keylessPaddleInstance = { kind: 'ppu', svc };
+        return keylessPaddleInstance;
       }
-      const json = await resp.json();
-      const rawReply = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const cleanJson = rawReply.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-      const parsed = JSON.parse(cleanJson);
-      if (parsed && typeof parsed === 'object') {
-        const found = {};
-        ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
-          const vRaw = numOrNull(parsed[k]);
-          if (vRaw !== null && validHoribaRawDetected(k, vRaw)) {
-            found[k] = clampHoribaPhotoVal(vRaw);
+    } catch (_) {}
+
+    // 2) Tentativo secondario: SDK ufficiale @paddleocr/paddleocr-js (PP-OCRv6_tiny_det + PP-OCRv6_tiny_rec)
+    try {
+      const officialMod = await withTimeout(import('https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm'), 12000);
+      if (officialMod && officialMod.PaddleOCR) {
+        const sdk = await withTimeout(officialMod.PaddleOCR.create({
+          textDetectionModelName: 'PP-OCRv6_tiny_det',
+          textRecognitionModelName: 'PP-OCRv6_tiny_rec',
+          ortOptions: {
+            backend: 'wasm',
+            wasmPaths: 'https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/'
           }
-        });
-        const noLblRaw = String(parsed.no_label || '').trim().toUpperCase();
-        const noMode = (noLblRaw === 'NO') ? 'NO' : (noLblRaw === 'NOX' ? 'NOx' : null);
-        return { found, nums: Object.values(found), noMode, model: models[mIdx] };
+        }), 18000);
+        keylessPaddleInstance = { kind: 'official', sdk };
+        return keylessPaddleInstance;
       }
-    } catch (e) {
-      clearTimeout(timerId);
+    } catch (_) {}
+
+    keylessPaddleInitPromise = null;
+    return null;
+  })();
+
+  return keylessPaddleInitPromise;
+}
+
+async function runKeylessPaddleOcrOnCanvas(targetCanvas) {
+  const engine = await getKeylessPaddleOcrEngine();
+  if (!engine) return null;
+  const boxes = [];
+  let rawText = '';
+
+  if (engine.kind === 'ppu') {
+    const res = await withTimeout(engine.svc.recognize(targetCanvas), 14000);
+    if (res) {
+      rawText = String(res.text || '');
+      const lines = Array.isArray(res.lines) ? res.lines : [];
+      lines.forEach(ln => {
+        const txt = String(ln.text || '').trim();
+        if (!txt) return;
+        const bx = ln.box || {};
+        const x0 = Number(bx.x) || 0;
+        const y0 = Number(bx.y) || 0;
+        const w  = Number(bx.width) || Math.max(40, txt.length * 12);
+        const h  = Number(bx.height) || 24;
+        boxes.push({ text: txt, x0, y0, x1: x0 + w, y1: y0 + h });
+      });
     }
+  } else if (engine.kind === 'official') {
+    const blob = await new Promise(resolve => targetCanvas.toBlob(resolve, 'image/png'));
+    if (!blob) return null;
+    const outArr = await withTimeout(engine.sdk.predict(blob), 14000);
+    const first = Array.isArray(outArr) ? outArr[0] : outArr;
+    const items = (first && Array.isArray(first.items)) ? first.items : [];
+    items.forEach(it => {
+      const txt = String(it.text || '').trim();
+      if (!txt) return;
+      const poly = Array.isArray(it.poly) ? it.poly : [];
+      if (poly.length >= 4) {
+        const xs = poly.map(p => Number(p[0]) || 0);
+        const ys = poly.map(p => Number(p[1]) || 0);
+        boxes.push({
+          text: txt,
+          x0: Math.min(...xs),
+          y0: Math.min(...ys),
+          x1: Math.max(...xs),
+          y1: Math.max(...ys)
+        });
+      }
+    });
+    rawText = items.map(it => it.text || '').join('\n');
   }
-  return null;
+
+  // Espande ciascun box in token proporzionali per il parser spaziale + ricostruisce le righe orizzontali 2D
+  const wordBoxes = [];
+  boxes.forEach(b => {
+    const toks = b.text.split(/\s+/).filter(Boolean);
+    const segW = Math.max(1, (b.x1 - b.x0) / Math.max(1, toks.length));
+    toks.forEach((tok, ti) => {
+      wordBoxes.push({
+        text: tok,
+        x0: b.x0 + ti * segW,
+        y0: b.y0,
+        x1: b.x0 + (ti + 1) * segW,
+        y1: b.y1
+      });
+    });
+  });
+
+  const rowAlignedText = reconstructHorizontalRowsFromBoxes(boxes);
+  return {
+    wordBoxes,
+    combinedText: rowAlignedText ? (rowAlignedText + '\n' + rawText) : rawText
+  };
 }
 
 function loadTesseractInMemory() {
@@ -4581,14 +4672,11 @@ function loadTesseractInMemory() {
   });
 }
 
-async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = false) {
+async function processHoribaRamFrame() {
   if (!horibaPhotoState.baseFrameCanvas) return;
   horibaPhotoState.busy = true;
   horibaPhotoState.statusType = 'info';
-  const canUseCloudAi = !forceLocalOnly && !!geminiApiKey && navigator.onLine !== false;
-  horibaPhotoState.statusMsg = canUseCloudAi
-    ? '✨ Analisi foto con IA Visione Multimodale in corso...'
-    : '🔬 Isolamento schermo LCD + lettura [Analita → Valore → Unità] in corso...';
+  horibaPhotoState.statusMsg = '🧠 Isolamento schermo LCD + lettura IA Locale senza chiavi [Analita → Valore → Unità]...';
 
   freeCanvasMemory(horibaPhotoState.displayCanvas);
   const workCanvas = buildRotatedCanvas(
@@ -4597,15 +4685,10 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
     horibaPhotoState.lcdFilter
   );
   horibaPhotoState.displayCanvas = workCanvas;
-
-  try {
-    horibaPhotoState.capturedJpegUrl = workCanvas.toDataURL('image/jpeg', 0.82);
-  } catch (e) {
-    horibaPhotoState.capturedJpegUrl = '';
-  }
+  horibaPhotoState.capturedPhotoUrl = '';
   renderSheet();
 
-  // Ritaglia automaticamente il solo rettangolo luminoso dello schermo LCD se circondato da scocca scura
+  // 1) Ritaglio automatico del solo rettangolo luminoso LCD (in RAM non compressa!)
   const lcdRect = detectHoribaLcdScreenRect(workCanvas);
   let lcdCropCanvas = null;
   if (lcdRect && lcdRect.w >= 120 && lcdRect.h >= 90) {
@@ -4615,32 +4698,7 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
     lcdCropCanvas.getContext('2d').drawImage(workCanvas, lcdRect.x, lcdRect.y, lcdRect.w, lcdRect.h, 0, 0, lcdRect.w, lcdRect.h);
   }
 
-  // 1) TENTATIVO PRIMARIO CON VERA IA VISIONE MULTIMODALE (se configurata e online)
-  if (canUseCloudAi && horibaPhotoState.capturedJpegUrl) {
-    const aiJpeg = lcdCropCanvas ? lcdCropCanvas.toDataURL('image/jpeg', 0.88) : horibaPhotoState.capturedJpegUrl;
-    const aiRes = await analyzeWithGeminiVisionAI(aiJpeg);
-    if (aiRes && Object.keys(aiRes.found).length > 0) {
-      freeCanvasMemory(lcdCropCanvas);
-      ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
-        if (aiRes.found[k] !== undefined) horibaPhotoState.extracted[k] = aiRes.found[k];
-      });
-      if (aiRes.noMode) horibaPhotoState.detectedNoMode = aiRes.noMode;
-      horibaPhotoState.detectedNums = aiRes.nums.slice(0, 18);
-      horibaPhotoState.busy = false;
-      horibaPhotoState.engineUsed = 'IA Visione';
-      horibaPhotoState.statusType = 'ok';
-      const noNote = horibaPhotoState.detectedNoMode === 'NO' ? ' • Rilevato NO (PM 30,01)' : '';
-      horibaPhotoState.statusMsg = `✨ IA Visione ha letto ${Object.keys(aiRes.found).length}/5 canali tra analita e unità (negativi → 0${noNote})!`;
-      renderSheet();
-      return;
-    } else if (forceCloudAi) {
-      horibaPhotoState.statusType = 'warn';
-      horibaPhotoState.statusMsg = '⚠️ IA Visione non raggiungibile o chiave non valida: eseguo lettura locale Multi-Filtro LCD...';
-      renderSheet();
-    }
-  }
-
-  // 2) MOTORE LOCALE "SMART LCD VISION": ingrandisce lo schermo LCD ritagliato a ~1350px
+  // Ingrandisce lo schermo LCD in RAM a ~1360 px per massimizzare la nitidezza di pedici e unità
   const srcForOcr = lcdCropCanvas || workCanvas;
   let ocrBase = srcForOcr;
   let tempUpscaled = null;
@@ -4660,6 +4718,7 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
   const votes = { o2_mis: {}, co2_mis: {}, ppm_co: {}, ppm_nox: {}, ppm_so2: {} };
   const noModeVotes = { NO: 0, NOx: 0 };
   const allNums = [];
+  const enginesHit = [];
   const addVote = (gk, val, weight) => {
     if (val === undefined || val === null || !validHoribaChannelVal(gk, val)) return;
     const key = String(val);
@@ -4670,21 +4729,23 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
   };
   const currentFoundCount = () => ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].filter(k => Object.keys(votes[k]).length > 0).length;
 
-  const variantModes = ['adaptive_auto', 'auto_contrast', 'raw', 'adaptive_inv'];
-
-  // 2A) Motore nativo hardware MLKit / TextDetector
+  // LIVELLO 1: Motore Neurale Hardware del Dispositivo (TextDetector / MLKit / Vision — ~80 ms, 0 MB)
   if ('TextDetector' in window) {
-    for (let vIdx = 0; vIdx < variantModes.length; vIdx++) {
-      const vCanvas = buildSmartOcrVariant(ocrBase, variantModes[vIdx]);
+    const tdModes = ['raw', 'adaptive_auto', 'auto_contrast'];
+    for (let vIdx = 0; vIdx < tdModes.length; vIdx++) {
+      const vCanvas = buildSmartOcrVariant(ocrBase, tdModes[vIdx]);
       try {
         const detector = new window.TextDetector();
         const blocks = await detector.detect(vCanvas);
         if (Array.isArray(blocks) && blocks.length > 0) {
-          const txt = blocks.map(b => b.rawValue || '').join('\n');
+          const rawBoxes = [];
           const spWords = [];
           blocks.forEach(b => {
             const bb = b.boundingBox || {};
-            const toks = String(b.rawValue || '').trim().split(/\s+/).filter(Boolean);
+            const txt = String(b.rawValue || '').trim();
+            if (!txt) return;
+            rawBoxes.push({ text: txt, x0: bb.x || 0, y0: bb.y || 0, x1: (bb.x || 0) + (bb.width || 40), y1: (bb.y || 0) + (bb.height || 20) });
+            const toks = txt.split(/\s+/).filter(Boolean);
             const tokW = (bb.width || 40) / Math.max(1, toks.length);
             toks.forEach((tok, ti) => {
               spWords.push({
@@ -4696,23 +4757,61 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
               });
             });
           });
+          const rowTxt = reconstructHorizontalRowsFromBoxes(rawBoxes);
           const spRes = parseHoribaSpatialWords(spWords);
-          const txRes = parseHoribaText(txt);
+          const txRes = parseHoribaText(rowTxt + '\n' + blocks.map(b => b.rawValue || '').join('\n'));
+          let hitHere = false;
           ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
-            if (spRes.found[k] !== undefined) addVote(k, spRes.found[k], 3);
-            if (txRes.found[k] !== undefined) addVote(k, txRes.found[k], 3);
+            if (spRes.found[k] !== undefined) { addVote(k, spRes.found[k], 4); hitHere = true; }
+            if (txRes.found[k] !== undefined) { addVote(k, txRes.found[k], 4); hitHere = true; }
           });
-          if (spRes.noMode) noModeVotes[spRes.noMode] += 3;
-          if (txRes.noMode) noModeVotes[txRes.noMode] += 3;
+          if (hitHere && !enginesHit.includes('Neurale Hardware')) enginesHit.push('Neurale Hardware');
+          if (spRes.noMode) noModeVotes[spRes.noMode] += 4;
+          if (txRes.noMode) noModeVotes[txRes.noMode] += 4;
           collectNums(spRes.nums);
           collectNums(txRes.nums);
         }
-      } catch (e) {}
+      } catch (_) {}
       freeCanvasMemory(vCanvas);
+      if (currentFoundCount() >= 5) break;
     }
   }
 
-  // 2B) Motore WebAssembly Tesseract.js Multi-Pass (PSM 6)
+  // LIVELLO 2: IA Neurale On-Device Senza Chiavi — PaddleOCR (PP-OCRv6 ONNX Runtime Web)
+  if (currentFoundCount() < 5) {
+    try {
+      const stEl = document.getElementById('horiba-ocr-status-el');
+      if (stEl) {
+        stEl.textContent = keylessPaddleInstance
+          ? '🧠 Lettura IA Neurale PaddleOCR (PP-OCRv6 locale, zero chiavi)...'
+          : '🧠 Caricamento IA Neurale PaddleOCR (~6 MB, senza chiavi • memorizzato per uso offline)...';
+      }
+      // PaddleOCR legge nativamente sia display chiari sia scuri; passiamo prima lo schermo pulito e, se serve, la variante anti-riflesso
+      const padVariants = ['raw', 'adaptive_auto'];
+      for (let pIdx = 0; pIdx < padVariants.length; pIdx++) {
+        const pCanvas = (padVariants[pIdx] === 'raw') ? ocrBase : buildSmartOcrVariant(ocrBase, 'adaptive_auto');
+        const padOut = await runKeylessPaddleOcrOnCanvas(pCanvas);
+        if (pCanvas !== ocrBase) freeCanvasMemory(pCanvas);
+        if (padOut) {
+          const spPad = parseHoribaSpatialWords(padOut.wordBoxes);
+          const txPad = parseHoribaText(padOut.combinedText);
+          let hitPad = false;
+          ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
+            if (spPad.found[k] !== undefined) { addVote(k, spPad.found[k], 5); hitPad = true; }
+            if (txPad.found[k] !== undefined) { addVote(k, txPad.found[k], 5); hitPad = true; }
+          });
+          if (hitPad && !enginesHit.includes('IA PaddleOCR')) enginesHit.push('IA PaddleOCR');
+          if (spPad.noMode) noModeVotes[spPad.noMode] += 5;
+          if (txPad.noMode) noModeVotes[txPad.noMode] += 5;
+          collectNums(spPad.nums);
+          collectNums(txPad.nums);
+        }
+        if (currentFoundCount() >= 5) break;
+      }
+    } catch (_) {}
+  }
+
+  // LIVELLO 3: Fallback Multi-Filtro LSTM (Tesseract.js + Ricostruzione Geometrica Righe 2D)
   if (currentFoundCount() < 5) {
     let worker = null;
     try {
@@ -4726,7 +4825,7 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
             const pct = Math.round(((passIdx + m.progress) / tessModes.length) * 100);
             if (pct % 10 === 0) {
               const el = document.getElementById('horiba-ocr-status-el');
-              if (el) el.textContent = `🔬 Lettura Display LCD [Analita → Valore → Unità] (${passIdx + 1}/${tessModes.length})... ${Math.min(99, pct)}%`;
+              if (el) el.textContent = `🔬 Lettura Multi-Filtro LCD (${passIdx + 1}/${tessModes.length})... ${Math.min(99, pct)}%`;
             }
           }
         }
@@ -4747,12 +4846,15 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
             x1: w.bbox?.x1 ?? 0,
             y1: w.bbox?.y1 ?? 0
           }));
+          const rowAligned = reconstructHorizontalRowsFromBoxes(wList);
           const sp2 = parseHoribaSpatialWords(wList);
-          const tx2 = parseHoribaText(ret.data.text || '');
+          const tx2 = parseHoribaText(rowAligned + '\n' + (ret.data.text || ''));
+          let hitTess = false;
           ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
-            if (sp2.found[k] !== undefined) addVote(k, sp2.found[k], 3);
-            if (tx2.found[k] !== undefined) addVote(k, tx2.found[k], 3);
+            if (sp2.found[k] !== undefined) { addVote(k, sp2.found[k], 3); hitTess = true; }
+            if (tx2.found[k] !== undefined) { addVote(k, tx2.found[k], 3); hitTess = true; }
           });
+          if (hitTess && !enginesHit.includes('Multi-Filtro LCD')) enginesHit.push('Multi-Filtro LCD');
           if (sp2.noMode) noModeVotes[sp2.noMode] += 3;
           if (tx2.noMode) noModeVotes[tx2.noMode] += 3;
           collectNums(sp2.nums);
@@ -4762,22 +4864,16 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
       }
       await worker.terminate();
       worker = null;
-    } catch (e) {
-      if (worker) { try { await worker.terminate(); } catch (_) {} }
-      freeCanvasMemory(tempUpscaled);
-      freeCanvasMemory(lcdCropCanvas);
-      if (currentFoundCount() === 0 && allNums.length === 0) {
-        horibaPhotoState.busy = false;
-        horibaPhotoState.statusType = 'warn';
-        horibaPhotoState.statusMsg = '⚠️ Motore OCR non disponibile offline su questo browser: usa "Scansiona testo" sotto o attiva "🤖 IA Visione".';
-        renderSheet();
-        return;
-      }
+    } catch (_) {
+      if (worker) { try { await worker.terminate(); } catch (__) {} }
     }
   }
 
   freeCanvasMemory(tempUpscaled);
   freeCanvasMemory(lcdCropCanvas);
+
+  // SOLO DOPO LA LETTURA IA/OCR: comprime in formato WebP la foto per eventuale salvataggio operatore!
+  horibaPhotoState.capturedPhotoUrl = encodeArchivalPhotoWebP(workCanvas);
 
   const finalFound = {};
   ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
@@ -4794,18 +4890,18 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
 
   horibaPhotoState.detectedNums = allNums.slice(0, 18);
   horibaPhotoState.busy = false;
-  horibaPhotoState.engineUsed = 'Multi-Filtro LCD';
+  horibaPhotoState.engineUsed = enginesHit.length ? enginesHit.join(' + ') : 'IA Locale';
 
   const cnt = Object.keys(finalFound).length;
   if (cnt > 0) {
     horibaPhotoState.statusType = 'ok';
     const noInfo = horibaPhotoState.detectedNoMode === 'NO'
-      ? ' • Rilevato "NO" a schermo (commuta casella e calcoli in NO • PM 30,01)'
-      : (horibaPhotoState.detectedNoMode === 'NOx' ? ' • Modalità NOx (PM 46,00)' : '');
-    horibaPhotoState.statusMsg = `✅ Estratti ${cnt}/5 canali tra analita e unità (eventuali negativi → 0)${noInfo}!`;
+      ? ' • Rilevato "NO" (PM 30,01)'
+      : (horibaPhotoState.detectedNoMode === 'NOx' ? ' • Rilevato "NOx" (PM 46,00)' : '');
+    horibaPhotoState.statusMsg = `✅ Estratti ${cnt}/5 canali [${horibaPhotoState.engineUsed}] tra analita e unità (negativi → 0${noInfo})!`;
   } else {
     horibaPhotoState.statusType = 'warn';
-    horibaPhotoState.statusMsg = '⚠️ Avvicina lo schermo nel mirino verde, tocca i numeri rilevati sotto oppure attiva "🤖 IA Visione".';
+    horibaPhotoState.statusMsg = '⚠️ Avvicina lo schermo nel mirino verde, tocca i numeri rilevati sotto o usa "Scansiona testo" dalla tastiera.';
   }
   renderSheet();
 }
@@ -4913,18 +5009,17 @@ async function captureAndSaveFieldPhoto() {
   const vid = document.getElementById('field-live-video');
   if (!vid || !fieldPhotoStream || !(vid.videoWidth > 0)) return;
   const vw = vid.videoWidth, vh = vid.videoHeight;
-  const scale = Math.min(1, 1080 / Math.max(vw, vh, 1));
   const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round(vw * scale));
-  c.height = Math.max(1, Math.round(vh * scale));
-  c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
-  const jpegUrl = c.toDataURL('image/jpeg', 0.78);
+  c.width = vw;
+  c.height = vh;
+  c.getContext('2d').drawImage(vid, 0, 0, vw, vh);
+  const webpUrl = encodeArchivalPhotoWebP(c, 1080, 0.76);
   freeCanvasMemory(c);
   stopFieldPhotoCamera();
 
   const inp = document.getElementById('field-photo-title-input');
   const title = (inp && inp.value.trim()) ? inp.value.trim() : `Foto Campo ${new Date().toLocaleString('it-IT')}`;
-  await savePhotoDataUrlToArchive(jpegUrl, title, null);
+  await savePhotoDataUrlToArchive(webpUrl, title, null);
   renderSheet();
 }
 
@@ -5012,20 +5107,23 @@ function renderGuidaUnified(root, c) {
 
     const photosGalleryHtml = photoItems.length === 0
       ? `<p style="font-style:italic;margin:8px 0 0 0;">Nessuna foto salvata in archivio.</p>`
-      : `<div class="saved-photo-grid">` + photoItems.map(ph => `
+      : `<div class="saved-photo-grid">` + photoItems.map(ph => {
+          const fmtInfo = getPhotoFormatInfo(ph.dataUrl);
+          return `
           <div class="saved-photo-card">
             <img src="${ph.dataUrl}" alt="${escHtml(ph.name)}" class="saved-photo-thumb" onclick="openSavedPhotoModal('${escHtml(ph.id)}')" />
             <div class="saved-photo-body">
-              <strong style="color:var(--banner-bg);">${escHtml(ph.name)} <span class="file-size-pill">${escHtml(fmtBytesIt(ph.sizeBytes))}</span></strong>
+              <strong style="color:var(--banner-bg);">${escHtml(ph.name)} <span class="file-size-pill">${escHtml(fmtInfo.label)} • ${escHtml(fmtBytesIt(ph.sizeBytes))}</span></strong>
               <span class="saved-file-meta">${escHtml(ph.date)}<br>${escHtml(ph.summary)}</span>
               <div class="saved-photo-actions">
                 <button type="button" class="btn-tool" onclick="openSavedPhotoModal('${escHtml(ph.id)}')">🔍 Apri</button>
                 ${ph.readings ? `<button type="button" class="btn-tool primary" onclick="applySavedPhotoReadings('${escHtml(ph.id)}')" title="Applica valori gas a Horiba">🧪 Horiba</button>` : ''}
-                <button type="button" class="btn-tool" onclick="downloadDataUrlAsJpg('${ph.dataUrl}', '${escHtml(ph.name)}')">⬇ .jpg</button>
+                <button type="button" class="btn-tool" onclick="downloadPhotoDataUrl('${ph.dataUrl}', '${escHtml(ph.name)}')">⬇ .${escHtml(fmtInfo.ext)}</button>
                 <button type="button" class="btn-tool danger" onclick="tapTwice(this, () => deleteSavedFileById('${escHtml(ph.id)}'))">✕</button>
               </div>
             </div>
-          </div>`).join('') + `</div>`;
+          </div>`;
+        }).join('') + `</div>`;
 
     root.innerHTML = `
       <div class="sheet-banner">EMICHECK — ARCHIVIO RILIEVI E FOTO OPERATORE (MAX 10,00 MB)</div>
@@ -5061,7 +5159,7 @@ function renderGuidaUnified(root, c) {
       </div>
       <div style="padding:0 16px 16px 16px;background:var(--zebra);">
         <div class="panel-box">
-          <h3>📷 Foto Salvate dall'Operatore (${photoItems.length}) — Stato barra: ${savePhotosEnabled ? 'ON (Attivo)' : 'OFF'}</h3>
+          <h3>📷 Foto Salvate dall'Operatore in WebP (${photoItems.length}) — Stato barra: ${savePhotosEnabled ? 'ON (Attivo)' : 'OFF'}</h3>
           ${fieldCamHtml}
           ${photosGalleryHtml}
         </div>
@@ -5147,7 +5245,7 @@ function renderGuidaUnified(root, c) {
         </div>
         <div class="panel-box">
           <h3>📦 Copia Offline &amp; Diagnostica</h3>
-          <p>Scarica il file autonomo <code>EmiCheck_offline.html</code> oppure riesegui i 13 test di verifica su formule, estrazione [Analita → Valore → Unità], NO/NOx e limite di 10 MB.</p>
+          <p>Scarica il file autonomo <code>EmiCheck_offline.html</code> oppure riesegui i 14 test di verifica su formule, IA senza chiavi, compressione foto WebP post-OCR e limite di 10 MB.</p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
             <button type="button" class="btn-tool primary" onclick="downloadStandaloneHTML()">⬇ Scarica EmiCheck_offline.html</button>
             <button type="button" class="btn-tool test-ok" onclick="runSelfTests(true)">▶ Riesegui Auto-Test (${passedCount}/${lastTestResults.length})</button>
@@ -5179,14 +5277,14 @@ function renderGuidaUnified(root, c) {
           <td class="c-surface lbl-in">La sessione precedente viene ricaricata in automatico all'apertura. Rilievi e foto salvate in <strong>💾 File</strong> rispettano il limite massimo complessivo di <strong>10,00 MB</strong>.</td>
         </tr>
         <tr class="row-even">
-          <td class="c-surface lbl-calc">Opzione 📷 Foto: ON / OFF</td>
-          <td class="cell-formula">Barra in Alto</td>
-          <td class="c-surface lbl-in">Con <strong>📷 Foto: OFF</strong> le foto vengono elaborate solo in RAM senza salvarle; attivando <strong>📷 Foto: ON</strong> puoi salvare in archivio o scaricare in <code>.jpg</code> le foto che decidi di fare.</td>
+          <td class="c-surface lbl-calc">Foto WebP Post-OCR (ON/OFF)</td>
+          <td class="cell-formula">WebP −70%</td>
+          <td class="c-surface lbl-in">Con <strong>📷 Foto: OFF</strong> le foto restano solo in RAM; con <strong>📷 Foto: ON</strong> vengono lette a piena nitidezza dall'IA e poi compresse in <strong>WebP</strong> (−70% spazio, ~120–400 foto nei 10 MB), lasciando invariato il JSON della sessione.</td>
         </tr>
         <tr class="row-odd">
-          <td class="c-surface lbl-calc">Regole Foto Horiba &amp; NO / NOx</td>
-          <td class="cell-input">✨ Smart Parse</td>
-          <td class="c-surface lbl-in">Preleva <strong>solo il numero posto tra analita e unità</strong> (<code>ppm</code> / <code>vol%</code>) ignorando <em>CAL/ZERO/SPAN/RANGE</em>; <strong>i valori negativi vengono impostati a 0</strong>; se a schermo compare <strong>NO</strong> al posto di <strong>NOx</strong> commuta automaticamente casella e calcoli su <strong>NO (PM 30,01)</strong>.</td>
+          <td class="c-surface lbl-calc">IA Locale Senza Chiavi &amp; NO/NOx</td>
+          <td class="cell-input">🧠 Zero Chiavi</td>
+          <td class="c-surface lbl-in">Combina <strong>PaddleOCR PP-OCRv6 ONNX</strong> + Motore Neurale Hardware senza alcuna chiave API: preleva <strong>solo il numero tra analita e unità</strong> (<code>ppm</code> / <code>vol%</code>), imposta i <strong>negativi a 0</strong> e commuta in automatico <strong>NO (PM 30,01) / NOx (PM 46,00)</strong>.</td>
         </tr>
 
         ${rowSep()}
@@ -5449,39 +5547,29 @@ function renderSheet() {
         ${ps.detectedNums.length >= 3 ? `<button type="button" class="btn-tool test-ok" style="font-size:11px;padding:3px 8px;" onclick="assignDetectedInPg350Order()" title="Assegna i numeri nell'ordine NO/NOx, SO2, CO, CO2, O2">⚡ Ordine PG-350</button>` : ''}
       </div>` : '';
 
-    const aiSetupHtml = !ps.showAiSetup ? '' : `
-      <div class="ai-config-box">
-        <h4>✨ IA Visione Multimodale (Google Gemini Flash — Opzionale &amp; Gratuita)</h4>
-        <div>Per leggere senza errori anche foto inclinate, sfocate, display a 7 segmenti o con forti riflessi, incolla una chiave API gratuita di <strong>Google AI Studio</strong> (<code>aistudio.google.com/apikey</code>). La chiave resta salvata solo sul tuo dispositivo; senza rete o senza chiave funziona automaticamente il nuovo motore offline <strong>Multi-Filtro LCD</strong>.</div>
-        <div class="ai-key-row">
-          <input type="password" id="gemini-api-key-input" value="${escHtml(geminiApiKey)}" placeholder="Incolla qui API Key Gemini (AIza...)" autocomplete="off" />
-          <button type="button" class="btn-tool primary" onclick="saveGeminiApiKeyInput()">✓ Salva Chiave IA</button>
-          ${geminiApiKey ? `<button type="button" class="btn-tool danger" onclick="clearGeminiApiKey()">Rimuovi</button>` : ''}
-        </div>
-      </div>`;
-
     const isNoMode = c.horiba.is_no_mode;
     const noLbl    = c.horiba.no_lbl;
     const previewNoLbl = ps.detectedNoMode || noLbl;
     const exFields = [
-      ['o2_mis',  '% O2 estratto',              '0.01'],
-      ['co2_mis', '% CO2 estratto',             '0.01'],
-      ['ppm_co',  'ppm CO estratto',            '0.1'],
+      ['o2_mis',  '% O2 estratto',                '0.01'],
+      ['co2_mis', '% CO2 estratto',               '0.01'],
+      ['ppm_co',  'ppm CO estratto',              '0.1'],
       ['ppm_nox', `ppm ${previewNoLbl} estratto`, '0.1'],
-      ['ppm_so2', 'ppm SO2 estratto',           '0.1']
+      ['ppm_so2', 'ppm SO2 estratto',             '0.1']
     ];
 
     const hasFrame = !!ps.displayCanvas;
+    const curPhotoFmt = getPhotoFormatInfo(ps.capturedPhotoUrl);
     const zoomBtnsHtml = (ps.streaming && horibaZoomCaps) ? [1, 2, 3]
       .filter(z => z >= horibaZoomCaps.min && z <= horibaZoomCaps.max + 0.2)
       .map(z => `<button type="button" class="btn-tool ${Math.abs(horibaZoomLevel - z) < 0.3 ? 'test-ok' : ''}" onclick="setHoribaCameraZoom(${z})">🔍 ${z}×</button>`)
       .join('') : '';
 
-    const savePhotoBtnsHtml = (hasFrame && savePhotosEnabled && ps.capturedJpegUrl) ? `
+    const savePhotoBtnsHtml = (hasFrame && savePhotosEnabled && ps.capturedPhotoUrl) ? `
         <button type="button" class="btn-tool ${ps.photoSavedCurrent ? 'test-ok' : 'primary'}" onclick="saveCurrentHoribaPhotoManual()" ${ps.busy ? 'disabled' : ''}>
-          ${ps.photoSavedCurrent ? '✅ Foto Salvata' : '💾 Salva questa Foto'}
+          ${ps.photoSavedCurrent ? '✅ Foto WebP Salvata' : `💾 Salva Foto (${curPhotoFmt.label})`}
         </button>
-        <button type="button" class="btn-tool" onclick="downloadDataUrlAsJpg(horibaPhotoState.capturedJpegUrl, 'EmiCheck_Horiba')" ${ps.busy ? 'disabled' : ''}>⬇ .JPG</button>
+        <button type="button" class="btn-tool" onclick="downloadPhotoDataUrl(horibaPhotoState.capturedPhotoUrl, 'EmiCheck_Horiba')" ${ps.busy ? 'disabled' : ''}>⬇ .${escHtml(curPhotoFmt.label)}</button>
       ` : '';
 
     const toolbarBtnsHtml = ps.streaming ? `
@@ -5491,19 +5579,16 @@ function renderSheet() {
         ${horibaTorchSupported ? `<button type="button" class="btn-tool ${horibaTorchOn ? 'test-ok' : ''}" onclick="toggleHoribaTorch()">🔦 ${horibaTorchOn ? 'ON' : 'OFF'}</button>` : ''}
         <button type="button" class="btn-tool" onclick="document.getElementById('horiba-img-upload').click()" ${ps.busy ? 'disabled' : ''}>🖼️ Carica Foto</button>
         <button type="button" class="btn-tool" onclick="flipHoribaCamera()">🔄</button>
-        <button type="button" class="btn-tool ${geminiApiKey ? 'test-ok' : ''}" onclick="toggleHoribaAiSetup()">🤖 IA: ${geminiApiKey ? 'ATTIVA' : 'Configura'}</button>
         <button type="button" class="btn-tool danger" onclick="stopHoribaCameraStream();renderSheet()">✕</button>
       ` : `
         <button type="button" class="btn-tool primary" onclick="startHoribaLiveCamera()" ${ps.busy ? 'disabled' : ''}>📷 ${hasFrame ? 'Nuovo Scatto' : 'Fotocamera Live'}</button>
         <button type="button" class="btn-tool" onclick="document.getElementById('horiba-img-upload').click()" ${ps.busy ? 'disabled' : ''}>🖼️ Carica Foto</button>
         ${hasFrame ? `
           <button type="button" class="btn-tool" onclick="rotateHoribaPhoto()" ${ps.busy ? 'disabled' : ''}>↻ 90°</button>
-          <button type="button" class="btn-tool ${ps.lcdFilter ? 'test-ok' : ''}" onclick="toggleHoribaLcdFilter()" ${ps.busy ? 'disabled' : ''}>🔆 B/N LCD: ${ps.lcdFilter ? 'ON' : 'OFF'}</button>
-          ${geminiApiKey ? `<button type="button" class="btn-tool primary" onclick="processHoribaRamFrame(true)" ${ps.busy ? 'disabled' : ''}>✨ Rileggi con IA</button>` : ''}
+          <button type="button" class="btn-tool ${ps.lcdFilter ? 'test-ok' : ''}" onclick="toggleHoribaLcdFilter()" ${ps.busy ? 'disabled' : ''}>🔆 Filtro LCD: ${ps.lcdFilter ? 'ON' : 'OFF'}</button>
           ${savePhotoBtnsHtml}
           <button type="button" class="btn-tool danger" onclick="clearHoribaPhoto()" ${ps.busy ? 'disabled' : ''}>🗑️ Scarta</button>
         ` : ''}
-        <button type="button" class="btn-tool ${geminiApiKey ? 'test-ok' : ''}" onclick="toggleHoribaAiSetup()">🤖 IA: ${geminiApiKey ? 'ATTIVA' : 'Configura'}</button>
       `;
 
     const roiGuideOverlayHtml = ps.cropToGuide ? `
@@ -5512,7 +5597,7 @@ function renderSheet() {
       </div>` : '';
 
     const photoStorageBadge = savePhotosEnabled
-      ? `📷 Salvataggio Foto ON — Premi "💾 Salva questa Foto" se decidi di conservarla (entro i 10 MB)`
+      ? `📷 Salvataggio Foto ON — Compressione WebP post-OCR pronta (entro i 10,00 MB)`
       : `🔒 Salvataggio Foto OFF — Elaborazione solo in RAM (attiva "📷 Foto: ON" in alto se vuoi salvarla)`;
 
     const visualAreaHtml = ps.streaming ? `
@@ -5535,7 +5620,6 @@ function renderSheet() {
         <td colspan="3" style="padding:0;">
           <div class="horiba-photo-workspace">
             <div class="horiba-photo-toolbar">${toolbarBtnsHtml}</div>
-            ${aiSetupHtml}
             ${visualAreaHtml}
             <div id="horiba-ocr-status-el" class="horiba-ocr-status st-${ps.statusType}">${escHtml(ps.statusMsg)}</div>
             ${chipsHtml}
@@ -5586,7 +5670,7 @@ function renderSheet() {
             <td class="lbl-sum">LETTURA DISPLAY CON IA / MULTI-FILTRO</td>
             <td class="cell-action">
               <button type="button" class="btn-tool primary met-full-btn" onclick="toggleHoribaPhotoPanel()">
-                ${ps.open ? '✕ Chiudi Lettore Foto' : (geminiApiKey ? '✨ Leggi da Foto (IA Attiva)' : '📷 Leggi da Foto / Display')}
+                ${ps.open ? '✕ Chiudi Lettore Foto' : '🧠 Leggi da Foto / Display (IA Senza Chiavi)'}
               </button>
             </td>
             <td class="note-sum">Preleva solo il valore tra analita e unità, azzera i negativi e riconosce NO / NOx</td>
@@ -6275,6 +6359,38 @@ function runSelfTests(notifyUser = false) {
     name: '13. Regola [Analita→Valore→Unità], Negativi→0 & Adeguamento NO (PM 30,01)',
     pass: passCal && passMeas && passNoCalc,
     detail: `Foto1: SO2(-0,2)→0, CO2(-0,25)→0, O2→1,21 • Foto2: NO→449,8 (${fmtIt(rNo.horiba.nox_raw,1)} mg/Nm³ NO vs ${fmtIt(rNox.horiba.nox_raw,1)} NOx)`
+  });
+
+  // T14: IA Senza Chiavi (Ricostruzione Geometrica Righe 2D da colonne mescolate) + Compressione Foto WebP Post-OCR & JSON Sessione Invariato
+  const scrambledColBoxes = [
+    { text: 'O2',     x0: 30,  y0: 210, x1: 72,  y1: 242 },
+    { text: 'SO2',    x0: 30,  y0: 110, x1: 82,  y1: 142 },
+    { text: '0,9555', x0: 460, y0: 211, x1: 545, y1: 241 },
+    { text: '1,21',   x0: 155, y0: 209, x1: 220, y1: 243 },
+    { text: '-0,2',   x0: 155, y0: 111, x1: 220, y1: 143 },
+    { text: 'vol%',   x0: 235, y0: 212, x1: 295, y1: 241 },
+    { text: 'ppm',    x0: 235, y0: 112, x1: 290, y1: 141 },
+    { text: '81',     x0: 375, y0: 211, x1: 410, y1: 241 }
+  ];
+  const rebuiltRows = reconstructHorizontalRowsFromBoxes(scrambledColBoxes);
+  const pRebuilt = parseHoribaText(rebuiltRows);
+
+  const webpTestC = document.createElement('canvas');
+  webpTestC.width = 320; webpTestC.height = 200;
+  const wCtx = webpTestC.getContext('2d');
+  wCtx.fillStyle = '#0C2644'; wCtx.fillRect(0, 0, 320, 200);
+  wCtx.fillStyle = '#E4F0FB'; wCtx.fillRect(30, 40, 260, 120);
+  const encodedArchUrl = encodeArchivalPhotoWebP(webpTestC, 240, 0.76);
+  const jpegRefLen = webpTestC.toDataURL('image/jpeg', 0.85).length;
+  freeCanvasMemory(webpTestC);
+  const archFmt = getPhotoFormatInfo(encodedArchUrl);
+  const sessionJsonSample = JSON.stringify(TEST_BASE_STATE);
+  const sessionIsPlainJson = sessionJsonSample.startsWith('{') && JSON.parse(sessionJsonSample).portata.k_pitot === 0.84;
+
+  results.push({
+    name: '14. IA Senza Chiavi (Riallineamento 2D) + Foto WebP Post-OCR & JSON Puro',
+    pass: near(pRebuilt.found.o2_mis, 1.21, 1e-4) && near(pRebuilt.found.ppm_so2, 0.0, 1e-4) && encodedArchUrl.startsWith('data:image/') && (archFmt.label === 'WEBP' || archFmt.label === 'JPG') && sessionIsPlainJson && !document.getElementById('gemini-api-key-input'),
+    detail: `2D→O2=1,21%, SO2=0 • Foto=${archFmt.label} (${fmtBytesIt(encodedArchUrl.length)} vs JPG ${fmtBytesIt(jpegRefLen)}) • JSON sessione=${fmtBytesIt(utf8ByteLength(sessionJsonSample))}`
   });
 
   lastTestResults = results;

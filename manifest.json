@@ -2,7 +2,7 @@
   "id": "./index.html",
   "name": "EmiCheck — Calcolatore Emissioni in Atmosfera",
   "short_name": "EmiCheck",
-  "description": "EmiCheck: calcolatore emissioni in atmosfera con salvataggio locale fino a 10 MB, opzione salvataggio foto e lettura display Horiba con IA Visione e Multi-Filtro LCD.",
+  "description": "EmiCheck: calcolatore emissioni in atmosfera con salvataggio locale fino a 10 MB, compressione foto WebP post-OCR e lettura display Horiba con IA Neurale Locale senza chiavi.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -23,31 +23,31 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "icon-192.png?v=10",
+      "src": "icon-192.png?v=11",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png?v=10",
+      "src": "icon-512.png?v=11",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-maskable-512.png?v=10",
+      "src": "icon-maskable-512.png?v=11",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "apple-touch-icon.png?v=10",
+      "src": "apple-touch-icon.png?v=11",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-192.svg?v=10",
+      "src": "icon-192.svg?v=11",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
@@ -55,14 +55,14 @@
   ],
   "screenshots": [
     {
-      "src": "screenshot-mobile.png?v=10",
+      "src": "screenshot-mobile.png?v=11",
       "sizes": "540x960",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "EmiCheck — Vista Smartphone Campo"
     },
     {
-      "src": "screenshot-wide.png?v=10",
+      "src": "screenshot-wide.png?v=11",
       "sizes": "1280x720",
       "type": "image/png",
       "form_factor": "wide",
@@ -76,7 +76,7 @@
       "url": "./index.html#PORTATA",
       "icons": [
         {
-          "src": "icon-192.png?v=10",
+          "src": "icon-192.png?v=11",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -88,7 +88,7 @@
       "url": "./index.html#ISOCINETISMO",
       "icons": [
         {
-          "src": "icon-192.png?v=10",
+          "src": "icon-192.png?v=11",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -100,7 +100,7 @@
       "url": "./index.html#METODI",
       "icons": [
         {
-          "src": "icon-192.png?v=10",
+          "src": "icon-192.png?v=11",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -112,7 +112,7 @@
       "url": "./index.html#RIEPILOGO",
       "icons": [
         {
-          "src": "icon-192.png?v=10",
+          "src": "icon-192.png?v=11",
           "sizes": "192x192",
           "type": "image/png"
         }

@@ -1,4 +1,5 @@
-const CACHE_NAME = 'emicheck-native-v10';
+const CACHE_NAME = 'emicheck-native-v11';
+const AI_CACHE_NAME = 'emicheck-keyless-ai-v1';
 const ASSETS = [
   './',
   './index.html',
@@ -11,6 +12,16 @@ const ASSETS = [
   './screenshot-mobile.png',
   './screenshot-wide.png'
 ];
+
+const TRUSTED_AI_HOSTS = [
+  'cdn.jsdelivr.net',
+  'unpkg.com',
+  'huggingface.co'
+];
+
+function isTrustedAiAsset(urlObj) {
+  return TRUSTED_AI_HOSTS.some((h) => urlObj.hostname === h || urlObj.hostname.endsWith('.' + h));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -29,15 +40,38 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(
+        keys
+          .filter((k) => k !== CACHE_NAME && k !== AI_CACHE_NAME)
+          .map((k) => caches.delete(k))
+      )
     ).then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  // Non mettere mai in cache risorse esterne (es. worker OCR) o dati dinamici
-  if (new URL(event.request.url).origin !== self.location.origin) return;
+  const reqUrl = new URL(event.request.url);
+
+  // Cache-First per i pesi ONNX / WASM dell'IA locale senza chiavi (uso 100% offline dopo il 1° avvio)
+  if (reqUrl.origin !== self.location.origin) {
+    if (!isTrustedAiAsset(reqUrl)) return;
+    event.respondWith(
+      caches.open(AI_CACHE_NAME).then((aiCache) =>
+        aiCache.match(event.request).then((cachedAi) => {
+          if (cachedAi) return cachedAi;
+          return fetch(event.request).then((netRes) => {
+            if (netRes && netRes.status === 200) {
+              aiCache.put(event.request, netRes.clone());
+            }
+            return netRes;
+          });
+        })
+      )
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
