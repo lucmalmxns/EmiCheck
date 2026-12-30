@@ -1348,6 +1348,91 @@
     line-height: 1.2;
   }
   .btn-noz-timer:hover { background: #D0DDF0; }
+
+  /* === ARCHIVIO FILE LOCALI CON TETTO RIGIDO 10 MB === */
+  .quota-meter-wrap {
+    margin: 10px 0 12px 0;
+  }
+  .quota-bar-track {
+    width: 100%;
+    height: 12px;
+    background: #DCE5F2;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--bdr-sum);
+  }
+  .quota-bar-fill {
+    height: 100%;
+    background: #16A34A;
+    border-radius: 999px;
+    transition: width 0.2s ease, background 0.2s ease;
+  }
+  .quota-bar-fill.q-warn { background: #D97706; }
+  .quota-bar-fill.q-err  { background: #DC2626; }
+  .quota-stats-row {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--lbl-calc);
+    margin-top: 5px;
+  }
+  .save-file-row {
+    display: flex;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .save-file-row input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 7px 10px;
+    border: 1px solid var(--bdr-sum);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .saved-files-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 290px;
+    overflow-y: auto;
+  }
+  .saved-file-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--bdr-grid);
+    border-radius: 7px;
+    margin-bottom: 6px;
+    background: var(--zebra);
+    font-size: 12.5px;
+  }
+  .saved-file-card strong {
+    color: var(--banner-bg);
+    display: block;
+    font-size: 13px;
+  }
+  .saved-file-meta {
+    font-size: 11px;
+    color: var(--note-fg);
+  }
+  .file-size-pill {
+    display: inline-block;
+    background: var(--formula-bg);
+    color: var(--formula-fg);
+    border: 1px solid #B4D2EE;
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    margin-left: 4px;
+  }
 </style>
 </head>
 <body>
@@ -1357,21 +1442,33 @@
 </div>
 <header class="topbar">
   <div class="brand-wrap">
-    <div class="brand-icon" aria-hidden="true">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E1F7E7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 21h11"/><path d="M5 21l1.8-11h4.4L13 21"/><path d="M7 6c0-2 2.5-2 3.5-4 1.8 0 3.5 2 2.5 4-.8 1-3.2 1-6 0z"/><polyline points="15 15 17.2 17.2 21.5 12.5" stroke="#4ADE80" stroke-width="2.4"/>
+    <div class="brand-icon" aria-hidden="true" style="background:#0C2644;border-color:#355E87;">
+      <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
+        <g stroke="#E4F0FB" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 15 C23 9, 31 9, 35 4" stroke-width="3.2"/>
+          <path d="M32 16 C33 11, 41 11, 44 5" stroke-width="3"/>
+          <rect x="19" y="19" width="21" height="6" rx="2" stroke-width="3.2"/>
+          <path d="M21 25 L17 52" stroke-width="3.2"/>
+          <path d="M38 25 L41 38" stroke-width="3.2"/>
+          <path d="M31 57 H14 V52 H30" stroke-width="3.2"/>
+          <line x1="21" y1="31" x2="38" y2="31" stroke-width="2.4"/>
+          <line x1="19" y1="44" x2="29" y2="44" stroke-width="2.4"/>
+        </g>
+        <circle cx="44" cy="46" r="14.5" fill="#0C2644"/>
+        <circle cx="44" cy="46" r="11.5" stroke="#4ADE80" stroke-width="3.4"/>
+        <path d="M38.8 46.2 L42.5 50 L50 42.2" stroke="#4ADE80" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
     </div>
     <div style="min-width:0;">
       <div class="brand-title">EmiCheck v2.5</div>
-      <div class="brand-sub" id="session-label">Zero salvataggio locale • Solo RAM</div>
+      <div class="brand-sub" id="session-label">Salvataggio locale attivo • Max 10,00 MB</div>
     </div>
   </div>
 
   <div class="toolbar-actions">
-    <div id="net-pill" class="status-pill online-ready" title="Nessun dato e nessuna foto vengono mai salvati sul dispositivo">
+    <div id="net-pill" class="status-pill online-ready" title="Salvataggio sessione e file locali attivo fino a massimo 10 MB totali (zero foto salvate)">
       <span class="status-dot"></span>
-      <span id="net-text">SOLO RAM</span>
+      <span id="net-text">MAX 10 MB</span>
     </div>
     <button type="button" id="btn-view-mode" class="btn-tool" onclick="toggleMobileCardMode()" title="Passa tra Vista App a Schede e Vista Tabella">
       📱 <span class="hide-xs">Vista</span>
@@ -1379,11 +1476,14 @@
     <button type="button" id="btn-pwa-install" class="btn-tool primary" onclick="openInstallAssistant()" title="Installa EmiCheck v2.5 come vera App">
       📲 <span class="hide-xs">App</span>
     </button>
-    <button type="button" class="btn-tool danger" onclick="tapTwice(this, resetToDefaults)" title="Doppio tocco per azzerare i dati della sessione corrente">
+    <button type="button" id="btn-archivio-top" class="btn-tool" onclick="openGuidaTab('ARCHIVIO')" title="Gestisci i rilievi salvati in locale (limite massimo totale 10 MB)">
+      💾 <span class="hide-xs">File</span>
+    </button>
+    <button type="button" class="btn-tool danger" onclick="tapTwice(this, resetToDefaults)" title="Doppio tocco per azzerare i campi della sessione corrente">
       ↺ <span class="hide-xs">Azzera</span>
     </button>
-    <button type="button" id="btn-guida-top" class="btn-tool" onclick="openGuidaTab()" title="Istruzioni, Formule e Auto-Test (10/10)">
-      ℹ️ <span class="hide-xs">Guida</span> (<span id="test-badge-count">10/10</span>)
+    <button type="button" id="btn-guida-top" class="btn-tool" onclick="openGuidaTab('ISTRUZIONI')" title="Istruzioni, Formule e Auto-Test (11/11)">
+      ℹ️ <span class="hide-xs">Guida</span> (<span id="test-badge-count">11/11</span>)
     </button>
   </div>
 </header>
@@ -1443,15 +1543,22 @@
 </div>
 
 <div id="toast" class="toast-banner" role="status" aria-live="polite"></div>
+<input type="file" id="json-import-input" accept=".json,application/json" style="display:none" onchange="handleImportSavedJSON(event)">
 <script>
 "use strict";
 
 // ============================================================================
-// 1. STATO IN SOLA MEMORIA RAM (AVVIO PULITO DA CAMPO • ZERO STORAGE LOCALE)
+// 1. STATO, RIPRISTINO SESSIONE PRECEDENTE & ARCHIVIO LOCALE CON TETTO RIGIDO 10 MB
 // ============================================================================
-// All'avvio restano preimpostati solo i parametri strumentali standard (k Pitot,
-// P barometrica/contatore 101,3 kPa, origine HORIBA, 2 linee), mentre tutte le
-// letture da rilevare in campo partono vuote per evitare errori con dati demo.
+const MAX_LOCAL_BYTES       = 10 * 1024 * 1024; // Limite massimo assoluto: 10.485.760 byte (10,00 MB)
+const SESSION_RESERVE_BYTES = 16 * 1024;        // 16 KB riservati dentro i 10 MB per la sessione attiva
+const KEY_ACTIVE_SESSION    = 'emicheck_v2_5_session_v8';
+const KEY_VIEW_MODE         = 'emicheck_v2_5_viewmode_v8';
+const KEY_FALLBACK_FILES    = 'emicheck_v2_5_files_v8';
+const IDB_NAME              = 'emicheck_v2_5_files_db';
+const IDB_STORE             = 'saved_files';
+const UTF8_ENC              = (typeof TextEncoder !== 'undefined') ? new TextEncoder() : null;
+
 const DEFAULT_STATE = {
   umidita: {
     vol_secco: '',
@@ -1510,7 +1617,6 @@ const DEFAULT_STATE = {
   }
 };
 
-// Stato campione di riferimento usato esclusivamente dalla diagnostica interna (10/10 test)
 const TEST_BASE_STATE = {
   umidita: { vol_secco: 500.0, t_cont: 20.0, p_cont: 101.3, tara: 250.0, peso_finale: 283.0 },
   horiba: { rif_o2_globale: 'OFF', o2_rif: 5.0, o2_mis: 5.6, co2_mis: 10.0, ppm_co: 200.0, ppm_nox: 130.0, ppm_so2: 10.0 },
@@ -1526,34 +1632,456 @@ const TEST_BASE_STATE = {
 
 function cloneObj(o) { return (typeof structuredClone === "function") ? structuredClone(o) : JSON.parse(JSON.stringify(o)); }
 
-function purgeLegacyLocalStorage() {
-  try {
-    const keysToRemove = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && (k.startsWith('emicheck') || k.startsWith('calcolatore_emissioni'))) {
-        keysToRemove.push(k);
+function utf8ByteLength(str) {
+  const s = String(str ?? '');
+  return UTF8_ENC ? UTF8_ENC.encode(s).byteLength : new Blob([s]).size;
+}
+
+function fmtBytesIt(bytes) {
+  const b = Math.max(0, Math.round(Number(bytes) || 0));
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${fmtIt(b / 1024, 1)} KB`;
+  return `${fmtIt(b / (1024 * 1024), 2)} MB`;
+}
+
+function sanitizeLoadedState(parsed) {
+  const merged = cloneObj(DEFAULT_STATE);
+  if (!parsed || typeof parsed !== 'object') return merged;
+  for (const sec of Object.keys(merged)) {
+    if (parsed[sec] && typeof parsed[sec] === 'object') {
+      for (const k of Object.keys(merged[sec])) {
+        if (parsed[sec][k] !== undefined) merged[sec][k] = parsed[sec][k];
       }
     }
-    keysToRemove.forEach(k => localStorage.removeItem(k));
+  }
+  if (!Array.isArray(merged.portata.dp_tabella) || merged.portata.dp_tabella.length < 25) {
+    const arr = Array.isArray(parsed?.portata?.dp_tabella) ? parsed.portata.dp_tabella.slice(0, 25) : [];
+    while (arr.length < 25) arr.push(null);
+    merged.portata.dp_tabella = arr;
+  }
+  const ugRaw = merged.isocinetismo.ugello;
+  if (ugRaw !== '' && ugRaw !== null && ugRaw !== undefined) {
+    const ugNum = Number(String(ugRaw).replace(',', '.'));
+    merged.isocinetismo.ugello = Number.isFinite(ugNum) && ugNum > 0 ? Math.max(1, Math.round(ugNum)) : '';
+  }
+  return merged;
+}
+
+// Elimina eventuali vecchie chiavi non tracciate così nessun byte sfugge al tetto di 10 MB
+function cleanupUntrackedLegacyStorage() {
+  const allowed = new Set([KEY_ACTIVE_SESSION, KEY_VIEW_MODE, KEY_FALLBACK_FILES]);
+  try {
+    const toRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && !allowed.has(k) && (k.startsWith('emicheck') || k.startsWith('calcolatore_emissioni'))) {
+        toRemove.push(k);
+      }
+    }
+    toRemove.forEach(k => localStorage.removeItem(k));
   } catch (e) {}
 }
 
-let appState = cloneObj(DEFAULT_STATE);
-let isSessionDirty = false;
+let savedFilesCache = [];
+let idbDb = null;
+let idbAvailable = false;
+let sessionSaveTimer = null;
+
+function getLocalStorageKeyBytes(key) {
+  try {
+    const v = localStorage.getItem(key);
+    return v === null ? 0 : (utf8ByteLength(key) + utf8ByteLength(v));
+  } catch (e) { return 0; }
+}
+
+function getSavedFilesTotalBytes() {
+  let sum = 0;
+  for (let i = 0; i < savedFilesCache.length; i++) {
+    sum += (savedFilesCache[i].sizeBytes || 0);
+  }
+  return sum;
+}
+
+function getTotalLocalUsedBytes() {
+  const sessionBytes = getLocalStorageKeyBytes(KEY_ACTIVE_SESSION) + getLocalStorageKeyBytes(KEY_VIEW_MODE);
+  const filesBytes = idbAvailable
+    ? getSavedFilesTotalBytes()
+    : Math.max(getLocalStorageKeyBytes(KEY_FALLBACK_FILES), getSavedFilesTotalBytes());
+  return sessionBytes + filesBytes;
+}
+
+function checkQuotaForNewFiles(addedBytes, baseUsedOverride = null) {
+  const addB = Math.max(0, Math.ceil(Number(addedBytes) || 0));
+  const curSession = getLocalStorageKeyBytes(KEY_ACTIVE_SESSION) + getLocalStorageKeyBytes(KEY_VIEW_MODE);
+  const curFiles = getSavedFilesTotalBytes();
+  const curTotal = (baseUsedOverride !== null) ? baseUsedOverride : (curSession + curFiles);
+  const reservedSession = (baseUsedOverride !== null) ? 0 : Math.max(curSession, SESSION_RESERVE_BYTES);
+  const projectedWithReserve = (baseUsedOverride !== null)
+    ? (baseUsedOverride + addB)
+    : Math.max(curTotal + addB, reservedSession + curFiles + addB);
+  const freeForFiles = Math.max(0, MAX_LOCAL_BYTES - ((baseUsedOverride !== null) ? baseUsedOverride : Math.max(curTotal, reservedSession + curFiles)));
+  return {
+    ok: projectedWithReserve <= MAX_LOCAL_BYTES,
+    projectedBytes: projectedWithReserve,
+    currentBytes: curTotal,
+    freeBytes: freeForFiles,
+    maxBytes: MAX_LOCAL_BYTES
+  };
+}
+
+function updateStorageHeaderLabel() {
+  const el = document.getElementById('session-label');
+  const netTxt = document.getElementById('net-text');
+  const used = getTotalLocalUsedBytes();
+  const usedStr = fmtBytesIt(used);
+  if (el) {
+    el.textContent = `Locale: ${usedStr} / 10,00 MB (${savedFilesCache.length} file) • Zero foto salvate`;
+  }
+  if (netTxt) {
+    netTxt.textContent = (navigator.onLine === false ? 'OFFLINE • ' : '') + `${usedStr} / 10 MB`;
+  }
+}
+
+function loadPreviousSessionFromLocal() {
+  try {
+    const raw = localStorage.getItem(KEY_ACTIVE_SESSION);
+    if (!raw) return { state: cloneObj(DEFAULT_STATE), restored: false };
+    return { state: sanitizeLoadedState(JSON.parse(raw)), restored: true };
+  } catch (e) {
+    return { state: cloneObj(DEFAULT_STATE), restored: false };
+  }
+}
+
+function saveActiveSessionToLocal() {
+  try {
+    const jsonStr = JSON.stringify(appState);
+    const entryBytes = utf8ByteLength(KEY_ACTIVE_SESSION) + utf8ByteLength(jsonStr);
+    const otherBytes = getLocalStorageKeyBytes(KEY_VIEW_MODE) + getSavedFilesTotalBytes();
+    if (entryBytes + otherBytes > MAX_LOCAL_BYTES) {
+      showToast('⚠️ Limite 10 MB raggiunto', 'Spazio locale esaurito: elimina un file salvato dalla sezione File.', true);
+      return false;
+    }
+    localStorage.setItem(KEY_ACTIVE_SESSION, jsonStr);
+    updateStorageHeaderLabel();
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function scheduleActiveSessionSave() {
+  clearTimeout(sessionSaveTimer);
+  sessionSaveTimer = setTimeout(saveActiveSessionToLocal, 220);
+}
+
+// IndexedDB per supportare fino a 10 MB completi senza il blocco a 5 MB di localStorage
+function initSavedFilesStore() {
+  return new Promise((resolve) => {
+    if (typeof indexedDB === 'undefined') {
+      loadFallbackFilesFromLocalStorage();
+      resolve();
+      return;
+    }
+    try {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = (ev) => {
+        const db = ev.target.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = (ev) => {
+        idbDb = ev.target.result;
+        idbAvailable = true;
+        try { localStorage.removeItem(KEY_FALLBACK_FILES); } catch (_) {}
+        const tx = idbDb.transaction(IDB_STORE, 'readonly');
+        const st = tx.objectStore(IDB_STORE);
+        const getAllReq = st.getAll();
+        getAllReq.onsuccess = () => {
+          const rows = Array.isArray(getAllReq.result) ? getAllReq.result : [];
+          rows.forEach(r => {
+            if (!r.sizeBytes) r.sizeBytes = utf8ByteLength(JSON.stringify(r));
+          });
+          rows.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          savedFilesCache = rows;
+          updateStorageHeaderLabel();
+          resolve();
+        };
+        getAllReq.onerror = () => { resolve(); };
+      };
+      req.onerror = () => {
+        idbAvailable = false;
+        loadFallbackFilesFromLocalStorage();
+        resolve();
+      };
+    } catch (e) {
+      idbAvailable = false;
+      loadFallbackFilesFromLocalStorage();
+      resolve();
+    }
+  });
+}
+
+function loadFallbackFilesFromLocalStorage() {
+  try {
+    const raw = localStorage.getItem(KEY_FALLBACK_FILES);
+    const arr = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(arr)) {
+      arr.forEach(r => { if (!r.sizeBytes) r.sizeBytes = utf8ByteLength(JSON.stringify(r)); });
+      savedFilesCache = arr;
+    }
+  } catch (e) { savedFilesCache = []; }
+  updateStorageHeaderLabel();
+}
+
+function persistFallbackFiles() {
+  const s = JSON.stringify(savedFilesCache);
+  const entryB = utf8ByteLength(KEY_FALLBACK_FILES) + utf8ByteLength(s);
+  const sessB = getLocalStorageKeyBytes(KEY_ACTIVE_SESSION) + getLocalStorageKeyBytes(KEY_VIEW_MODE);
+  if (entryB + sessB > MAX_LOCAL_BYTES) return false;
+  try {
+    localStorage.setItem(KEY_FALLBACK_FILES, s);
+    return true;
+  } catch (e) { return false; }
+}
+
+function putSavedFileRecord(record) {
+  return new Promise((resolve) => {
+    if (idbAvailable && idbDb) {
+      try {
+        const tx = idbDb.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(record);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    } else {
+      resolve(persistFallbackFiles());
+    }
+  });
+}
+
+function removeSavedFileRecord(id) {
+  return new Promise((resolve) => {
+    if (idbAvailable && idbDb) {
+      try {
+        const tx = idbDb.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    } else {
+      resolve(persistFallbackFiles());
+    }
+  });
+}
+
+function clearAllSavedFileRecords() {
+  return new Promise((resolve) => {
+    if (idbAvailable && idbDb) {
+      try {
+        const tx = idbDb.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).clear();
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    } else {
+      try { localStorage.removeItem(KEY_FALLBACK_FILES); } catch (e) {}
+      resolve(true);
+    }
+  });
+}
+
+function buildFileRecord(name, rawState, createdAtMs = Date.now()) {
+  const cleanSt = sanitizeLoadedState(rawState);
+  const c = computeAll(cleanSt);
+  const qnTxt = Number.isFinite(c.portata.qn_secca) ? `${fmtIt(c.portata.qn_secca, 0, true)} Nm³/h` : 'Qn —';
+  const isoTxt = Number.isFinite(c.isocinetismo.isocin_pct) ? `Isoc. ${fmtIt(c.isocinetismo.isocin_pct, 1)}%` : 'Isoc. —';
+  const rec = {
+    id: `emi_${createdAtMs}_${Math.random().toString(36).slice(2, 8)}`,
+    createdAt: createdAtMs,
+    name: String(name || 'Rilievo EmiCheck').trim().slice(0, 120) || 'Rilievo EmiCheck',
+    date: new Date(createdAtMs).toLocaleString('it-IT'),
+    summary: `${cleanSt.portata.tipo_camino} • ${qnTxt} • ${isoTxt}`,
+    state: cleanSt,
+    sizeBytes: 0
+  };
+  rec.sizeBytes = utf8ByteLength(JSON.stringify(rec)) + 16;
+  return rec;
+}
+
+async function saveCurrentToLocalFiles() {
+  const inp = document.getElementById('save-file-name-input');
+  const rawName = (inp && inp.value.trim()) ? inp.value.trim() : `Rilievo ${new Date().toLocaleString('it-IT')}`;
+  const rec = buildFileRecord(rawName, appState);
+  const q = checkQuotaForNewFiles(rec.sizeBytes);
+  if (!q.ok) {
+    showToast('⚠️ Limite 10,00 MB raggiunto', `Spazio insufficiente (${fmtBytesIt(q.projectedBytes)} > 10,00 MB). Elimina almeno un file salvato.`, true);
+    return;
+  }
+  savedFilesCache.unshift(rec);
+  const ok = await putSavedFileRecord(rec);
+  if (!ok) {
+    savedFilesCache.shift();
+    showToast('⚠️ Salvataggio bloccato', 'Spazio memoria locale insufficiente o bloccato dal browser.', true);
+    return;
+  }
+  if (inp) inp.value = '';
+  saveActiveSessionToLocal();
+  updateStorageHeaderLabel();
+  renderSheet();
+  showToast('💾 File salvato in locale', `"${rec.name}" (${fmtBytesIt(rec.sizeBytes)}) • Totale usato: ${fmtBytesIt(getTotalLocalUsedBytes())} / 10,00 MB.`);
+}
+
+function loadSavedFileById(id) {
+  const rec = savedFilesCache.find(r => r.id === id);
+  if (!rec) return;
+  appState = sanitizeLoadedState(rec.state);
+  saveActiveSessionToLocal();
+  renderSheet();
+  showToast('📂 File caricato', `Ripristinato "${rec.name}" nella sessione attiva.`);
+}
+
+async function deleteSavedFileById(id) {
+  const idx = savedFilesCache.findIndex(r => r.id === id);
+  if (idx < 0) return;
+  const removed = savedFilesCache.splice(idx, 1)[0];
+  await removeSavedFileRecord(id);
+  updateStorageHeaderLabel();
+  renderSheet();
+  showToast('🗑️ File eliminato', `Rimosso "${removed.name}" (${fmtBytesIt(removed.sizeBytes)} liberati).`);
+}
+
+async function wipeAllLocalData() {
+  savedFilesCache = [];
+  await clearAllSavedFileRecords();
+  try {
+    localStorage.removeItem(KEY_ACTIVE_SESSION);
+    localStorage.removeItem(KEY_FALLBACK_FILES);
+  } catch (e) {}
+  appState = cloneObj(DEFAULT_STATE);
+  timerForm = { idx: '', customName: '', flow: '', min: '' };
+  resetTimer();
+  resetHoribaPhotoState();
+  closeFidAlertModal();
+  updateStorageHeaderLabel();
+  renderSheet();
+  showToast('🗑️ Memoria locale azzerata', 'Eliminati tutti i file salvati e ripristinata la sessione vuota (0 KB).');
+}
+
+function exportSingleSavedFileJSON(id) {
+  const rec = savedFilesCache.find(r => r.id === id);
+  if (!rec) return;
+  const payload = {
+    app: 'EmiCheck v2.5',
+    version: 'v2.5',
+    exportedAt: new Date().toISOString(),
+    name: rec.name,
+    state: rec.state
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const slug = rec.name.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 45) || 'rilievo';
+  a.download = `EmiCheck_${slug}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+function exportAllSavedFilesJSON() {
+  const payload = {
+    app: 'EmiCheck v2.5 — Backup Sessione e File Salvati',
+    version: 'v2.5',
+    exportedAt: new Date().toISOString(),
+    state: appState,
+    files: savedFilesCache
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `EmiCheck_v2.5_backup_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  showToast('⬇ Backup JSON esportato', 'Esportati sessione corrente e file salvati.');
+}
+
+function handleImportSavedJSON(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  // Controllo immediato prima ancora di leggere il file in RAM: mai oltre 10 MB!
+  if (file.size > MAX_LOCAL_BYTES) {
+    showToast('⚠️ File oltre il limite di 10 MB', `Il file "${file.name}" (${fmtBytesIt(file.size)}) supera il limite massimo di 10,00 MB.`, true);
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const rawTxt = String(e.target.result || '');
+      if (utf8ByteLength(rawTxt) > MAX_LOCAL_BYTES) {
+        showToast('⚠️ Limite 10 MB superato', 'Contenuto oltre 10,00 MB: importazione bloccata.', true);
+        return;
+      }
+      const data = JSON.parse(rawTxt);
+      const newRecs = [];
+
+      if (Array.isArray(data.files) || Array.isArray(data.archive)) {
+        const list = Array.isArray(data.files) ? data.files : data.archive;
+        list.forEach((item, i) => {
+          if (item && item.state && item.state.portata && item.state.umidita && item.state.horiba) {
+            newRecs.push(buildFileRecord(item.name || `Importato ${i + 1}`, item.state, item.createdAt || (Date.now() - i)));
+          }
+        });
+      }
+      const st = data.state || data.currentState || (data.portata && data.umidita && data.horiba ? data : null);
+      if (st && st.portata && st.umidita && st.horiba && newRecs.length === 0) {
+        newRecs.push(buildFileRecord(data.name || file.name.replace(/\.json$/i, ''), st));
+      }
+
+      if (!st && newRecs.length === 0) {
+        showToast('File JSON non valido', 'Seleziona un file .json esportato da EmiCheck.', true);
+        return;
+      }
+
+      const addedBytes = newRecs.reduce((acc, r) => acc + r.sizeBytes, 0);
+      const q = checkQuotaForNewFiles(addedBytes);
+      if (!q.ok) {
+        showToast('⚠️ Limite totale 10,00 MB superato', `L'importazione richiederebbe ${fmtBytesIt(q.projectedBytes)} (disponibili ${fmtBytesIt(q.freeBytes)} su 10,00 MB).`, true);
+        return;
+      }
+
+      for (let i = newRecs.length - 1; i >= 0; i--) {
+        savedFilesCache.unshift(newRecs[i]);
+        const ok = await putSavedFileRecord(newRecs[i]);
+        if (!ok) {
+          savedFilesCache.shift();
+          showToast('⚠️ Spazio esaurito', 'Impossibile completare il salvataggio in locale.', true);
+          break;
+        }
+      }
+
+      if (st && st.portata && st.umidita && st.horiba) {
+        appState = sanitizeLoadedState(st);
+        saveActiveSessionToLocal();
+      }
+      updateStorageHeaderLabel();
+      renderSheet();
+      showToast('⬆ File JSON importato', `Importati ${newRecs.length} file (${fmtBytesIt(addedBytes)}) • Usati ${fmtBytesIt(getTotalLocalUsedBytes())} / 10,00 MB.`);
+    } catch (err) {
+      showToast('Errore lettura JSON', 'Il file selezionato non è un JSON valido EmiCheck.', true);
+    }
+  };
+  reader.readAsText(file);
+}
+
+cleanupUntrackedLegacyStorage();
+const __initialSession = loadPreviousSessionFromLocal();
+let appState = __initialSession.state;
+let wasPreviousSessionRestored = __initialSession.restored;
 let currentTab = 'RIEPILOGO';
 let guidaSubTab = 'ISTRUZIONI';
 let lastTestResults = [];
 let lastComputed = null;
 let deferredInstallPrompt = null;
-
-// Avvisa prima di chiudere o ricaricare accidentalmente la scheda solo se sono stati inseriti dati in RAM
-window.addEventListener('beforeunload', (e) => {
-  if (isSessionDirty) {
-    e.preventDefault();
-    e.returnValue = '';
-  }
-});
 
 // ============================================================================
 // 2. ITALIAN NUMBER FORMATTING & HELPERS
@@ -2393,7 +2921,6 @@ function sendNozzleToTimer(d_mm, flowVal) {
     return;
   }
   const dur = numOrNull(appState.isocinetismo.tempo);
-  isSessionDirty = true;
   timerForm = {
     idx: '__ISO__',
     customName: `Isocinetico — Ugello ${d_mm} mm`,
@@ -2528,7 +3055,6 @@ async function startTimer() {
   const activeName = isIsoCustom ? timerForm.customName : (r ? r[1] : '');
   const min = numOrNull(timerForm.min);
   if (!activeName || !(min > 0)) { showToast('Dato mancante', 'Scegli il metodo e inserisci la durata in minuti.', true); return; }
-  isSessionDirty = true;
   timer = { name: activeName, flow: timerForm.flow.trim(), min: timerForm.min.trim(), end: Date.now() + min * 60000, done: false };
   try { timerAudio = timerAudio || new (window.AudioContext || window.webkitAudioContext)(); timerAudio.resume(); } catch (e) {}
   ensureTimerInterval(true);
@@ -3304,7 +3830,7 @@ function applyHoribaPhotoValues() {
     showToast('Nessun valore da applicare', 'Cattura il display o inserisci almeno un valore valido.', true);
     return;
   }
-  isSessionDirty = true;
+  saveActiveSessionToLocal();
   resetHoribaPhotoState();
   renderSheet();
   showToast('✅ Dati Horiba applicati', `Trasferiti ${applied} canali e azzerato il fotogramma dalla RAM.`);
@@ -3343,12 +3869,71 @@ function renderGuidaUnified(root, c) {
   if (lastTestResults.length === 0) runSelfTests(false);
   const passedCount = lastTestResults.filter(t => t.pass).length;
 
+  const usedBytes = getTotalLocalUsedBytes();
+  const usedPctRaw = (usedBytes / MAX_LOCAL_BYTES) * 100;
+  const usedPctBar = Math.min(100, Math.max(usedBytes > 0 ? 0.8 : 0, usedPctRaw));
+  const freeBytes  = Math.max(0, MAX_LOCAL_BYTES - usedBytes);
+  const barStateCls = usedPctRaw >= 95 ? 'q-err' : (usedPctRaw >= 80 ? 'q-warn' : '');
+
   const subNavHtml = `
-    <div class="guida-subnav" role="tablist" aria-label="Sezioni Guida e Diagnostica">
+    <div class="guida-subnav" role="tablist" aria-label="File Salvati, Guida e Diagnostica">
+      <button type="button" class="guida-tab-btn ${guidaSubTab === 'ARCHIVIO' ? 'active' : ''}" onclick="openGuidaTab('ARCHIVIO')">💾 File (${fmtBytesIt(usedBytes)}/10 MB)</button>
       <button type="button" class="guida-tab-btn ${guidaSubTab === 'ISTRUZIONI' ? 'active' : ''}" onclick="openGuidaTab('ISTRUZIONI')">📖 Istruzioni</button>
       <button type="button" class="guida-tab-btn ${guidaSubTab === 'FORMULE' ? 'active' : ''}" onclick="openGuidaTab('FORMULE')">📐 Formule Live</button>
-      <button type="button" class="guida-tab-btn ${guidaSubTab === 'TEST' ? 'active' : ''}" onclick="openGuidaTab('TEST')">✅ Auto-Test (${passedCount}/${lastTestResults.length})</button>
+      <button type="button" class="guida-tab-btn ${guidaSubTab === 'TEST' ? 'active' : ''}" onclick="openGuidaTab('TEST')">✅ Test (${passedCount}/${lastTestResults.length})</button>
     </div>`;
+
+  if (guidaSubTab === 'ARCHIVIO') {
+    const filesListHtml = savedFilesCache.length === 0
+      ? `<p style="font-style:italic;margin:10px 0 4px 0;">Nessun file salvato in archivio. La <strong>sessione corrente</strong> viene comunque memorizzata automaticamente in locale per ritrovarla alla prossima riapertura.</p>`
+      : `<ul class="saved-files-list">` + savedFilesCache.map(f => `
+          <li class="saved-file-card">
+            <div style="min-width:180px;flex:1 1 auto;">
+              <strong>${escHtml(f.name)} <span class="file-size-pill">${escHtml(fmtBytesIt(f.sizeBytes))}</span></strong>
+              <span class="saved-file-meta">${escHtml(f.date)} • ${escHtml(f.summary)}</span>
+            </div>
+            <div style="display:flex;gap:5px;flex-shrink:0;">
+              <button type="button" class="btn-tool primary" onclick="loadSavedFileById('${escHtml(f.id)}')">📂 Carica</button>
+              <button type="button" class="btn-tool" onclick="exportSingleSavedFileJSON('${escHtml(f.id)}')" title="Esporta questo rilievo in .json">⬇ .json</button>
+              <button type="button" class="btn-tool danger" onclick="tapTwice(this, () => deleteSavedFileById('${escHtml(f.id)}'))" title="Doppio tocco per eliminare">✕</button>
+            </div>
+          </li>`).join('') + `</ul>`;
+
+    root.innerHTML = `
+      <div class="sheet-banner">EMICHECK v2.5 — FILE SALVATI IN LOCALE (MAX 10,00 MB TOTALI)</div>
+      ${subNavHtml}
+      <div class="offline-grid">
+        <div class="panel-box">
+          <h3>📊 Spazio Locale Utilizzato (Limite Rigido 10,00 MB)</h3>
+          <p>L'app memorizza automaticamente i dati inseriti nella <strong>sessione precedente</strong> e i tuoi rilievi salvati, bloccando qualsiasi scrittura oltre <strong>10,00 MB (10.485.760 byte)</strong>. Le foto Horiba restano solo in RAM e non occupano mai memoria locale.</p>
+          <div class="quota-meter-wrap">
+            <div class="quota-bar-track"><div class="quota-bar-fill ${barStateCls}" style="width:${usedPctBar.toFixed(2)}%;"></div></div>
+            <div class="quota-stats-row">
+              <span>Usati: ${escHtml(fmtBytesIt(usedBytes))} / 10,00 MB (${fmtIt(usedPctRaw, 2)}%)</span>
+              <span>Liberi: ${escHtml(fmtBytesIt(freeBytes))}</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:7px;">
+            <button type="button" class="btn-tool" onclick="exportAllSavedFilesJSON()">⬇ Esporta Tutto (.json)</button>
+            <button type="button" class="btn-tool" onclick="document.getElementById('json-import-input').click()">⬆ Importa (.json ≤10 MB)</button>
+            <button type="button" class="btn-tool danger" onclick="tapTwice(this, wipeAllLocalData)">🗑️ Svuota Memoria Locale</button>
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <h3>💾 Salva Rilievo Corrente (${savedFilesCache.length} file salvati)</h3>
+          <p>Assegna un nome al campionamento attuale per archiviarlo sul dispositivo e richiamarlo in qualsiasi momento anche offline.</p>
+          <div class="save-file-row">
+            <input type="text" id="save-file-name-input" maxlength="100" placeholder="Es. Camino E1 - Caldaia 30/12/2026"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();saveCurrentToLocalFiles();}" />
+            <button type="button" class="btn-tool primary" onclick="saveCurrentToLocalFiles()">💾 Salva</button>
+          </div>
+          ${filesListHtml}
+        </div>
+      </div>`;
+    normalizeZebraRows(root);
+    return;
+  }
 
   if (guidaSubTab === 'FORMULE') {
     root.innerHTML = `
@@ -3409,13 +3994,14 @@ function renderGuidaUnified(root, c) {
       </tr>`).join('');
 
     root.innerHTML = `
-      <div class="sheet-banner">EMICHECK v2.5 — AUTO-TEST (${passedCount}/${lastTestResults.length}) &amp; SESSIONE SOLO RAM</div>
+      <div class="sheet-banner">EMICHECK v2.5 — AUTO-TEST (${passedCount}/${lastTestResults.length}) &amp; QUOTA LOCALE ≤ 10 MB</div>
       ${subNavHtml}
       <div class="offline-grid">
         <div class="panel-box">
-          <h3>🔒 Zero Salvataggio Dati e Foto</h3>
-          <p><strong>EmiCheck v2.5 non salva alcun dato né alcuna foto nella memoria del telefono o del PC</strong>: la Fotocamera Live Horiba elabora il fotogramma video esclusivamente in RAM e lo cancella subito dopo la lettura.</p>
+          <h3>💾 Salvataggio Locale Protetto (Max 10,00 MB) &amp; Zero Foto</h3>
+          <p>La sessione precedente e i rilievi vengono salvati in locale entro il <strong>tetto massimo assoluto di 10,00 MB</strong> (attualmente in uso: <strong>${escHtml(fmtBytesIt(usedBytes))}</strong>). La Fotocamera Live Horiba resta 100% in RAM: <strong>nessuna foto viene mai salvata sul telefono</strong>.</p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn-tool primary" onclick="openGuidaTab('ARCHIVIO')">💾 Gestisci File Salvati</button>
             <button type="button" class="btn-tool danger" onclick="tapTwice(this, resetToDefaults)">↺ Azzera Sessione Corrente</button>
           </div>
         </div>
@@ -3446,16 +4032,16 @@ function renderGuidaUnified(root, c) {
     <table class="wb-table cols-3">
       <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
       <tbody>
-        ${rowSecHdr('0. PRIVACY TOTALE IN CAMPO: ZERO DATI E ZERO FOTO SALVATE SUL TELEFONO')}
+        ${rowSecHdr('0. SALVATAGGIO LOCALE ENTRO 10,00 MB E ZERO FOTO SALVATE SUL TELEFONO')}
         <tr class="row-odd">
-          <td class="c-surface lbl-calc">Sessione Solo RAM</td>
-          <td class="cell-input">0 Byte Locali</td>
-          <td class="c-surface lbl-in">Nessun dato viene scritto su <code>localStorage</code> o memoria interna. Il tasto <strong>↺ Azzera</strong> richiede doppio tocco per evitare cancellazioni involontarie.</td>
+          <td class="c-surface lbl-calc">Sessione &amp; File ≤ 10 MB</td>
+          <td class="cell-input">Max 10,00 MB</td>
+          <td class="c-surface lbl-in">I dati della sessione precedente vengono ripristinati in automatico alla riapertura. Dal tasto <strong>💾 File</strong> puoi salvare ed esportare più rilievi fino a un massimo totale rigoroso di <strong>10,00 MB</strong>.</td>
         </tr>
         <tr class="row-even">
           <td class="c-surface lbl-calc">Fotocamera Live Horiba</td>
-          <td class="cell-formula">📷 Stream RAM</td>
-          <td class="c-surface lbl-in">Usa lo stream video diretto nel browser senza aprire l'app Fotocamera del telefono: <strong>nessuna immagine viene mai salvata in Galleria o nella memoria locale</strong>.</td>
+          <td class="cell-formula">📷 Solo RAM</td>
+          <td class="c-surface lbl-in">Usa lo stream video diretto nel browser senza aprire l'app Fotocamera del telefono: <strong>nessuna foto viene mai salvata in Galleria né nei 10 MB locali</strong>.</td>
         </tr>
 
         ${rowSep()}
@@ -4008,9 +4594,10 @@ function openGuidaTab(sub) {
 }
 
 function switchTab(tabId) {
-  if (tabId === 'ISTRUZIONI') { guidaSubTab = 'ISTRUZIONI'; tabId = 'GUIDA'; }
+  if (tabId === 'ARCHIVIO' || tabId === 'OFFLINE') { guidaSubTab = 'ARCHIVIO'; tabId = 'GUIDA'; }
+  else if (tabId === 'ISTRUZIONI') { guidaSubTab = 'ISTRUZIONI'; tabId = 'GUIDA'; }
   else if (tabId === 'FORMULE') { guidaSubTab = 'FORMULE'; tabId = 'GUIDA'; }
-  else if (tabId === 'OFFLINE' || tabId === 'TEST') { guidaSubTab = 'TEST'; tabId = 'GUIDA'; }
+  else if (tabId === 'TEST') { guidaSubTab = 'TEST'; tabId = 'GUIDA'; }
 
   if (currentTab === 'HORIBA' && tabId !== 'HORIBA' && (horibaLiveStream || horibaPhotoState.baseFrameCanvas || horibaPhotoState.displayCanvas)) {
     resetHoribaPhotoState();
@@ -4023,8 +4610,10 @@ function switchTab(tabId) {
     btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
     if (isAct) activeBtn = btn;
   });
+  const btnArch = document.getElementById('btn-archivio-top');
+  if (btnArch) btnArch.classList.toggle('active-guida', tabId === 'GUIDA' && guidaSubTab === 'ARCHIVIO');
   const btnGuida = document.getElementById('btn-guida-top');
-  if (btnGuida) btnGuida.classList.toggle('active-guida', tabId === 'GUIDA');
+  if (btnGuida) btnGuida.classList.toggle('active-guida', tabId === 'GUIDA' && guidaSubTab !== 'ARCHIVIO');
 
   if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
     try { activeBtn.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' }); } catch (e) {}
@@ -4034,13 +4623,22 @@ function switchTab(tabId) {
 }
 
 function initMobileCardMode() {
-  const useCards = (window.innerWidth <= 680);
+  let savedMode = null;
+  try { savedMode = localStorage.getItem(KEY_VIEW_MODE); } catch (e) {}
+  const useCards = savedMode ? (savedMode === 'cards') : (window.innerWidth <= 680);
   document.body.classList.toggle('mobile-cards-mode', useCards);
   updateViewModeBtn();
 }
 
 function toggleMobileCardMode() {
   const active = document.body.classList.toggle('mobile-cards-mode');
+  try {
+    const modeStr = active ? 'cards' : 'table';
+    if (getTotalLocalUsedBytes() + 64 <= MAX_LOCAL_BYTES) {
+      localStorage.setItem(KEY_VIEW_MODE, modeStr);
+      updateStorageHeaderLabel();
+    }
+  } catch (e) {}
   updateViewModeBtn();
   showToast(active ? '📱 Vista App Mobile attiva' : '📊 Vista Tabella attiva',
             active ? 'Layout a schede verticali per smartphone.' : 'Layout tabellare a 3 colonne.');
@@ -4090,7 +4688,7 @@ function openInstallAssistant() {
   if (standalone) {
     statusHtml = `<div class="install-step-box" style="border-left-color:#0A542B;background:#E1F7E7;">
       <h4 style="color:#0A542B;">✅ EmiCheck v2.5 è già avviata in Modalità Vera App!</h4>
-      <p style="color:#0A542B;">Zero dati e zero foto vengono salvati sul telefono.</p>
+      <p style="color:#0A542B;">Salvataggio locale attivo con limite massimo di 10,00 MB e zero foto salvate sul telefono.</p>
     </div>`;
   } else if (isLocalFile) {
     statusHtml = `<div class="install-step-box" style="border-left-color:#D97706;background:#FFF1BF;">
@@ -4125,7 +4723,6 @@ function openInstallAssistant() {
 
 function updateField(sec, key, rawVal) {
   const stringFields = ['tipo_camino','origine_gas','regola_punti','modalita_dp','rif_o2_globale','metanici_on','non_metanici_on','ch4_on','derivata_on','mostra_calcoli','o2_rif_man','vol_der'];
-  isSessionDirty = true;
   if (stringFields.includes(key)) {
     appState[sec][key] = rawVal;
   } else if (sec === 'isocinetismo' && key === 'ugello') {
@@ -4135,6 +4732,7 @@ function updateField(sec, key, rawVal) {
     const parsed = numOrNull(rawVal);
     appState[sec][key] = (rawVal === '') ? '' : (parsed !== null ? parsed : rawVal);
   }
+  saveActiveSessionToLocal();
   renderSheet();
 
   if (sec === 'fid' && lastComputed && lastComputed.fid.fid_alert) {
@@ -4147,8 +4745,8 @@ function toggleFieldSign(sec, key, btn) {
   const inp = (btn && btn.parentElement) ? btn.parentElement.querySelector('input') : null;
   const cur = (inp && inp.value !== '') ? numOrNull(inp.value) : numOrNull(appState[sec][key]);
   if (cur !== null && cur !== 0) {
-    isSessionDirty = true;
-    appState[sec][key] = Number((-cur).toPrecision(12));
+      appState[sec][key] = Number((-cur).toPrecision(12));
+    saveActiveSessionToLocal();
     renderSheet();
   } else if (inp) {
     inp.focus();
@@ -4165,7 +4763,6 @@ function setLiveCell(id, text, cls) {
 }
 
 function updateDpPointLive(idx, rawVal) {
-  isSessionDirty = true;
   const parsed = numOrNull(rawVal);
   appState.portata.dp_tabella[idx] = (rawVal === '') ? null : parsed;
   const c = computeAll(appState);
@@ -4204,6 +4801,7 @@ function updateDpPointLive(idx, rawVal) {
   setLiveCell('pt-qnrif-val', qnRifTxt, sumCls(qnRifTxt));
   const qnRifNote = document.getElementById('pt-qnrif-note');
   if (qnRifNote) qnRifNote.textContent = c.portata.note_qn_rif;
+  scheduleActiveSessionSave();
 }
 
 function handleDpPointKey(ev, idx) {
@@ -4222,13 +4820,13 @@ function handleDpPointKey(ev, idx) {
 
 function resetToDefaults() {
   appState = cloneObj(DEFAULT_STATE);
-  isSessionDirty = false;
+  saveActiveSessionToLocal();
   timerForm = { idx: '', customName: '', flow: '', min: '' };
   resetTimer();
   resetHoribaPhotoState();
   closeFidAlertModal();
   renderSheet();
-  showToast('Sessione azzerata', 'Ripristinato avvio pulito da campo (zero dati in memoria).');
+  showToast('Sessione corrente azzerata', 'Campi riportati a vuoto (i file salvati in 💾 File restano intatti).');
 }
 
 function downloadStandaloneHTML() {
@@ -4385,13 +4983,26 @@ function runSelfTests(notifyUser = false) {
     detail: `11 ugelli (incl. 11 e 13 mm) • Isoc=${fmtIt(r9.isocinetismo.isocin_pct,1)}% • Ug.11=${fmtIt(u11.lmin_cont,2)} L/min • Ug.13=${fmtIt(u13.lmin_cont,2)} L/min`
   });
 
-  // T10: Parser Fotocamera Live OCR Horiba (PG-250 / PG-350) & Zero Salvataggio Foto/Dati
+  // T10: Parser Fotocamera Live OCR Horiba (PG-250 / PG-350) & Zero Salvataggio Foto sul Telefono
   const ocrSample = 'PG-350 AVE\nNOx   SO2\n0-250ppm  0-200ppm\n134.2   11.5\nCO   CO2\n198.0   10.15\nO2  5.62 %';
   const ocrRes = parseHoribaText(ocrSample).found;
+  const imgFileInputs = document.querySelectorAll('input[type="file"][accept*="image"], input[type="file"][capture]').length;
   results.push({
-    name: '10. Fotocamera Live RAM Horiba (5/5 Canali) & Zero File Locali',
-    pass: near(ocrRes.ppm_nox, 134.2, 1e-3) && near(ocrRes.ppm_so2, 11.5, 1e-3) && near(ocrRes.ppm_co, 198.0, 1e-3) && near(ocrRes.co2_mis, 10.15, 1e-3) && near(ocrRes.o2_mis, 5.62, 1e-3) && document.querySelectorAll('input[type="file"]').length === 0,
+    name: '10. Fotocamera Live RAM Horiba (5/5 Canali) & Zero Foto Salvate',
+    pass: near(ocrRes.ppm_nox, 134.2, 1e-3) && near(ocrRes.ppm_so2, 11.5, 1e-3) && near(ocrRes.ppm_co, 198.0, 1e-3) && near(ocrRes.co2_mis, 10.15, 1e-3) && near(ocrRes.o2_mis, 5.62, 1e-3) && imgFileInputs === 0,
     detail: `Live RAM→O2=${fmtIt(ocrRes.o2_mis,2)}% • CO2=${fmtIt(ocrRes.co2_mis,2)}% • CO=${fmtIt(ocrRes.ppm_co,1)} • NOx=${fmtIt(ocrRes.ppm_nox,1)} • SO2=${fmtIt(ocrRes.ppm_so2,1)} ppm`
+  });
+
+  // T11: Verifica Tetto Rigido Salvataggio Locale <= 10,00 MB (10.485.760 byte)
+  const sampleRec = buildFileRecord('Test Quota 10MB', TEST_BASE_STATE);
+  const qOk   = checkQuotaForNewFiles(sampleRec.sizeBytes, 1024);
+  const qEdge = checkQuotaForNewFiles(1024, MAX_LOCAL_BYTES - 1024);
+  const qOver = checkQuotaForNewFiles(1025, MAX_LOCAL_BYTES - 1024);
+  const curWithinCap = getTotalLocalUsedBytes() <= MAX_LOCAL_BYTES;
+  results.push({
+    name: '11. Salvataggio Locale con Tetto Rigido ≤ 10,00 MB (10.485.760 B)',
+    pass: MAX_LOCAL_BYTES === 10485760 && qOk.ok === true && qEdge.ok === true && qOver.ok === false && curWithinCap,
+    detail: `Max=10,00 MB (10.485.760 B) • Rilievo=${fmtBytesIt(sampleRec.sizeBytes)} • Blocco >10 MB attivo • In uso=${fmtBytesIt(getTotalLocalUsedBytes())}`
   });
 
   lastTestResults = results;
@@ -4400,12 +5011,12 @@ function runSelfTests(notifyUser = false) {
   if (badge) badge.textContent = `${passed}/${results.length}`;
   if (notifyUser) {
     renderSheet();
-    showToast(`Auto-Test: ${passed}/${results.length} OK`, 'Tutte le formule e le protezioni RAM sono verificate.');
+    showToast(`Auto-Test: ${passed}/${results.length} OK`, 'Formule, fotocamera in RAM e tetto massimo 10,00 MB verificati.');
   }
 }
 
 // ============================================================================
-// 8. STATO RETE, TOAST & AVVIO RAPIDO (NASCONDE PULSANTE INSTALLA SE GIÀ APP)
+// 8. STATO RETE, TOAST & AVVIO RAPIDO CON RIPRISTINO SESSIONE PRECEDENTE
 // ============================================================================
 function showToast(title, msg, isError = false) {
   const t = document.getElementById('toast');
@@ -4419,15 +5030,9 @@ function showToast(title, msg, isError = false) {
 
 function updateNetworkStatus() {
   const pill = document.getElementById('net-pill');
-  const txt  = document.getElementById('net-text');
-  if (!pill || !txt) return;
-  if (navigator.onLine === false) {
-    pill.className = 'status-pill offline-active';
-    txt.textContent = 'OFFLINE • RAM';
-  } else {
-    pill.className = 'status-pill online-ready';
-    txt.textContent = 'SOLO RAM';
-  }
+  if (!pill) return;
+  pill.className = (navigator.onLine === false) ? 'status-pill offline-active' : 'status-pill online-ready';
+  updateStorageHeaderLabel();
 }
 
 window.addEventListener('online', updateNetworkStatus);
@@ -4458,7 +5063,6 @@ function installPWA() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  purgeLegacyLocalStorage();
   initMobileCardMode();
   if (location.protocol === 'content:') {
     const warn = document.getElementById('htmlviewer-warning');
@@ -4471,11 +5075,20 @@ document.addEventListener('DOMContentLoaded', () => {
   if (location.hash) {
     let hTab = location.hash.replace('#', '').toUpperCase();
     if (hTab === 'FID_CAMPO') hTab = 'FID';
-    const validTabs = ['RIEPILOGO','PORTATA','UMIDITA','HORIBA','FID','ISOCINETISMO','METODI','GUIDA','ISTRUZIONI','FORMULE','OFFLINE','TEST'];
+    const validTabs = ['RIEPILOGO','PORTATA','UMIDITA','HORIBA','FID','ISOCINETISMO','METODI','GUIDA','ARCHIVIO','ISTRUZIONI','FORMULE','OFFLINE','TEST'];
     if (validTabs.includes(hTab)) currentTab = hTab;
   }
   updateNetworkStatus();
   switchTab(currentTab);
+
+  initSavedFilesStore().then(() => {
+    updateStorageHeaderLabel();
+    if (currentTab === 'GUIDA' && guidaSubTab === 'ARCHIVIO') renderSheet();
+    if (wasPreviousSessionRestored) {
+      showToast('📂 Sessione precedente ripristinata', `Dati ricaricati in automatico (${fmtBytesIt(getTotalLocalUsedBytes())} / 10,00 MB usati).`);
+    }
+  });
+
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     let swRefreshing = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
