@@ -10,10 +10,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EmiCheck">
 <title>EmiCheck — Calcolatore Emissioni in Atmosfera</title>
-<link rel="manifest" href="manifest.json?v=9">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=9">
-<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=9">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=9">
+<link rel="manifest" href="manifest.json?v=10">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=10">
+<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=10">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=10">
 <style>
   :root {
     --banner-bg: #0B2545;
@@ -1594,8 +1594,8 @@
     <button type="button" class="btn-tool danger" onclick="tapTwice(this, resetToDefaults)" title="Doppio tocco per azzerare i campi della sessione corrente">
       ↺ <span class="hide-xs">Azzera</span>
     </button>
-    <button type="button" id="btn-guida-top" class="btn-tool" onclick="openGuidaTab('ISTRUZIONI')" title="Istruzioni, Formule e Auto-Test (12/12)">
-      ℹ️ <span class="hide-xs">Guida</span> (<span id="test-badge-count">12/12</span>)
+    <button type="button" id="btn-guida-top" class="btn-tool" onclick="openGuidaTab('ISTRUZIONI')" title="Istruzioni, Formule e Auto-Test (13/13)">
+      ℹ️ <span class="hide-xs">Guida</span> (<span id="test-badge-count">13/13</span>)
     </button>
   </div>
 </header>
@@ -1698,6 +1698,7 @@ const DEFAULT_STATE = {
   horiba: {
     rif_o2_globale: 'OFF',
     o2_rif: '',
+    param_no: 'NOx',
     o2_mis: '',
     co2_mis: '',
     ppm_co: '',
@@ -1747,7 +1748,7 @@ const DEFAULT_STATE = {
 
 const TEST_BASE_STATE = {
   umidita: { vol_secco: 500.0, t_cont: 20.0, p_cont: 101.3, tara: 250.0, peso_finale: 283.0 },
-  horiba: { rif_o2_globale: 'OFF', o2_rif: 5.0, o2_mis: 5.6, co2_mis: 10.0, ppm_co: 200.0, ppm_nox: 130.0, ppm_so2: 10.0 },
+  horiba: { rif_o2_globale: 'OFF', o2_rif: 5.0, param_no: 'NOx', o2_mis: 5.6, co2_mis: 10.0, ppm_co: 200.0, ppm_nox: 130.0, ppm_so2: 10.0 },
   portata: {
     tipo_camino: 'CIRCOLARE', diametro: 1.0, lato_a: 1.0, lato_b: 1.0, t_fumi: 120.0, p_bar: 101.3, p_stat: 0.2,
     origine_gas: 'ARIA AMBIENTE', co2_man: 10.0, o2_man: 5.6, umid_man: 8.0, o2_rif_man: '5',
@@ -1786,6 +1787,9 @@ function sanitizeLoadedState(parsed) {
     const arr = Array.isArray(parsed?.portata?.dp_tabella) ? parsed.portata.dp_tabella.slice(0, 25) : [];
     while (arr.length < 25) arr.push(null);
     merged.portata.dp_tabella = arr;
+  }
+  if (merged.horiba.param_no !== 'NO' && merged.horiba.param_no !== 'NOx') {
+    merged.horiba.param_no = 'NOx';
   }
   const ugRaw = merged.isocinetismo.ugello;
   if (ugRaw !== '' && ugRaw !== null && ugRaw !== undefined) {
@@ -2106,7 +2110,8 @@ function buildPhotoRecord(name, jpegDataUrl, horibaReadings = null, createdAtMs 
     if (horibaReadings.o2_mis !== '' && horibaReadings.o2_mis !== undefined) parts.push(`O2 ${fmtIt(numOrNull(horibaReadings.o2_mis), 2)}%`);
     if (horibaReadings.co2_mis !== '' && horibaReadings.co2_mis !== undefined) parts.push(`CO2 ${fmtIt(numOrNull(horibaReadings.co2_mis), 2)}%`);
     if (horibaReadings.ppm_co !== '' && horibaReadings.ppm_co !== undefined) parts.push(`CO ${fmtIt(numOrNull(horibaReadings.ppm_co), 1)}`);
-    if (horibaReadings.ppm_nox !== '' && horibaReadings.ppm_nox !== undefined) parts.push(`NOx ${fmtIt(numOrNull(horibaReadings.ppm_nox), 1)}`);
+    const pNoLbl = (horibaReadings.param_no === 'NO') ? 'NO' : 'NOx';
+    if (horibaReadings.ppm_nox !== '' && horibaReadings.ppm_nox !== undefined) parts.push(`${pNoLbl} ${fmtIt(numOrNull(horibaReadings.ppm_nox), 1)}`);
     if (horibaReadings.ppm_so2 !== '' && horibaReadings.ppm_so2 !== undefined) parts.push(`SO2 ${fmtIt(numOrNull(horibaReadings.ppm_so2), 1)}`);
   }
   const rec = {
@@ -2215,9 +2220,12 @@ function loadSavedFileById(id) {
 function applySavedPhotoReadings(id) {
   const rec = savedFilesCache.find(r => r.id === id && r.kind === 'photo');
   if (!rec || !rec.readings) return;
+  if (rec.readings.param_no === 'NO' || rec.readings.param_no === 'NOx') {
+    appState.horiba.param_no = rec.readings.param_no;
+  }
   let applied = 0;
   ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
-    const v = numOrNull(rec.readings[k]);
+    const v = clampHoribaPhotoVal(numOrNull(rec.readings[k]));
     if (v !== null && validHoribaChannelVal(k, v)) {
       appState.horiba[k] = v;
       applied++;
@@ -2508,6 +2516,8 @@ function computeAll(st) {
     if (m || mFacHor) hide(H, [g + '_rif']);
     if (m || mQn) hide(H, ['gh_' + g, 'kgh_' + g]);
   });
+  if (no(hor.ppm_nox)) hide(H, ['nox_as_no2_raw', 'nox_as_no2_rif']);
+  else if (mFacHor) hide(H, ['nox_as_no2_rif']);
 
   // FID / TOC (solo input Metanici; blocco divisione per zero se umidità >= 100% e allerta superamento TOC)
   const mDryDenom = mHp || !(F.h_fid < 100);
@@ -2855,11 +2865,15 @@ function computeRaw(st) {
   const u_vel = Math.sqrt(0.4867 * 0.4867 + Math.pow(0.0717 * vp, 2));
   const u_port = Math.sqrt(0.38 * 0.38 + Math.pow(0.102 * qv_tq, 2));
 
-  // --- HORIBA CONCENTRATIONS & MASS FLOWS ---
+  // --- HORIBA CONCENTRATIONS & MASS FLOWS (DINAMICO NOx PM 46,00 / NO PM 30,01) ---
+  const is_no_mode = (hor.param_no === 'NO');
+  const no_lbl     = is_no_mode ? 'NO' : 'NOx';
+  const pm_no_eff  = is_no_mode ? 30.01 : 46.0;
   const vmol = 22.414;
   const co_raw  = (numOrNull(hor.ppm_co) ?? 0) * (28.0 / vmol);
-  const nox_raw = (numOrNull(hor.ppm_nox) ?? 0) * (46.0 / vmol);
+  const nox_raw = (numOrNull(hor.ppm_nox) ?? 0) * (pm_no_eff / vmol);
   const so2_raw = (numOrNull(hor.ppm_so2) ?? 0) * (64.06 / vmol);
+  const nox_as_no2_raw = (numOrNull(hor.ppm_nox) ?? 0) * (46.0 / vmol);
 
   const hor_o2_fac = (o2_hor_on && o2_rif_hor !== null)
     ? ((21.0 - o2_hor) !== 0 ? ((21.0 - o2_rif_hor) / (21.0 - o2_hor)) : 0)
@@ -2868,6 +2882,7 @@ function computeRaw(st) {
   const co_rif  = co_raw * hor_o2_fac;
   const nox_rif = nox_raw * hor_o2_fac;
   const so2_rif = so2_raw * hor_o2_fac;
+  const nox_as_no2_rif = nox_as_no2_raw * hor_o2_fac;
 
   const gh_co  = co_raw * qn_secca / 1000.0;
   const gh_nox = nox_raw * qn_secca / 1000.0;
@@ -2995,8 +3010,10 @@ function computeRaw(st) {
       qv_tq, qv_secca, qn_secca, qn_rif_o2, note_qn_rif, u_vel, u_port
     },
     horiba: {
+      is_no_mode, no_lbl, pm_no_eff,
       stato_o2_globale, o2_hor, co2_hor, o2_rif_fid_val,
       co_raw, nox_raw, so2_raw, co_rif, nox_rif, so2_rif,
+      nox_as_no2_raw, nox_as_no2_rif,
       gh_co, gh_nox, gh_so2, kgh_co: gh_co / 1000.0, kgh_nox: gh_nox / 1000.0, kgh_so2: gh_so2 / 1000.0
     },
     fid: {
@@ -3522,62 +3539,27 @@ function renderMetodi(root) {
 
 // ============================================================================
 // 4C. LETTORE INTELLIGENTE DISPLAY HORIBA:
-//     1) IA VISIONE MULTIMODALE (GEMINI FLASH VISION API — ALTA PRECISIONE)
-//     2) MOTORE LOCALE "SMART LCD VISION" A 4 PASSAGGI (AUTO-POLARITÀ SCURO/CHIARO,
-//        ANTI-RIFLESSO ADATTIVO INTEGRAL-IMAGE, CHIUSURA 7-SEGMENTI & PARSER FUZZY)
-//     3) MIRINO OTTICO DISPLAY + SALVATAGGIO FOTO OPZIONALE (SOLO SE "📷 Foto: ON")
+//     - REGOLA RIGOROSA: estrae ESCLUSIVAMENTE il valore posto TRA l'Analita e
+//       l'Unità di misura (ppm / vol%), ignorando CAL, ZERO, SPAN e RANGE
+//     - VALORI NEGATIVI DA FOTO -> 0: ogni deriva negativa (es. -0,2 / -0,25)
+//       letta tra analita e unità viene convertita automaticamente in 0
+//     - RILEVAMENTO AUTOMATICO NO vs NOx: se a schermo compare "NO" commuta la
+//       casella in "ppm NO" e adegua calcoli e flussi a PM(NO) = 30,01 g/mol
+//     - RITAGLIO AUTOMATICO SCHERMO LCD + IA VISIONE GEMINI / MULTI-FILTRO LCD
 // ============================================================================
-const HORIBA_SPATIAL_DEFS = [
-  ['co2_mis', /^(?:C[0OQ]2|COZ|C0Z|CD2)[%:]?$/i],
-  ['o2_mis',  /^(?:[0OQ]2|OZ|0Z)[%:]?$/i],
-  ['ppm_nox', /^(?:N[0OQ][xX×*]|N[0O]2|NO)[%:]?$/i],
-  ['ppm_so2', /^(?:S[0OQ][2zZ]|5[0O]2)[%:]?$/i],
-  ['ppm_co',  /^(?:C[0O]|CD)[%:]?$/i]
-];
-const HORIBA_NUM_PAT   = /^[-+]?\d+(?:[.,]\d+)?(?:ppm|%|vol%|mg\/nm3|mg\/m3)?$/i;
 const HORIBA_RANGE_PAT = /^0\s*[-~]\s*\d+/i;
 const HORIBA_TD_PAT    = /(\d+:\d+|\d+[/-]\d+[/-]\d+)/;
 const HORIBA_NUM_G     = /[-+]?\d+(?:[.,]\d+)?/g;
 const HORIBA_UNIT_ONLY_LINE = /^[\s\[\]().,:;/|%-]*(?:ppm|vol\.?\s*%|%|mg\/n?m3|ave|avg|mean|ist|curr|data|ch\d*)[\s\[\]().,:;/|%-]*$/i;
 
 const HORIBA_TEXT_DEFS = [
-  {
-    gk: 'co2_mis',
-    hdrG: /(?:^|[^A-Za-z0-9])(C[0OQ][2zZ]|CD2)(?![A-Za-z0-9])/gi,
-    after: /(?:^|[^A-Za-z0-9])(?:C[0OQ][2zZ]|CD2)(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
-    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])(?:C[0OQ][2zZ]|CD2)(?![A-Za-z0-9])/i,
-    lineH: /^[\s\[\]()|]*(?:C[0OQ][2zZ]|CD2)(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()|:=-]*$/i
-  },
-  {
-    gk: 'o2_mis',
-    hdrG: /(?:^|[^A-Za-z0-9])([0OQ]2|OZ|0Z)(?![A-Za-z0-9])/gi,
-    after: /(?:^|[^A-Za-z0-9])(?:[0OQ]2|OZ|0Z)(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
-    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])(?:[0OQ]2|OZ|0Z)(?![A-Za-z0-9])/i,
-    lineH: /^[\s\[\]()|]*(?:[0OQ]2|OZ|0Z)(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()|:=-]*$/i
-  },
-  {
-    gk: 'ppm_nox',
-    hdrG: /(?:^|[^A-Za-z0-9])(N[0OQ][xX×*]|N[0O]2)(?![A-Za-z0-9])/gi,
-    after: /(?:^|[^A-Za-z0-9])(?:N[0OQ][xX×*]|N[0O]2)(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
-    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])(?:N[0OQ][xX×*]|N[0O]2)(?![A-Za-z0-9])/i,
-    lineH: /^[\s\[\]()|]*(?:N[0OQ][xX×*]|N[0O]2)(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()|:=-]*$/i
-  },
-  {
-    gk: 'ppm_so2',
-    hdrG: /(?:^|[^A-Za-z0-9])(S[0OQ][2zZ]|5[0O]2)(?![A-Za-z0-9])/gi,
-    after: /(?:^|[^A-Za-z0-9])(?:S[0OQ][2zZ]|5O2)(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
-    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])(?:S[0OQ][2zZ]|5O2)(?![A-Za-z0-9])/i,
-    lineH: /^[\s\[\]()|]*(?:S[0OQ][2zZ]|5[0O]2)(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()|:=-]*$/i
-  },
-  {
-    gk: 'ppm_co',
-    hdrG: /(?:^|[^A-Za-z0-9])(C[0O](?![2zZ]))(?![A-Za-z0-9])/gi,
-    after: /(?:^|[^A-Za-z0-9])C[0O](?![2zZ])(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
-    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])C[0O](?![2zZ])(?![A-Za-z0-9])/i,
-    lineH: /^[\s\[\]()|]*C[0O](?![2zZ])(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()|:=-]*$/i
-  }
+  { gk: 'co2_mis', hdrG: /(?:^|[^A-Za-z0-9])(C[0OQ][2zZ]|CD2)(?![A-Za-z0-9])/gi },
+  { gk: 'o2_mis',  hdrG: /(?:^|[^A-Za-z0-9])([0OQ][2zZ]|OZ|0Z)(?![A-Za-z0-9])/gi },
+  { gk: 'ppm_nox', hdrG: /(?:^|[^A-Za-z0-9])(N[0OQ][xX×*2]?)(?![A-Za-z0-9])/gi },
+  { gk: 'ppm_so2', hdrG: /(?:^|[^A-Za-z0-9])(S[0OQ][2zZ]|5[0O]2)(?![A-Za-z0-9])/gi },
+  { gk: 'ppm_co',  hdrG: /(?:^|[^A-Za-z0-9])(C[0O](?![2zZ]))(?![A-Za-z0-9])/gi }
 ];
-const HORIBA_LINE_VAL_PAT = /^\s*([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%|mg\/n?m3)?\s*$/i;
+const HORIBA_LINE_VAL_PAT = /^\s*([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|vol%|%|mg\/n?m3)?\s*$/i;
 
 let horibaLiveStream = null;
 let horibaTorchSupported = false;
@@ -3596,7 +3578,8 @@ let horibaPhotoState = {
   photoSavedCurrent: false,
   capturedJpegUrl: '',
   engineUsed: '',
-  statusMsg: 'Inquadra lo schermo nel mirino verde (oppure carica una foto): il motore IA Visione + Multi-Filtro LCD legge automaticamente i 5 gas.',
+  detectedNoMode: null, // 'NO' oppure 'NOx' quando rilevato a schermo
+  statusMsg: 'Inquadra lo schermo o carica una foto: l\'app preleva solo il valore tra analita e unità (ppm / vol%), azzera i negativi e riconosce NO / NOx.',
   statusType: 'info',
   baseFrameCanvas: null,
   displayCanvas: null,
@@ -3607,6 +3590,47 @@ let horibaPhotoState = {
   activeTargetKey: 'o2_mis',
   pasteText: ''
 };
+
+// Regola richiesta: nell'estrazione dati dalla foto ogni valore negativo diventa 0
+function clampHoribaPhotoVal(val) {
+  if (val === null || val === undefined || !Number.isFinite(val)) return null;
+  return val < 0 ? 0 : val;
+}
+
+// Validazione pre-clamp: accetta derive di zero negative (es. -0,2 ppm, -0,25 vol%) così non le salta!
+function validHoribaRawDetected(key, val) {
+  if (val === null || !Number.isFinite(val)) return false;
+  if (key === 'o2_mis')  return val >= -5.0   && val <= 25.5;
+  if (key === 'co2_mis') return val >= -5.0   && val <= 100.0;
+  return val >= -200.0 && val <= 50000.0;
+}
+
+// Validazione finale post-clamp (valori >= 0)
+function validHoribaChannelVal(key, val) {
+  if (val === null || !Number.isFinite(val) || val < 0) return false;
+  if (key === 'o2_mis')  return val <= 25.5;
+  if (key === 'co2_mis') return val <= 100.0;
+  return val <= 50000.0;
+}
+
+// Normalizza pedici Unicode (SO₂, CO₂, O₂), segni meno, portata pompa FLOW e unità LCD (vo1% -> vol%)
+function normalizeHoribaRawString(str) {
+  return String(str ?? '')
+    .replace(/₀/g, '0').replace(/₁/g, '1').replace(/[₂²]/g, '2').replace(/[₃³]/g, '3')
+    .replace(/₄/g, '4').replace(/₅/g, '5').replace(/₆/g, '6').replace(/₇/g, '7')
+    .replace(/₈/g, '8').replace(/₉/g, '9').replace(/ₓ/g, 'x')
+    .replace(/[−–—﹣－]/g, '-')
+    .replace(/(^|\s)~\s*(?=\d)/g, '$1-')
+    // Esclude portata pompa "FLOW 0,5L/min" per non confonderla con i canali gas
+    .replace(/\bFLOW\s*[-+]?\d+(?:[.,]\d+)?\s*L\s*\/\s*min\b/gi, ' ')
+    .replace(/[-+]?\d+(?:[.,]\d+)?\s*L\s*\/\s*min\b/gi, ' ')
+    // Separa e normalizza unità "vol%" anche se letta come "vo1%", "v01%", "vo|%" o attaccata al numero
+    .replace(/(\d)\s*(?:v[o0a][l1i|!\/]?|[o0][l1i|!])\s*%/gi, '$1 vol% ')
+    .replace(/(?:^|(?=\s))(?:v[o0a][l1i|!\/]?|[o0][l1i|!])\s*%/gi, ' vol% ')
+    // Separa e normalizza unità "ppm" anche se letta come "ppn", "pprn", "ppin" o attaccata al numero
+    .replace(/(\d)\s*(?:pp(?:m|n|rn|in|ni)|pnm|prm)\b/gi, '$1 ppm ')
+    .replace(/\b(?:pp(?:m|n|rn|in|ni)|pnm|prm)\b/gi, ' ppm ');
+}
 
 function freeCanvasMemory(canvas) {
   if (canvas) {
@@ -3666,7 +3690,8 @@ function resetHoribaPhotoState() {
     photoSavedCurrent: false,
     capturedJpegUrl: '',
     engineUsed: '',
-    statusMsg: 'Inquadra lo schermo nel mirino verde (oppure carica una foto): il motore IA Visione + Multi-Filtro LCD legge automaticamente i 5 gas.',
+    detectedNoMode: null,
+    statusMsg: 'Inquadra lo schermo o carica una foto: l\'app preleva solo il valore tra analita e unità (ppm / vol%), azzera i negativi e riconosce NO / NOx.',
     statusType: 'info',
     baseFrameCanvas: null,
     displayCanvas: null,
@@ -3842,8 +3867,8 @@ async function captureHoribaLiveFrame() {
     sx = Math.round((vw - sw) / 2);
     sy = Math.round((vh - sh) / 2);
   }
-  const maxTarget = 1280;
-  const scale = Math.min(1.4, maxTarget / Math.max(sw, sh, 1));
+  const maxTarget = 1380;
+  const scale = Math.min(1.5, maxTarget / Math.max(sw, sh, 1));
   const cw = Math.max(1, Math.round(sw * scale));
   const ch = Math.max(1, Math.round(sh * scale));
 
@@ -3860,6 +3885,8 @@ async function captureHoribaLiveFrame() {
   horibaPhotoState.baseFrameCanvas = baseC;
   horibaPhotoState.rotation = 0;
   horibaPhotoState.photoSavedCurrent = false;
+  horibaPhotoState.extracted = { o2_mis: '', co2_mis: '', ppm_co: '', ppm_nox: '', ppm_so2: '' };
+  horibaPhotoState.detectedNoMode = null;
   await processHoribaRamFrame();
 }
 
@@ -3873,7 +3900,7 @@ function handleHoribaImageUpload(ev) {
   im.onload = async () => {
     URL.revokeObjectURL(objUrl);
     const sw = im.naturalWidth || im.width, sh = im.naturalHeight || im.height;
-    const scale = Math.min(1.35, 1280 / Math.max(sw, sh, 1));
+    const scale = Math.min(1.4, 1440 / Math.max(sw, sh, 1));
     const cw = Math.max(1, Math.round(sw * scale));
     const ch = Math.max(1, Math.round(sh * scale));
     const baseC = document.createElement('canvas');
@@ -3889,6 +3916,8 @@ function handleHoribaImageUpload(ev) {
     horibaPhotoState.baseFrameCanvas = baseC;
     horibaPhotoState.rotation = 0;
     horibaPhotoState.photoSavedCurrent = false;
+    horibaPhotoState.extracted = { o2_mis: '', co2_mis: '', ppm_co: '', ppm_nox: '', ppm_so2: '' };
+    horibaPhotoState.detectedNoMode = null;
     await processHoribaRamFrame();
   };
   im.onerror = () => {
@@ -3904,10 +3933,13 @@ async function saveCurrentHoribaPhotoManual() {
     showToast('Foto già salvata', 'Questa foto è già presente in 💾 File.');
     return;
   }
+  const readingsObj = Object.assign({}, horibaPhotoState.extracted, {
+    param_no: horibaPhotoState.detectedNoMode || appState.horiba.param_no || 'NOx'
+  });
   const ok = await savePhotoDataUrlToArchive(
     horibaPhotoState.capturedJpegUrl,
     `Display Horiba ${new Date().toLocaleString('it-IT')}`,
-    horibaPhotoState.extracted
+    readingsObj
   );
   if (ok) {
     horibaPhotoState.photoSavedCurrent = true;
@@ -3934,7 +3966,99 @@ function toggleHoribaLcdFilter() {
   processHoribaRamFrame(false, true);
 }
 
-// Costruisce il canvas ruotato di visualizzazione + eventuale filtro manuale LCD
+// Individua e ritaglia automaticamente il rettangolo luminoso del display LCD dentro la scocca scura Horiba
+function detectHoribaLcdScreenRect(srcCanvas) {
+  const W = srcCanvas.width, H = srcCanvas.height;
+  if (W < 120 || H < 120) return null;
+  const scale = Math.min(1, 260 / Math.max(W, H));
+  const sw = Math.max(24, Math.round(W * scale));
+  const sh = Math.max(24, Math.round(H * scale));
+  const tmp = document.createElement('canvas');
+  tmp.width = sw; tmp.height = sh;
+  const tCtx = tmp.getContext('2d', { willReadFrequently: true });
+  tCtx.drawImage(srcCanvas, 0, 0, sw, sh);
+  const d = tCtx.getImageData(0, 0, sw, sh).data;
+  freeCanvasMemory(tmp);
+
+  const lum = new Uint8Array(sw * sh);
+  for (let i = 0, p = 0; p < sw * sh; p++, i += 4) {
+    lum[p] = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+  }
+
+  let bestRect = null, bestScore = -1;
+  const visited = new Uint8Array(sw * sh);
+  const q = new Int32Array(sw * sh);
+  const thresholds = [125, 145, 165];
+
+  for (let tIdx = 0; tIdx < thresholds.length; tIdx++) {
+    const thresh = thresholds[tIdx];
+    visited.fill(0);
+    for (let p = 0; p < sw * sh; p++) {
+      if (visited[p] || lum[p] < thresh) continue;
+      let head = 0, tail = 0;
+      q[tail++] = p;
+      visited[p] = 1;
+      let minX = sw, maxX = 0, minY = sh, maxY = 0, area = 0, sumLum = 0;
+
+      while (head < tail) {
+        const cur = q[head++];
+        const cy = (cur / sw) | 0, cx = cur - cy * sw;
+        area++;
+        sumLum += lum[cur];
+        if (cx < minX) minX = cx;
+        if (cx > maxX) maxX = cx;
+        if (cy < minY) minY = cy;
+        if (cy > maxY) maxY = cy;
+
+        if (cx > 0      && !visited[cur - 1]  && lum[cur - 1]  >= thresh) { visited[cur - 1]  = 1; q[tail++] = cur - 1; }
+        if (cx + 1 < sw && !visited[cur + 1]  && lum[cur + 1]  >= thresh) { visited[cur + 1]  = 1; q[tail++] = cur + 1; }
+        if (cy > 0      && !visited[cur - sw] && lum[cur - sw] >= thresh) { visited[cur - sw] = 1; q[tail++] = cur - sw; }
+        if (cy + 1 < sh && !visited[cur + sw] && lum[cur + sw] >= thresh) { visited[cur + sw] = 1; q[tail++] = cur + sw; }
+      }
+
+      const bw = maxX - minX + 1, bh = maxY - minY + 1;
+      const boxArea = bw * bh;
+      const fracArea = boxArea / (sw * sh);
+      if (fracArea < 0.05 || fracArea > 0.72) continue;
+      const aspect = bw / Math.max(1, bh);
+      if (aspect < 0.80 || aspect > 2.30) continue;
+      const fillRatio = area / boxArea;
+      if (fillRatio < 0.54) continue;
+
+      const pad = Math.max(3, Math.round(Math.min(bw, bh) * 0.08));
+      const ox0 = Math.max(0, minX - pad), oy0 = Math.max(0, minY - pad);
+      const ox1 = Math.min(sw - 1, maxX + pad), oy1 = Math.min(sh - 1, maxY + pad);
+      let ringSum = 0, ringCnt = 0;
+      for (let ry = oy0; ry <= oy1; ry++) {
+        for (let rx = ox0; rx <= ox1; rx++) {
+          if (rx >= minX && rx <= maxX && ry >= minY && ry <= maxY) continue;
+          ringSum += lum[ry * sw + rx];
+          ringCnt++;
+        }
+      }
+      if (ringCnt < 12) continue;
+      const innerMean = sumLum / area;
+      const ringMean = ringSum / ringCnt;
+      const bezelContrast = innerMean - ringMean;
+      if (ringMean > 115 || bezelContrast < 42) continue;
+
+      const distCenter = Math.hypot((minX + 0.5 * bw) / sw - 0.5, (minY + 0.5 * bh) / sh - 0.5);
+      const score = bezelContrast * fillRatio * (1.15 - distCenter) * Math.pow(fracArea, 0.25);
+      if (score > bestScore) {
+        bestScore = score;
+        const mx = Math.round((bw / scale) * 0.018);
+        const my = Math.round((bh / scale) * 0.018);
+        const x0 = Math.max(0, Math.round(minX / scale) - mx);
+        const y0 = Math.max(0, Math.round(minY / scale) - my);
+        const x1 = Math.min(W, Math.round((maxX + 1) / scale) + mx);
+        const y1 = Math.min(H, Math.round((maxY + 1) / scale) + my);
+        bestRect = { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) };
+      }
+    }
+  }
+  return bestRect;
+}
+
 function buildRotatedCanvas(srcCanvas, rotationDeg, manualLcdContrast = false) {
   const w = srcCanvas.width, h = srcCanvas.height;
   const swap = (rotationDeg === 90 || rotationDeg === 270);
@@ -3958,12 +4082,9 @@ function buildRotatedCanvas(srcCanvas, rotationDeg, manualLcdContrast = false) {
   return canvas;
 }
 
-// Pre-elaborazione Computer Vision Multi-Filtro per display LCD / 7-segmenti / riflessi:
-// - 'auto_contrast': rileva se lo sfondo LCD è scuro (mediana < 115) e lo inverte automaticamente
-//                    in testo scuro su sfondo chiaro + stretching 5°..95° percentile!
-// - 'adaptive_auto': binarizzazione adattiva locale (Integral Image di Bradley-Roth) anti-riflesso
-//                    + chiusura gap 1px per saldare i segmenti dei display a 7 segmenti!
-// - 'adaptive_inv' : binarizzazione adattiva sulla polarità opposta (finestra LCD scura dentro scocca chiara)!
+// Pre-elaborazione Multi-Filtro LCD con appiattimento illuminazione morbido
+// (calcola polarità sull'area interna 15%..85% così la cornice nera non inverte mai lo schermo chiaro,
+//  e preserva intatti segni meno, virgole, pedici e caratteri piccoli di ppm / vol%)
 function buildSmartOcrVariant(srcCanvas, mode) {
   const w = srcCanvas.width, h = srcCanvas.height;
   const out = document.createElement('canvas');
@@ -3977,25 +4098,35 @@ function buildSmartOcrVariant(srcCanvas, mode) {
   const d = imData.data;
   const nPx = w * h;
   const lum = new Uint8Array(nPx);
-  const hist = new Uint32Array(256);
+  const innerHist = new Uint32Array(256);
 
-  for (let i = 0, p = 0; p < nPx; p++, i += 4) {
-    // Peso maggiore al canale verde/ciano tipico dei display LCD Horiba
-    const l = Math.min(255, Math.max(0, Math.round(0.25 * d[i] + 0.62 * d[i + 1] + 0.13 * d[i + 2])));
-    lum[p] = l;
-    hist[l]++;
+  const ix0 = (w * 0.15) | 0, ix1 = Math.max(ix0 + 1, (w * 0.85) | 0);
+  const iy0 = (h * 0.15) | 0, iy1 = Math.max(iy0 + 1, (h * 0.85) | 0);
+  let innerCnt = 0;
+
+  for (let y = 0, p = 0, i = 0; y < h; y++) {
+    const inY = (y >= iy0 && y < iy1);
+    for (let x = 0; x < w; x++, p++, i += 4) {
+      const l = Math.min(255, Math.max(0, Math.round(0.25 * d[i] + 0.62 * d[i + 1] + 0.13 * d[i + 2])));
+      lum[p] = l;
+      if (inY && x >= ix0 && x < ix1) {
+        innerHist[l]++;
+        innerCnt++;
+      }
+    }
   }
 
-  let acc = 0, p05 = 0, med = 128, p95 = 255;
-  const t05 = nPx * 0.05, t50 = nPx * 0.50, t95 = nPx * 0.95;
+  let acc = 0, p05 = 0, med = -1, p95 = 255;
+  const tot = Math.max(1, innerCnt);
   for (let v = 0; v < 256; v++) {
-    acc += hist[v];
-    if (acc >= t05 && p05 === 0) p05 = v;
-    if (acc >= t50 && med === 128) med = v;
-    if (acc >= t95) { p95 = v; break; }
+    acc += innerHist[v];
+    if (acc >= tot * 0.05 && p05 === 0) p05 = v;
+    if (acc >= tot * 0.50 && med < 0) med = v;
+    if (acc >= tot * 0.95) { p95 = v; break; }
   }
+  if (med < 0) med = 160;
 
-  const isDarkBg = (med < 116);
+  const isDarkBg = (med < 112);
   const invert = (mode === 'adaptive_inv') ? !isDarkBg : isDarkBg;
   const span = Math.max(22, p95 - p05);
 
@@ -4017,45 +4148,28 @@ function buildSmartOcrVariant(srcCanvas, mode) {
     return out;
   }
 
-  // Binarizzazione Adattiva Locale con Immagine Integrale O(W*H) + Chiusura Morfologica 7-Segmenti
+  // Appiattimento adattivo anti-riflesso con Immagine Integrale O(W*H) su scala di grigi morbida
   const iw = w + 1;
   const integ = new Float64Array((w + 1) * (h + 1));
   for (let y = 1; y <= h; y++) {
     let rowSum = 0;
-    const srcOff = (y - 1) * w;
-    const curOff = y * iw;
-    const prvOff = (y - 1) * iw;
+    const srcOff = (y - 1) * w, curOff = y * iw, prvOff = (y - 1) * iw;
     for (let x = 1; x <= w; x++) {
       rowSum += norm[srcOff + x - 1];
       integ[curOff + x] = integ[prvOff + x] + rowSum;
     }
   }
 
-  const rad = Math.max(12, Math.round(Math.min(w, h) / 26));
-  const bin = new Uint8Array(nPx); // 1 = inchiostro scuro, 0 = sfondo bianco
+  const rad = Math.max(14, Math.round(Math.min(w, h) / 22));
   for (let y = 0; y < h; y++) {
     const y0 = Math.max(0, y - rad), y1 = Math.min(h, y + rad + 1);
     for (let x = 0; x < w; x++) {
       const x0 = Math.max(0, x - rad), x1 = Math.min(w, x + rad + 1);
       const area = (x1 - x0) * (y1 - y0);
-      const sum = integ[y1 * iw + x1] - integ[y0 * iw + x1] - integ[y1 * iw + x0] + integ[y0 * iw + x0];
-      const localMean = sum / area;
-      const px = norm[y * w + x];
-      // Soglia locale anti-riflesso con guardia rumore uniforme
-      bin[y * w + x] = (px < localMean * 0.86 && (localMean - px) > 10) ? 1 : 0;
-    }
-  }
-
-  // Saldatura micro-gap 1px tipici delle barre dei display a 7 segmenti
-  for (let y = 1; y < h - 1; y++) {
-    const row = y * w;
-    for (let x = 1; x < w - 1; x++) {
-      const idx = row + x;
-      let ink = bin[idx];
-      if (!ink) {
-        if ((bin[idx - 1] && bin[idx + 1]) || (bin[idx - w] && bin[idx + w])) ink = 1;
-      }
-      const cVal = ink ? 12 : 255;
+      const localMean = (integ[y1 * iw + x1] - integ[y0 * iw + x1] - integ[y1 * iw + x0] + integ[y0 * iw + x0]) / area;
+      const idx = y * w + x;
+      const diff = Math.max(0, localMean - norm[idx] - 7);
+      const cVal = Math.max(0, Math.min(255, Math.round(255 - 3.4 * diff)));
       const di = idx * 4;
       d[di] = d[di + 1] = d[di + 2] = cVal;
       d[di + 3] = 255;
@@ -4065,107 +4179,238 @@ function buildSmartOcrVariant(srcCanvas, mode) {
   return out;
 }
 
-function validHoribaChannelVal(key, val) {
-  if (val === null || !Number.isFinite(val) || val < 0) return false;
-  if (key === 'o2_mis') return val <= 25.0;
-  if (key === 'co2_mis') return val <= 100.0;
-  return val <= 50000.0;
-}
-
-// Corregge errori tipici OCR 7-segmenti dentro un candidato numerico (es. "13O.2" -> "130.2")
+// Corregge errori tipici OCR su cifre LCD (es. zero barrato "O,25" -> "0,25", "13O.2" -> "130.2")
 function cleanLcdNumericToken(tok) {
-  let s = String(tok || '').trim().replace(/(?:ppm|%|vol\.?%|mg\/n?m3)$/i, '');
+  let s = String(tok || '').trim().replace(/(?:ppm|vol%|%|mg\/n?m3)$/i, '');
   if (!/\d/.test(s)) return s;
   s = s.replace(/([0-9.,])[OoQD](?=[0-9.,]|$)/g, '$10')
-       .replace(/^[Oo](?=[.,]\d)/, '0')
+       .replace(/^([-+]?)[OoQD](?=[.,]\d)/, '$10')
        .replace(/([0-9.,])[Il|](?=[0-9.,]|$)/g, '$11')
-       .replace(/^[Il|](?=\d|[.,]\d)/, '1');
+       .replace(/^([-+]?)[Il|](?=\d|[.,]\d)/, '$11');
   return s;
 }
 
-function parseHoribaSpatialWords(words) {
-  if (!Array.isArray(words) || !words.length) return {};
-  const labels = [], numbers = [];
-
-  for (let i = 0; i < words.length; i++) {
-    const w = words[i];
-    const raw = String(w.text || '').trim();
-    if (!raw || HORIBA_RANGE_PAT.test(raw) || HORIBA_TD_PAT.test(raw)) continue;
-    const cleanLbl = raw.replace(/[^A-Za-z0-9×*]/g, '');
-    let matched = null;
-    // Evita di scambiare il numero puro "502" per SO2 a meno che non contenga lettere
-    if (!/^\d+$/.test(cleanLbl) || cleanLbl === '02') {
-      for (let d = 0; d < HORIBA_SPATIAL_DEFS.length; d++) {
-        if (HORIBA_SPATIAL_DEFS[d][1].test(cleanLbl)) { matched = HORIBA_SPATIAL_DEFS[d][0]; break; }
-      }
-    }
-    const cx = 0.5 * (w.x0 + w.x1), cy = 0.5 * (w.y0 + w.y1);
-    const bw = Math.max(1, w.x1 - w.x0), bh = Math.max(1, w.y1 - w.y0);
-    if (matched && !(cleanLbl === '02' && bh > 45)) {
-      labels.push({ gas: matched, cx, cy, w: bw, h: bh });
-    }
-    const cleanedNum = cleanLcdNumericToken(raw);
-    if (HORIBA_NUM_PAT.test(cleanedNum)) {
-      const val = numOrNull(cleanedNum);
-      if (val !== null && val >= 0 && val <= 50000) {
-        numbers.push({ val, cx, cy, w: bw, h: bh, used: false });
-      }
-    }
-  }
-
-  const res = {};
-  for (let i = 0; i < labels.length; i++) {
-    const lbl = labels[i];
-    if (res[lbl.gas] !== undefined) continue;
-    let bestN = null, bestScore = Infinity;
-    for (let j = 0; j < numbers.length; j++) {
-      const n = numbers[j];
-      if (n.used || !validHoribaChannelVal(lbl.gas, n.val)) continue;
-      const dx = n.cx - lbl.cx, dy = n.cy - lbl.cy;
-      const maxH = Math.max(lbl.h, n.h), maxW = Math.max(lbl.w, n.w);
-      // 1) Stessa riga a destra dell'etichetta
-      if (dx > 0 && Math.abs(dy) <= 1.55 * maxH && dx <= 16 * maxW) {
-        const sc = dx + 2.4 * Math.abs(dy);
-        if (sc < bestScore) { bestScore = sc; bestN = n; }
-      }
-      // 2) Riquadro/Tile stile Horiba PG-350 / PG-250 (etichetta in alto a sx, valore grande sotto)
-      else if (dy > 0 && dy <= 8.5 * maxH && dx >= -2.4 * maxW && dx <= 6.5 * maxW) {
-        const sc = dy + 1.6 * Math.abs(dx);
-        if (sc < bestScore) { bestScore = sc; bestN = n; }
-      }
-    }
-    if (bestN) { bestN.used = true; res[lbl.gas] = bestN.val; }
-  }
-  return res;
+// Riconosce l'analita e distingue se sul display è scritto "NO" oppure "NOx"
+function matchHoribaAnalyteInfo(cleanLbl) {
+  if (/^(?:C[0OQ][2zZ]|CD2)$/i.test(cleanLbl)) return { gas: 'co2_mis', noMode: null };
+  if (/^(?:[0OQ][2zZ]|OZ|0Z)$/i.test(cleanLbl)) return { gas: 'o2_mis', noMode: null };
+  if (/^N[0OQ][xX×*2]$/i.test(cleanLbl))        return { gas: 'ppm_nox', noMode: 'NOx' };
+  if (/^N[0OQ]$/i.test(cleanLbl))               return { gas: 'ppm_nox', noMode: 'NO' };
+  if (/^(?:S[0OQ][2zZ]|5O2)$/i.test(cleanLbl))  return { gas: 'ppm_so2', noMode: null };
+  if (/^(?:C[0O]|CD)$/i.test(cleanLbl))         return { gas: 'ppm_co', noMode: null };
+  return null;
 }
 
+function matchHoribaUnitToken(tok) {
+  const s = String(tok || '').trim();
+  if (/^(?:pp(?:m|n|rn|in|ni)?|pnm|prm|mg\/n?m3)$/i.test(s)) return 'ppm';
+  if (/^(?:(?:v[o0a][l1i|!\/]?|[o0][l1i|!])\s*%?|%)$/i.test(s)) return 'pct';
+  return null;
+}
+
+// Parser Spaziale 2D: estrae SOLO il numero posto TRA l'analita e l'unità sulla stessa riga,
+// azzera eventuali valori negativi e rileva se il canale azoto a schermo è "NO" o "NOx"
+function parseHoribaSpatialWords(words) {
+  if (!Array.isArray(words) || !words.length) return { found: {}, noMode: null, nums: [] };
+
+  const normWords = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const t = normalizeHoribaRawString(w.text || '').trim();
+    if (!t || HORIBA_RANGE_PAT.test(t) || HORIBA_TD_PAT.test(t)) continue;
+    const parts = t.split(/\s+/).filter(Boolean);
+    const segW = Math.max(1, (w.x1 - w.x0) / Math.max(1, parts.length));
+    for (let k = 0; k < parts.length; k++) {
+      normWords.push({
+        text: parts[k],
+        x0: w.x0 + k * segW,
+        x1: w.x0 + (k + 1) * segW,
+        y0: w.y0,
+        y1: w.y1
+      });
+    }
+  }
+
+  normWords.sort((a, b) => (a.y0 + a.y1) - (b.y0 + b.y1) || a.x0 - b.x0);
+  const merged = [];
+  for (let i = 0; i < normWords.length; i++) {
+    const cur = Object.assign({}, normWords[i]);
+    const nxt = normWords[i + 1];
+    if (nxt) {
+      const hMax = Math.max(1, cur.y1 - cur.y0, nxt.y1 - nxt.y0);
+      const sameRow = Math.abs(0.5 * (cur.y0 + cur.y1) - 0.5 * (nxt.y0 + nxt.y1)) <= 0.7 * hMax;
+      const gapX = nxt.x0 - cur.x1;
+      if (sameRow && gapX >= -4 && gapX <= 1.2 * hMax) {
+        if (cur.text === '-' && /^\d/.test(nxt.text)) {
+          cur.text = '-' + nxt.text; cur.x1 = nxt.x1; i++;
+        } else if (/^(?:S[0O]|C[0O]|N[0O]|[0O])$/i.test(cur.text) && nxt.text === '2') {
+          cur.text = cur.text + '2'; cur.x1 = nxt.x1; i++;
+        } else if (/^[-+]?\d+[.,]?$/.test(cur.text) && /^[.,]?\d+$/.test(nxt.text) && (cur.text.endsWith('.') || cur.text.endsWith(',') || nxt.text.startsWith('.') || nxt.text.startsWith(','))) {
+          cur.text = cur.text + nxt.text; cur.x1 = nxt.x1; i++;
+        }
+      }
+    }
+    merged.push(cur);
+  }
+
+  const labels = [], units = [], numbers = [];
+  for (let i = 0; i < merged.length; i++) {
+    const w = merged[i];
+    const raw = w.text.trim();
+    const cx = 0.5 * (w.x0 + w.x1), cy = 0.5 * (w.y0 + w.y1);
+    const bw = Math.max(1, w.x1 - w.x0), bh = Math.max(1, w.y1 - w.y0);
+
+    const uKind = matchHoribaUnitToken(raw);
+    if (uKind) {
+      units.push({ kind: uKind, cx, cy, x0: w.x0, x1: w.x1, w: bw, h: bh });
+      continue;
+    }
+
+    const cleanLbl = raw.replace(/[^A-Za-z0-9×*]/g, '');
+    const aInfo = (!/^\d+$/.test(cleanLbl) || cleanLbl === '02') ? matchHoribaAnalyteInfo(cleanLbl) : null;
+    if (aInfo && !(cleanLbl === '02' && bh > 52)) {
+      labels.push({ gas: aInfo.gas, noMode: aInfo.noMode, cx, cy, x0: w.x0, x1: w.x1, w: bw, h: bh });
+      continue;
+    }
+
+    const cleanedNum = cleanLcdNumericToken(raw);
+    if (/^[-+]?\d+(?:[.,]\d+)?$/.test(cleanedNum)) {
+      const val = numOrNull(cleanedNum);
+      if (val !== null && val >= -200 && val <= 50000) {
+        numbers.push({ val, cx, cy, x0: w.x0, x1: w.x1, w: bw, h: bh, used: false });
+      }
+    }
+  }
+
+  const unitXBarrier = units.length >= 2
+    ? units.map(u => u.x1).sort((a, b) => a - b)[Math.floor(units.length * 0.75)]
+    : Infinity;
+
+  const found = {};
+  const sandwichNums = [];
+  let detectedNoMode = null;
+
+  for (let i = 0; i < labels.length; i++) {
+    const lbl = labels[i];
+    if (lbl.noMode === 'NOx') detectedNoMode = 'NOx';
+    else if (lbl.noMode === 'NO' && detectedNoMode !== 'NOx') detectedNoMode = 'NO';
+
+    let rowUnit = null;
+    for (let u = 0; u < units.length; u++) {
+      const un = units[u];
+      if (un.cx <= lbl.cx) continue;
+      if (Math.abs(un.cy - lbl.cy) <= 1.15 * Math.max(lbl.h, un.h)) {
+        if (!rowUnit || un.x0 < rowUnit.x0) rowUnit = un;
+      }
+    }
+
+    let targetGas = lbl.gas;
+    if (targetGas === 'ppm_co' && rowUnit && rowUnit.kind === 'pct' && found.co2_mis === undefined) {
+      targetGas = 'co2_mis';
+    }
+    if (found[targetGas] !== undefined) continue;
+
+    if (rowUnit) {
+      let bestN = null, bestDistToUnit = Infinity;
+      for (let j = 0; j < numbers.length; j++) {
+        const n = numbers[j];
+        if (n.used || !validHoribaRawDetected(targetGas, n.val)) continue;
+        if (Math.abs(n.cy - lbl.cy) > 1.15 * Math.max(lbl.h, n.h)) continue;
+        if (n.cx > lbl.cx && n.cx < rowUnit.x1) {
+          const distToUnit = Math.abs(rowUnit.x0 - n.x1);
+          if (distToUnit < bestDistToUnit) { bestDistToUnit = distToUnit; bestN = n; }
+        }
+      }
+      if (bestN) {
+        bestN.used = true;
+        const clamped = clampHoribaPhotoVal(bestN.val);
+        found[targetGas] = clamped;
+        if (!sandwichNums.includes(clamped)) sandwichNums.push(clamped);
+      }
+    } else if (Number.isFinite(unitXBarrier)) {
+      let bestN = null, bestDx = Infinity;
+      for (let j = 0; j < numbers.length; j++) {
+        const n = numbers[j];
+        if (n.used || !validHoribaRawDetected(targetGas, n.val)) continue;
+        if (Math.abs(n.cy - lbl.cy) > 1.10 * Math.max(lbl.h, n.h)) continue;
+        if (n.cx > lbl.cx && n.cx < unitXBarrier && (n.cx - lbl.cx) < bestDx) {
+          bestDx = n.cx - lbl.cx; bestN = n;
+        }
+      }
+      if (bestN) {
+        bestN.used = true;
+        const clamped = clampHoribaPhotoVal(bestN.val);
+        found[targetGas] = clamped;
+        if (!sandwichNums.includes(clamped)) sandwichNums.push(clamped);
+      }
+    }
+  }
+
+  return { found, noMode: detectedNoMode, nums: sandwichNums };
+}
+
+// Parser Testuale per Righe e Riquadri:
+// 1) Estrae tassativamente SOLO il valore tra [Analita] e [Unità: ppm | vol% | %]
+// 2) Converte ogni valore negativo estratto in 0
+// 3) Distingue se sul display è scritto "NO" (noMode = 'NO') oppure "NOx" (noMode = 'NOx')
 function parseHoribaText(rawText) {
-  if (!rawText) return { found: {}, nums: [] };
-  let t = String(rawText)
-    .replace(/[—–]/g, '-')
-    // Ricongiunge decimali spezzati da spazi OCR (es. "134 . 2" -> "134.2", "5 , 62" -> "5,62")
-    .replace(/(\d)\s+([.,])\s*(\d)/g, '$1$2$3')
-    .replace(/(\d)([.,])\s+(\d)/g, '$1$2$3')
-    // Corregge cifre con O al posto di 0 dopo il punto o tra cifre (es. "13O.2" -> "130.2")
-    .replace(/(\d)[Oo](\.\d+)/g, '$10$2')
-    .replace(/(\d\.)[Oo](\d*)/g, '$10$2')
-    // Normalizza nomi gas tipicamente distorti dall'OCR su LCD (100% compatibile con tutti i browser)
-    .replace(/(^|\s)C[0OQ][2zZ](?=\s|$|[:=%(])/gi, '$1CO2')
-    .replace(/(^|\s)N[0OQ][xX×*](?=\s|$|[:=%(])/gi, '$1NOx')
-    .replace(/(^|\s)S[0OQ][2zZ](?=\s|$|[:=%(])/gi, '$1SO2')
-    .replace(/(^|\s)[0OQ]2(?=\s*[:=%]|\s+[-+]?\d|\s+vol|\s*$)/gim, '$1O2')
-    .replace(/(^|\s)C[0O](?=\s*[:=]|\s+[-+]?\d|\s*\(?\s*ppm|\s+S[0O]2|\s+C[0O]2|\s+O2|\s+N[0O])/gi, '$1CO');
+  if (!rawText) return { found: {}, nums: [], noMode: null };
+  let t = normalizeHoribaRawString(rawText)
+    .replace(/(^|\s)-\s+(\d)/g, '$1-$2')
+    .replace(/(\d)\s*([.,])\s*(\d)/g, '$1$2$3')
+    .replace(/(^|[\s+-])[OoQD]([.,]\d)/g, '$10$2')
+    .replace(/(\d[.,])[OoQD](?=\d|\s|$)/g, '$10')
+    .replace(/(^|\s)(S[0O]|C[0O]|N[0O]|[0O])\s+2(?=\s+[-+]?\d)/gim, '$1$22')
+    .replace(/(^|\s)(?:C[0OQ][2zZ]|CD2)(?=\s|$|[:=%(])/gim, '$1CO2')
+    .replace(/(^|\s)(?:N[0OQ][xX×*]|N[0OQ]2)(?=\s|$|[:=%(])/gim, '$1NOx')
+    .replace(/(^|\s)N[0O](?=\s+[-+]?\d|\s+ppm\b|\s*$)/gim, '$1NO')
+    .replace(/(^|\s)(?:S[0OQ][2zZ]|5O2)(?=\s|$|[:=%(])/gim, '$1SO2')
+    .replace(/(^|\s)[0OQ][2zZ](?=\s*[:=%]|\s+[-+]?\d|\s+vol%|\s*$)/gim, '$1O2')
+    .replace(/(^|\s)C[0O](?=\s*[:=]|\s+[-+]?\d|\s+ppm\b|\s*$)/gim, '$1CO');
 
   const tClean = t
     .replace(/\b\d{1,4}[/-]\d{1,2}[/-]\d{1,4}\b/g, ' ')
     .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
-    .replace(/\b0\s*[-~]\s*\d+(?:[.,]\d+)?\s*(?:ppm|%|vol%?)?/gi, ' ');
+    .replace(/\bMEASURE\s+\d+\s*\/\s*\d+/gi, ' ')
+    .replace(/\bPG\s*-\s*\d+/gi, ' ')
+    .replace(/\b0\s*[-~]\s*\d+(?:[.,]\d+)?\s*(?:ppm|vol%|%)?/gi, ' ');
 
   const found = {};
+  const sandwichNums = [];
+  let detectedNoMode = null;
   const lines = tClean.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 
-  // 1) Intestazione multi-colonna / tile seguita da riga valori entro 1..3 righe
-  //    (gestisce righe intermedie "ppm  ppm  ppm" o "vol%  vol%" tipiche di Horiba PG-350!)
+  // PASSO 1 (PRIORITÀ ASSOLUTA): [ANALITA] -> [VALORE NUMERICO] -> [UNITÀ]
+  // Ignora completamente tutto ciò che segue l'unità (----, CAL, ZERO, SPAN, RANGE)
+  const strictDefs = [
+    { gk: 'co2_mis', mode: null,  rx: /(?:^|[^A-Za-z0-9])CO2\s*[:=]?\s*([-+]?\d+(?:[.,]\d+)?)\s*(?:vol%|%)/i },
+    { gk: 'o2_mis',  mode: null,  rx: /(?:^|[^A-Za-z0-9])O2\s*[:=]?\s*([-+]?\d+(?:[.,]\d+)?)\s*(?:vol%|%)/i },
+    { gk: 'ppm_nox', mode: 'NOx', rx: /(?:^|[^A-Za-z0-9])NOx\s*[:=]?\s*([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|mg\/n?m3)\b/i },
+    { gk: 'ppm_nox', mode: 'NO',  rx: /(?:^|[^A-Za-z0-9])NO(?![xX2A-Za-z0-9])\s*[:=]?\s*([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|mg\/n?m3)\b/i },
+    { gk: 'ppm_so2', mode: null,  rx: /(?:^|[^A-Za-z0-9])SO2\s*[:=]?\s*([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|mg\/n?m3)\b/i },
+    { gk: 'ppm_co',  mode: null,  rx: /(?:^|[^A-Za-z0-9])CO(?!2)\s*[:=]?\s*([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|mg\/n?m3)\b/i },
+    { gk: 'co2_mis', mode: null,  rx: /(?:^|[^A-Za-z0-9])CO(?!2)\s*[:=]?\s*([-+]?\d+(?:[.,]\d+)?)\s*vol%/i }
+  ];
+
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+    for (let d = 0; d < strictDefs.length; d++) {
+      const def = strictDefs[d];
+      if (found[def.gk] !== undefined) continue;
+      const m = ln.match(def.rx);
+      if (m) {
+        const vRaw = numOrNull(m[1]);
+        if (validHoribaRawDetected(def.gk, vRaw)) {
+          const clamped = clampHoribaPhotoVal(vRaw);
+          found[def.gk] = clamped;
+          if (def.mode) detectedNoMode = def.mode;
+          if (!sandwichNums.includes(clamped)) sandwichNums.push(clamped);
+        }
+      }
+    }
+  }
+
+  // PASSO 2: Layout a riquadri multi-colonna PG-350 (riga etichette -> riga unità -> riga valori)
   for (let i = 0; i < lines.length - 1; i++) {
     const lnH = lines[i];
     const hits = [];
@@ -4175,10 +4420,10 @@ function parseHoribaText(rawText) {
       let m;
       while ((m = def.hdrG.exec(lnH)) !== null) {
         const tok = m[1];
-        // "502" vale come SO2 solo se sulla stessa riga c'è almeno un altro nome gas con lettere!
         if (/^5[0O]2$/i.test(tok) && !/(?:NO|CO|O2)/i.test(lnH)) continue;
         const s = m.index + (m[0].length - m[1].length), e = m.index + m[0].length;
-        if (!hits.some(h => !(e <= h.s || s >= h.e))) hits.push({ gk: def.gk, s, e });
+        const hMode = def.gk === 'ppm_nox' ? (/[xX×*2]/i.test(tok) ? 'NOx' : 'NO') : null;
+        if (!hits.some(h => !(e <= h.s || s >= h.e))) hits.push({ gk: def.gk, mode: hMode, s, e });
       }
     }
     hits.sort((a, b) => a.s - b.s);
@@ -4186,15 +4431,18 @@ function parseHoribaText(rawText) {
     for (let k = hits.length - 1; k >= 0; k--) {
       stripped = stripped.slice(0, hits[k].s) + ' ' + stripped.slice(hits[k].e);
     }
-    const hdrNums = stripped.match(HORIBA_NUM_G) || [];
-    if (hits.length >= 2 && hdrNums.length === 0) {
+    if (hits.length >= 2 && !(stripped.match(HORIBA_NUM_G) || []).length) {
       for (let step = 1; step <= 3 && (i + step) < lines.length; step++) {
         if (HORIBA_UNIT_ONLY_LINE.test(lines[i + step])) continue;
-        const rawVals = lines[i + step].match(HORIBA_NUM_G) || [];
-        const vals = rawVals.map(numOrNull).filter(v => v !== null);
+        const vals = (lines[i + step].match(HORIBA_NUM_G) || []).map(numOrNull).filter(v => v !== null);
         if (vals.length === hits.length) {
           hits.forEach((h, idx) => {
-            if (found[h.gk] === undefined && validHoribaChannelVal(h.gk, vals[idx])) found[h.gk] = vals[idx];
+            if (found[h.gk] === undefined && validHoribaRawDetected(h.gk, vals[idx])) {
+              const clamped = clampHoribaPhotoVal(vals[idx]);
+              found[h.gk] = clamped;
+              if (h.mode && !detectedNoMode) detectedNoMode = h.mode;
+              if (!sandwichNums.includes(clamped)) sandwichNums.push(clamped);
+            }
           });
           break;
         }
@@ -4202,58 +4450,58 @@ function parseHoribaText(rawText) {
     }
   }
 
-  // 2) Stessa riga: Etichetta -> Valore oppure Valore -> Etichetta
-  for (let i = 0; i < lines.length; i++) {
-    const ln = lines[i];
-    for (let d = 0; d < HORIBA_TEXT_DEFS.length; d++) {
-      const def = HORIBA_TEXT_DEFS[d];
-      if (found[def.gk] !== undefined) continue;
-      const m1 = ln.match(def.after);
-      if (m1) {
-        const v = numOrNull(m1[1]);
-        if (validHoribaChannelVal(def.gk, v)) { found[def.gk] = v; continue; }
-      }
-      const m2 = ln.match(def.before);
-      if (m2) {
-        const v = numOrNull(m2[1]);
-        if (validHoribaChannelVal(def.gk, v)) found[def.gk] = v;
-      }
-    }
-  }
-
-  // 3) Tile verticale singola: Etichetta su riga i, eventuale unità ("ppm" / "vol%") su i+1, valore su i+1 o i+2
+  // PASSO 3: Tile verticale singola (riga etichetta -> eventuale riga unità -> riga valore singolo)
+  const singleTileDefs = [
+    { gk: 'co2_mis', mode: null,  lineH: /^[\s\[\]()|]*CO2(?:\s*(?:vol%|%))?[\s\[\]()|:=-]*$/i },
+    { gk: 'o2_mis',  mode: null,  lineH: /^[\s\[\]()|]*O2(?:\s*(?:vol%|%))?[\s\[\]()|:=-]*$/i },
+    { gk: 'ppm_nox', mode: 'NOx', lineH: /^[\s\[\]()|]*NOx(?:\s*ppm)?[\s\[\]()|:=-]*$/i },
+    { gk: 'ppm_nox', mode: 'NO',  lineH: /^[\s\[\]()|]*NO(?:\s*ppm)?[\s\[\]()|:=-]*$/i },
+    { gk: 'ppm_so2', mode: null,  lineH: /^[\s\[\]()|]*SO2(?:\s*ppm)?[\s\[\]()|:=-]*$/i },
+    { gk: 'ppm_co',  mode: null,  lineH: /^[\s\[\]()|]*CO(?:\s*ppm)?[\s\[\]()|:=-]*$/i }
+  ];
   for (let i = 0; i < lines.length - 1; i++) {
-    for (let d = 0; d < HORIBA_TEXT_DEFS.length; d++) {
-      const def = HORIBA_TEXT_DEFS[d];
+    for (let d = 0; d < singleTileDefs.length; d++) {
+      const def = singleTileDefs[d];
       if (found[def.gk] !== undefined) continue;
       if (def.lineH.test(lines[i])) {
         for (let step = 1; step <= 2 && (i + step) < lines.length; step++) {
           if (step === 2 && !HORIBA_UNIT_ONLY_LINE.test(lines[i + 1])) break;
           const mv = lines[i + step].match(HORIBA_LINE_VAL_PAT);
           if (mv) {
-            const v = numOrNull(mv[1]);
-            if (validHoribaChannelVal(def.gk, v)) { found[def.gk] = v; break; }
+            const vRaw = numOrNull(mv[1]);
+            if (validHoribaRawDetected(def.gk, vRaw)) {
+              const clamped = clampHoribaPhotoVal(vRaw);
+              found[def.gk] = clamped;
+              if (def.mode && !detectedNoMode) detectedNoMode = def.mode;
+              if (!sandwichNums.includes(clamped)) sandwichNums.push(clamped);
+              break;
+            }
           }
         }
       }
     }
   }
 
-  let masked = tClean;
-  for (let d = 0; d < HORIBA_TEXT_DEFS.length; d++) {
-    masked = masked.replace(HORIBA_TEXT_DEFS[d].hdrG, ' ');
-  }
-  const nums = [];
-  const rawNums = masked.match(HORIBA_NUM_G) || [];
-  for (let i = 0; i < rawNums.length; i++) {
-    const v = numOrNull(rawNums[i]);
-    if (v !== null && v >= 0 && v <= 50000 && !nums.includes(v)) nums.push(v);
+  // Raccoglie nei chip cliccabili SOLO i numeri seguiti da un'unità (ppm / vol%), azzerando i negativi
+  const unitRe = /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|vol%|%|mg\/n?m3)\b/gi;
+  let um;
+  while ((um = unitRe.exec(tClean)) !== null) {
+    const vRaw = numOrNull(um[1]);
+    if (vRaw !== null && vRaw >= -200 && vRaw <= 50000) {
+      const clamped = clampHoribaPhotoVal(vRaw);
+      if (!sandwichNums.includes(clamped)) sandwichNums.push(clamped);
+    }
   }
 
-  return { found, nums };
+  if (!detectedNoMode) {
+    if (/(?:^|[^A-Za-z0-9])NOx(?![A-Za-z0-9])/i.test(tClean)) detectedNoMode = 'NOx';
+    else if (/(?:^|[^A-Za-z0-9])NO(?![xX2A-Za-z0-9])/i.test(tClean)) detectedNoMode = 'NO';
+  }
+
+  return { found, nums: sandwichNums, noMode: detectedNoMode };
 }
 
-// Chiamata IA Visione Multimodale (Google Gemini Flash Vision API)
+// Chiamata IA Visione Multimodale (Google Gemini Flash Vision API) con le 3 regole operative
 async function analyzeWithGeminiVisionAI(jpegDataUrl) {
   if (!geminiApiKey || navigator.onLine === false) return null;
   const commaIdx = jpegDataUrl.indexOf(',');
@@ -4261,15 +4509,12 @@ async function analyzeWithGeminiVisionAI(jpegDataUrl) {
   const b64Data = jpegDataUrl.slice(commaIdx + 1);
 
   const promptText = [
-    "Sei un assistente tecnico specializzato in analisi fumi ed emissioni in atmosfera.",
-    "Leggi dall'immagine del display dell'analizzatore (es. Horiba PG-250, PG-300, PG-350, Testo, MRU o report) i valori misurati istantanei o medi (AVE) dei 5 canali gas:",
-    "- o2_mis: O2 in % vol (0..25)",
-    "- co2_mis: CO2 in % vol (0..100)",
-    "- ppm_co: CO in ppm (se sul display è indicato in mg/Nm3 o mg/m3, convertilo in ppm dividendo per 1.2492)",
-    "- ppm_nox: NOx (o NO) in ppm (se indicato in mg/Nm3 come NO2, convertilo in ppm dividendo per 2.0523)",
-    "- ppm_so2: SO2 in ppm (se indicato in mg/Nm3, convertilo in ppm dividendo per 2.8580)",
-    "Ignora fondi scala (es. 0-200, 0-250, 0-500, 0-25), orari, date, temperature e numeri di serie.",
-    "Rispondi SOLO con un oggetto JSON valido con chiavi o2_mis, co2_mis, ppm_co, ppm_nox, ppm_so2 (usa null per i canali non presenti nell'immagine) e all_numbers (array di tutti i numeri letti)."
+    "Sei un assistente tecnico specializzato in analisi fumi ed emissioni in atmosfera (es. Horiba PG-350 / PG-250).",
+    "REGOLA TASSATIVA 1: Per ogni parametro (NO oppure NOx, SO2, CO, CO2, O2) preleva ESCLUSIVAMENTE il valore numerico posto TRA il nome dell'analita a sinistra e l'unità di misura (ppm o vol%) a destra.",
+    "IGNORA TOTALMENTE tutti i numeri posti a destra dell'unità di misura (come le colonne CAL, ZERO, SPAN, RANGE, es. 81, 0,9555, 500, 200, 5), nonché FLOW (L/min), date e orari.",
+    "REGOLA TASSATIVA 2: Se il valore numerico tra analita e unità è negativo (es. -0,2 ppm o -0,25 vol%), restituisci 0.",
+    "REGOLA TASSATIVA 3: Imposta \"no_label\": \"NO\" se sul display il canale ossidi di azoto è scritto \"NO\", oppure \"no_label\": \"NOx\" se è scritto \"NOx\".",
+    "Rispondi SOLO con JSON valido con chiavi: no_label (\"NO\" o \"NOx\"), o2_mis, co2_mis, ppm_co, ppm_nox, ppm_so2 (usa null solo se il canale non compare a schermo)."
   ].join('\n');
 
   const bodyObj = {
@@ -4299,7 +4544,7 @@ async function analyzeWithGeminiVisionAI(jpegDataUrl) {
       });
       clearTimeout(timerId);
       if (!resp.ok) {
-        if (resp.status === 400 || resp.status === 403) break; // Chiave non valida
+        if (resp.status === 400 || resp.status === 403) break;
         continue;
       }
       const json = await resp.json();
@@ -4309,13 +4554,14 @@ async function analyzeWithGeminiVisionAI(jpegDataUrl) {
       if (parsed && typeof parsed === 'object') {
         const found = {};
         ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
-          const v = numOrNull(parsed[k]);
-          if (v !== null && validHoribaChannelVal(k, v)) found[k] = v;
+          const vRaw = numOrNull(parsed[k]);
+          if (vRaw !== null && validHoribaRawDetected(k, vRaw)) {
+            found[k] = clampHoribaPhotoVal(vRaw);
+          }
         });
-        const nums = Array.isArray(parsed.all_numbers)
-          ? parsed.all_numbers.map(numOrNull).filter(v => v !== null && v >= 0 && v <= 50000)
-          : Object.values(found);
-        return { found, nums, model: models[mIdx] };
+        const noLblRaw = String(parsed.no_label || '').trim().toUpperCase();
+        const noMode = (noLblRaw === 'NO') ? 'NO' : (noLblRaw === 'NOX' ? 'NOx' : null);
+        return { found, nums: Object.values(found), noMode, model: models[mIdx] };
       }
     } catch (e) {
       clearTimeout(timerId);
@@ -4342,7 +4588,7 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
   const canUseCloudAi = !forceLocalOnly && !!geminiApiKey && navigator.onLine !== false;
   horibaPhotoState.statusMsg = canUseCloudAi
     ? '✨ Analisi foto con IA Visione Multimodale in corso...'
-    : '🔬 Analisi Smart Multi-Filtro LCD (Auto-Polarità + Anti-Riflesso + 7-Segmenti) in corso...';
+    : '🔬 Isolamento schermo LCD + lettura [Analita → Valore → Unità] in corso...';
 
   freeCanvasMemory(horibaPhotoState.displayCanvas);
   const workCanvas = buildRotatedCanvas(
@@ -4352,26 +4598,39 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
   );
   horibaPhotoState.displayCanvas = workCanvas;
 
-  // Genera JPEG compatto in RAM (usato per IA Visione e, SOLO se "📷 Foto: ON", per salvataggio deciso dall'operatore)
   try {
-    horibaPhotoState.capturedJpegUrl = workCanvas.toDataURL('image/jpeg', 0.80);
+    horibaPhotoState.capturedJpegUrl = workCanvas.toDataURL('image/jpeg', 0.82);
   } catch (e) {
     horibaPhotoState.capturedJpegUrl = '';
   }
   renderSheet();
 
+  // Ritaglia automaticamente il solo rettangolo luminoso dello schermo LCD se circondato da scocca scura
+  const lcdRect = detectHoribaLcdScreenRect(workCanvas);
+  let lcdCropCanvas = null;
+  if (lcdRect && lcdRect.w >= 120 && lcdRect.h >= 90) {
+    lcdCropCanvas = document.createElement('canvas');
+    lcdCropCanvas.width = lcdRect.w;
+    lcdCropCanvas.height = lcdRect.h;
+    lcdCropCanvas.getContext('2d').drawImage(workCanvas, lcdRect.x, lcdRect.y, lcdRect.w, lcdRect.h, 0, 0, lcdRect.w, lcdRect.h);
+  }
+
   // 1) TENTATIVO PRIMARIO CON VERA IA VISIONE MULTIMODALE (se configurata e online)
   if (canUseCloudAi && horibaPhotoState.capturedJpegUrl) {
-    const aiRes = await analyzeWithGeminiVisionAI(horibaPhotoState.capturedJpegUrl);
+    const aiJpeg = lcdCropCanvas ? lcdCropCanvas.toDataURL('image/jpeg', 0.88) : horibaPhotoState.capturedJpegUrl;
+    const aiRes = await analyzeWithGeminiVisionAI(aiJpeg);
     if (aiRes && Object.keys(aiRes.found).length > 0) {
+      freeCanvasMemory(lcdCropCanvas);
       ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
         if (aiRes.found[k] !== undefined) horibaPhotoState.extracted[k] = aiRes.found[k];
       });
+      if (aiRes.noMode) horibaPhotoState.detectedNoMode = aiRes.noMode;
       horibaPhotoState.detectedNums = aiRes.nums.slice(0, 18);
       horibaPhotoState.busy = false;
       horibaPhotoState.engineUsed = 'IA Visione';
       horibaPhotoState.statusType = 'ok';
-      horibaPhotoState.statusMsg = `✨ IA Visione ha riconosciuto ${Object.keys(aiRes.found).length}/5 canali Horiba! Controlla e premi "✓ Applica a Horiba".`;
+      const noNote = horibaPhotoState.detectedNoMode === 'NO' ? ' • Rilevato NO (PM 30,01)' : '';
+      horibaPhotoState.statusMsg = `✨ IA Visione ha letto ${Object.keys(aiRes.found).length}/5 canali tra analita e unità (negativi → 0${noNote})!`;
       renderSheet();
       return;
     } else if (forceCloudAi) {
@@ -4381,38 +4640,39 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
     }
   }
 
-  // 2) MOTORE LOCALE "SMART LCD VISION" MULTI-PASS (4 VARIANTI: RAW, AUTO-POLARITÀ, ANTI-RIFLESSO ADATTIVO, INVERTITO)
-  // Se il ritaglio è piccolo, ingrandisce a >= 980px per rendere nitide le etichette piccole (NOx, SO2, ppm)
-  let ocrBase = workCanvas;
+  // 2) MOTORE LOCALE "SMART LCD VISION": ingrandisce lo schermo LCD ritagliato a ~1350px
+  const srcForOcr = lcdCropCanvas || workCanvas;
+  let ocrBase = srcForOcr;
   let tempUpscaled = null;
-  const maxDim = Math.max(workCanvas.width, workCanvas.height);
-  if (maxDim > 0 && maxDim < 960) {
-    const up = Math.min(2.0, 980 / maxDim);
+  const curW = srcForOcr.width, curH = srcForOcr.height;
+  if (curW > 0 && curW < 1260) {
+    const up = Math.min(2.8, 1360 / curW);
     tempUpscaled = document.createElement('canvas');
-    tempUpscaled.width = Math.round(workCanvas.width * up);
-    tempUpscaled.height = Math.round(workCanvas.height * up);
+    tempUpscaled.width = Math.round(curW * up);
+    tempUpscaled.height = Math.round(curH * up);
     const uCtx = tempUpscaled.getContext('2d');
     uCtx.imageSmoothingEnabled = true;
     uCtx.imageSmoothingQuality = 'high';
-    uCtx.drawImage(workCanvas, 0, 0, tempUpscaled.width, tempUpscaled.height);
+    uCtx.drawImage(srcForOcr, 0, 0, tempUpscaled.width, tempUpscaled.height);
     ocrBase = tempUpscaled;
   }
 
   const votes = { o2_mis: {}, co2_mis: {}, ppm_co: {}, ppm_nox: {}, ppm_so2: {} };
+  const noModeVotes = { NO: 0, NOx: 0 };
   const allNums = [];
   const addVote = (gk, val, weight) => {
-    if (val === undefined || !validHoribaChannelVal(gk, val)) return;
+    if (val === undefined || val === null || !validHoribaChannelVal(gk, val)) return;
     const key = String(val);
     votes[gk][key] = (votes[gk][key] || 0) + weight;
   };
   const collectNums = (arr) => {
-    arr.forEach(n => { if (!allNums.includes(n)) allNums.push(n); });
+    arr.forEach(n => { if (n !== null && !allNums.includes(n)) allNums.push(n); });
   };
   const currentFoundCount = () => ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].filter(k => Object.keys(votes[k]).length > 0).length;
 
-  const variantModes = ['auto_contrast', 'adaptive_auto', 'adaptive_inv', 'raw'];
+  const variantModes = ['adaptive_auto', 'auto_contrast', 'raw', 'adaptive_inv'];
 
-  // 2A) Motore nativo hardware MLKit / TextDetector su tutte e 4 le varianti (~120 ms totali)
+  // 2A) Motore nativo hardware MLKit / TextDetector
   if ('TextDetector' in window) {
     for (let vIdx = 0; vIdx < variantModes.length; vIdx++) {
       const vCanvas = buildSmartOcrVariant(ocrBase, variantModes[vIdx]);
@@ -4436,26 +4696,29 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
               });
             });
           });
-          const spFound = parseHoribaSpatialWords(spWords);
-          const txFound = parseHoribaText(txt);
+          const spRes = parseHoribaSpatialWords(spWords);
+          const txRes = parseHoribaText(txt);
           ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
-            if (spFound[k] !== undefined) addVote(k, spFound[k], 3);
-            if (txFound.found[k] !== undefined) addVote(k, txFound.found[k], 2);
+            if (spRes.found[k] !== undefined) addVote(k, spRes.found[k], 3);
+            if (txRes.found[k] !== undefined) addVote(k, txRes.found[k], 3);
           });
-          collectNums(txFound.nums);
+          if (spRes.noMode) noModeVotes[spRes.noMode] += 3;
+          if (txRes.noMode) noModeVotes[txRes.noMode] += 3;
+          collectNums(spRes.nums);
+          collectNums(txRes.nums);
         }
       } catch (e) {}
       freeCanvasMemory(vCanvas);
     }
   }
 
-  // 2B) Motore WebAssembly Tesseract.js Multi-Pass con PSM 6 (blocco uniforme display)
-  if (currentFoundCount() < 4) {
+  // 2B) Motore WebAssembly Tesseract.js Multi-Pass (PSM 6)
+  if (currentFoundCount() < 5) {
     let worker = null;
     try {
       const Tesseract = await loadTesseractInMemory();
       let passIdx = 0;
-      const tessModes = ['auto_contrast', 'adaptive_auto', 'adaptive_inv'];
+      const tessModes = ['adaptive_auto', 'auto_contrast', 'raw'];
       worker = await Tesseract.createWorker('eng', 1, {
         cacheMethod: 'none',
         logger: (m) => {
@@ -4463,7 +4726,7 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
             const pct = Math.round(((passIdx + m.progress) / tessModes.length) * 100);
             if (pct % 10 === 0) {
               const el = document.getElementById('horiba-ocr-status-el');
-              if (el) el.textContent = `🔬 Lettura Multi-Filtro Display LCD (filtro ${passIdx + 1}/${tessModes.length})... ${Math.min(99, pct)}%`;
+              if (el) el.textContent = `🔬 Lettura Display LCD [Analita → Valore → Unità] (${passIdx + 1}/${tessModes.length})... ${Math.min(99, pct)}%`;
             }
           }
         }
@@ -4487,9 +4750,12 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
           const sp2 = parseHoribaSpatialWords(wList);
           const tx2 = parseHoribaText(ret.data.text || '');
           ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
-            if (sp2[k] !== undefined) addVote(k, sp2[k], 3);
-            if (tx2.found[k] !== undefined) addVote(k, tx2.found[k], 2);
+            if (sp2.found[k] !== undefined) addVote(k, sp2.found[k], 3);
+            if (tx2.found[k] !== undefined) addVote(k, tx2.found[k], 3);
           });
+          if (sp2.noMode) noModeVotes[sp2.noMode] += 3;
+          if (tx2.noMode) noModeVotes[tx2.noMode] += 3;
+          collectNums(sp2.nums);
           collectNums(tx2.nums);
         }
         if (currentFoundCount() >= 5) break;
@@ -4499,6 +4765,7 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
     } catch (e) {
       if (worker) { try { await worker.terminate(); } catch (_) {} }
       freeCanvasMemory(tempUpscaled);
+      freeCanvasMemory(lcdCropCanvas);
       if (currentFoundCount() === 0 && allNums.length === 0) {
         horibaPhotoState.busy = false;
         horibaPhotoState.statusType = 'warn';
@@ -4510,17 +4777,20 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
   }
 
   freeCanvasMemory(tempUpscaled);
+  freeCanvasMemory(lcdCropCanvas);
 
-  // Selezione del valore con voto maggiore per ciascuno dei 5 canali
   const finalFound = {};
   ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
     const entries = Object.entries(votes[k]);
     if (entries.length > 0) {
       entries.sort((a, b) => b[1] - a[1]);
-      finalFound[k] = Number(entries[0][0]);
+      finalFound[k] = clampHoribaPhotoVal(Number(entries[0][0]));
       horibaPhotoState.extracted[k] = finalFound[k];
     }
   });
+
+  if (noModeVotes.NO > noModeVotes.NOx) horibaPhotoState.detectedNoMode = 'NO';
+  else if (noModeVotes.NOx > 0) horibaPhotoState.detectedNoMode = 'NOx';
 
   horibaPhotoState.detectedNums = allNums.slice(0, 18);
   horibaPhotoState.busy = false;
@@ -4529,10 +4799,13 @@ async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = fals
   const cnt = Object.keys(finalFound).length;
   if (cnt > 0) {
     horibaPhotoState.statusType = 'ok';
-    horibaPhotoState.statusMsg = `✅ Rilevati ${cnt}/5 canali Horiba (Multi-Filtro LCD)!${!geminiApiKey ? ' Per foto difficili o inclinate puoi anche attivare "🤖 IA Visione".' : ''}`;
+    const noInfo = horibaPhotoState.detectedNoMode === 'NO'
+      ? ' • Rilevato "NO" a schermo (commuta casella e calcoli in NO • PM 30,01)'
+      : (horibaPhotoState.detectedNoMode === 'NOx' ? ' • Modalità NOx (PM 46,00)' : '');
+    horibaPhotoState.statusMsg = `✅ Estratti ${cnt}/5 canali tra analita e unità (eventuali negativi → 0)${noInfo}!`;
   } else {
     horibaPhotoState.statusType = 'warn';
-    horibaPhotoState.statusMsg = '⚠️ Etichette gas non leggibili: avvicina lo schermo nel mirino verde, tocca i numeri estratti qui sotto oppure attiva "🤖 IA Visione".';
+    horibaPhotoState.statusMsg = '⚠️ Avvicina lo schermo nel mirino verde, tocca i numeri rilevati sotto oppure attiva "🤖 IA Visione".';
   }
   renderSheet();
 }
@@ -4544,10 +4817,12 @@ function handleHoribaLiveTextPaste(raw) {
   ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
     if (parsed.found[k] !== undefined) { horibaPhotoState.extracted[k] = parsed.found[k]; cnt++; }
   });
+  if (parsed.noMode) horibaPhotoState.detectedNoMode = parsed.noMode;
   parsed.nums.forEach(n => { if (!horibaPhotoState.detectedNums.includes(n)) horibaPhotoState.detectedNums.push(n); });
   if (cnt > 0) {
     horibaPhotoState.statusType = 'ok';
-    horibaPhotoState.statusMsg = `✅ Estratti ${cnt} canali dal testo scansionato! Premi "✓ Applica a Horiba".`;
+    const noInfo = horibaPhotoState.detectedNoMode === 'NO' ? ' (rilevato NO → PM 30,01)' : '';
+    horibaPhotoState.statusMsg = `✅ Estratti ${cnt} canali tra analita e unità (negativi → 0)${noInfo}! Premi "✓ Applica a Horiba".`;
     renderSheet();
   }
 }
@@ -4558,26 +4833,26 @@ function setHoribaActiveTarget(key) {
 
 function updateHoribaExtractedField(key, val) {
   const n = numOrNull(val);
-  horibaPhotoState.extracted[key] = (val === '') ? '' : (n !== null ? n : val);
+  horibaPhotoState.extracted[key] = (val === '') ? '' : (n !== null ? clampHoribaPhotoVal(n) : val);
 }
 
 function assignHoribaChipNumber(numVal) {
   const k = horibaPhotoState.activeTargetKey || 'o2_mis';
-  horibaPhotoState.extracted[k] = numVal;
+  horibaPhotoState.extracted[k] = clampHoribaPhotoVal(numVal);
   const order = ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'];
   const nextIdx = (order.indexOf(k) + 1) % order.length;
   horibaPhotoState.activeTargetKey = order[nextIdx];
   renderSheet();
 }
 
-// Assegnazione rapida nell'ordine standard a 5 riquadri Horiba PG-350 (NOx, SO2, CO, CO2, O2)
 function assignDetectedInPg350Order() {
   const nums = horibaPhotoState.detectedNums;
   const order = ['ppm_nox', 'ppm_so2', 'ppm_co', 'co2_mis', 'o2_mis'];
   let k = 0;
   for (let i = 0; i < nums.length && k < order.length; i++) {
-    if (validHoribaChannelVal(order[k], nums[i])) {
-      horibaPhotoState.extracted[order[k]] = nums[i];
+    const v = clampHoribaPhotoVal(nums[i]);
+    if (validHoribaChannelVal(order[k], v)) {
+      horibaPhotoState.extracted[order[k]] = v;
       k++;
     }
   }
@@ -4586,9 +4861,14 @@ function assignDetectedInPg350Order() {
 
 function applyHoribaPhotoValues() {
   const keys = ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'];
+  if (horibaPhotoState.detectedNoMode === 'NO' || horibaPhotoState.detectedNoMode === 'NOx') {
+    appState.horiba.param_no = horibaPhotoState.detectedNoMode;
+  }
   let applied = 0;
   keys.forEach(k => {
-    const v = numOrNull(horibaPhotoState.extracted[k]);
+    const rawExt = horibaPhotoState.extracted[k];
+    if (rawExt === '' || rawExt === null || rawExt === undefined) return;
+    const v = clampHoribaPhotoVal(numOrNull(rawExt));
     if (v !== null && validHoribaChannelVal(k, v)) {
       appState.horiba[k] = v;
       applied++;
@@ -4599,12 +4879,14 @@ function applyHoribaPhotoValues() {
     return;
   }
   saveActiveSessionToLocal();
+  const modeMsg = (appState.horiba.param_no === 'NO')
+    ? ' • Modalità NO (PM 30,01) attiva'
+    : ' • Modalità NOx (PM 46,00) attiva';
   resetHoribaPhotoState();
   renderSheet();
-  showToast('✅ Dati Horiba applicati', `Trasferiti ${applied} canali analizzatore e liberata la RAM video.`);
+  showToast('✅ Dati Horiba applicati', `Trasferiti ${applied} canali${modeMsg}.`);
 }
 
-// Fotocamera rapida da campo dentro 💾 File (attiva solo quando l'operatore mette "📷 Foto: ON")
 async function startFieldPhotoCamera() {
   if (!savePhotosEnabled) {
     toggleSavePhotoOption();
@@ -4828,7 +5110,8 @@ function renderGuidaUnified(root, c) {
           ${fRow(true,  'Incertezza estesa portata', 'U(q) = √(0,38² + (0,102·qv)²)', 'm³/h (k=2, UNI EN ISO 16911-1)', 'PORTATA • B87', fmtIt(c.portata.u_port, 1, true))}
 
           ${fSec('5. ANALIZZATORE HORIBA, FID E ISOCIN.')}
-          ${fRow(false, 'Conversione ppm → mg/Nm³', 'C = ppm · PM / 22,414', 'CO (PM 28), NOx (46), SO2 (64,06)', 'HORIBA • B16', fmtIt(c.horiba.co_raw, 1))}
+          ${fRow(false, 'Conversione CO / SO2 (ppm → mg/Nm³)', 'C = ppm · PM / 22,414', 'CO (PM 28,00), SO2 (PM 64,06)', 'HORIBA • B16', fmtIt(c.horiba.co_raw, 1))}
+          ${fRow(true, `Conversione ${c.horiba.no_lbl} (ppm → mg/Nm³)`, c.horiba.is_no_mode ? 'C = ppm_NO · 30,01 / 22,414' : 'C = ppm_NOx · 46,00 / 22,414', c.horiba.is_no_mode ? 'Monossido di azoto NO (PM 30,01 g/mol)' : 'Ossidi di azoto NOx come NO2 (PM 46,00 g/mol)', `HORIBA • ${c.horiba.no_lbl}`, fmtIt(c.horiba.nox_raw, 1))}
           ${fRow(true,  'Correzione O2 riferimento', 'Crif = C · (21 − O2rif) / (21 − O2mis)', 'Attiva quando Riferimento O2 = ON', 'HORIBA • B13', fmtIt(c.horiba.co_rif, 1))}
           ${fRow(false, 'TOC su base secca', 'TOCs = TOC / (1 − h/100)', 'Normalizzazione assoluta H2O da PORTATA (mg/Nm³)', 'Fid • B13', fmtIt(c.fid.toc_dry, 2))}
           ${fRow(true,  "Portata umida all'ugello", 'Qu = v · π · (d/2)² · 0,06', 'L/min alle condizioni del camino (ugelli 4–14 mm)', 'Isocin. • Col. C', fmtIt(c.isocinetismo.qu_ugello, 2))}
@@ -4864,7 +5147,7 @@ function renderGuidaUnified(root, c) {
         </div>
         <div class="panel-box">
           <h3>📦 Copia Offline &amp; Diagnostica</h3>
-          <p>Scarica il file autonomo <code>EmiCheck_offline.html</code> oppure riesegui i 12 test di verifica su formule, filtro LCD/IA e limite di 10 MB.</p>
+          <p>Scarica il file autonomo <code>EmiCheck_offline.html</code> oppure riesegui i 13 test di verifica su formule, estrazione [Analita → Valore → Unità], NO/NOx e limite di 10 MB.</p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
             <button type="button" class="btn-tool primary" onclick="downloadStandaloneHTML()">⬇ Scarica EmiCheck_offline.html</button>
             <button type="button" class="btn-tool test-ok" onclick="runSelfTests(true)">▶ Riesegui Auto-Test (${passedCount}/${lastTestResults.length})</button>
@@ -4901,9 +5184,9 @@ function renderGuidaUnified(root, c) {
           <td class="c-surface lbl-in">Con <strong>📷 Foto: OFF</strong> le foto vengono elaborate solo in RAM senza salvarle; attivando <strong>📷 Foto: ON</strong> puoi salvare in archivio o scaricare in <code>.jpg</code> le foto che decidi di fare.</td>
         </tr>
         <tr class="row-odd">
-          <td class="c-surface lbl-calc">IA Visione + Multi-Filtro LCD</td>
-          <td class="cell-input">✨ Dual Engine</td>
-          <td class="c-surface lbl-in">In <strong>Horiba</strong> il mirino ritaglia solo lo schermo ad alta definizione combinando il motore offline a <strong>4 filtri LCD</strong> (auto-polarità scuro/chiaro + anti-riflesso + 7-segmenti) e l'opzione <strong>✨ IA Visione Gemini</strong> per display difficili.</td>
+          <td class="c-surface lbl-calc">Regole Foto Horiba &amp; NO / NOx</td>
+          <td class="cell-input">✨ Smart Parse</td>
+          <td class="c-surface lbl-in">Preleva <strong>solo il numero posto tra analita e unità</strong> (<code>ppm</code> / <code>vol%</code>) ignorando <em>CAL/ZERO/SPAN/RANGE</em>; <strong>i valori negativi vengono impostati a 0</strong>; se a schermo compare <strong>NO</strong> al posto di <strong>NOx</strong> commuta automaticamente casella e calcoli su <strong>NO (PM 30,01)</strong>.</td>
         </tr>
 
         ${rowSep()}
@@ -4978,8 +5261,8 @@ function renderSheet() {
           ${rowSecHdr('2. CONCENTRAZIONI E FLUSSI DI MASSA — ANALIZZATORE HORIBA')}
           ${rowFormula(false, 'CO rif./corr. O2 (mg/Nm3)', fmtIt(c.horiba.co_rif, 1), 'UNI EN 15058:2017 (base secca)')}
           ${rowSummary('Flusso Massa CO (kg/h)', fmtIt(c.horiba.kgh_co, 3), fmtMassNote('Flusso orario CO', c.horiba.gh_co))}
-          ${rowFormula(false, 'NOx rif./corr. O2 (mg/Nm3)', fmtIt(c.horiba.nox_rif, 1), 'UNI EN 14792:2017 (espresso come NO2)')}
-          ${rowSummary('Flusso Massa NOx (kg/h)', fmtIt(c.horiba.kgh_nox, 3), fmtMassNote('Flusso orario NOx', c.horiba.gh_nox))}
+          ${rowFormula(false, `${c.horiba.no_lbl} rif./corr. O2 (mg/Nm3)`, fmtIt(c.horiba.nox_rif, 1), c.horiba.is_no_mode ? 'UNI EN 14792:2017 (Monossido di azoto NO • PM 30,01)' : 'UNI EN 14792:2017 (espresso come NO2 • PM 46,00)')}
+          ${rowSummary(`Flusso Massa ${c.horiba.no_lbl} (kg/h)`, fmtIt(c.horiba.kgh_nox, 3), fmtMassNote(`Flusso orario ${c.horiba.no_lbl}`, c.horiba.gh_nox))}
           ${rowFormula(false, 'SO2 rif./corr. O2 (mg/Nm3)', fmtIt(c.horiba.so2_rif, 1), 'UNI EN 14791 / UNI 10393 (base secca)')}
           ${rowSummary('Flusso Massa SO2 (kg/h)', fmtIt(c.horiba.kgh_so2, 3), fmtMassNote('Flusso orario SO2', c.horiba.gh_so2))}
           ${rowSep()}
@@ -5163,7 +5446,7 @@ function renderSheet() {
       <div class="horiba-chip-bar">
         <span><strong>Numeri rilevati</strong> (tocca una casella sotto e poi il numero):</span>
         ${ps.detectedNums.map(n => `<button type="button" class="horiba-num-chip" onclick="assignHoribaChipNumber(${n})">${escHtml(fmtIt(n, 2).replace(/,00$/, ''))}</button>`).join('')}
-        ${ps.detectedNums.length >= 3 ? `<button type="button" class="btn-tool test-ok" style="font-size:11px;padding:3px 8px;" onclick="assignDetectedInPg350Order()" title="Assegna i numeri nell'ordine NOx, SO2, CO, CO2, O2">⚡ Ordine PG-350</button>` : ''}
+        ${ps.detectedNums.length >= 3 ? `<button type="button" class="btn-tool test-ok" style="font-size:11px;padding:3px 8px;" onclick="assignDetectedInPg350Order()" title="Assegna i numeri nell'ordine NO/NOx, SO2, CO, CO2, O2">⚡ Ordine PG-350</button>` : ''}
       </div>` : '';
 
     const aiSetupHtml = !ps.showAiSetup ? '' : `
@@ -5177,12 +5460,15 @@ function renderSheet() {
         </div>
       </div>`;
 
+    const isNoMode = c.horiba.is_no_mode;
+    const noLbl    = c.horiba.no_lbl;
+    const previewNoLbl = ps.detectedNoMode || noLbl;
     const exFields = [
-      ['o2_mis',  '% O2 estratto',   '0.01'],
-      ['co2_mis', '% CO2 estratto',  '0.01'],
-      ['ppm_co',  'ppm CO estratto', '0.1'],
-      ['ppm_nox', 'ppm NOx estratto','0.1'],
-      ['ppm_so2', 'ppm SO2 estratto','0.1']
+      ['o2_mis',  '% O2 estratto',              '0.01'],
+      ['co2_mis', '% CO2 estratto',             '0.01'],
+      ['ppm_co',  'ppm CO estratto',            '0.1'],
+      ['ppm_nox', `ppm ${previewNoLbl} estratto`, '0.1'],
+      ['ppm_so2', 'ppm SO2 estratto',           '0.1']
     ];
 
     const hasFrame = !!ps.displayCanvas;
@@ -5266,7 +5552,7 @@ function renderSheet() {
             onfocus="setHoribaActiveTarget('${k}')"
             onchange="updateHoribaExtractedField('${k}', this.value)" />
         </td>
-        <td class="c-surface note-cell">${ps.extracted[k] !== '' ? 'Pronto da applicare a Horiba' : 'Vuoto = mantiene il valore attuale'}</td>
+        <td class="c-surface note-cell">${ps.extracted[k] !== '' ? (k === 'ppm_nox' && ps.detectedNoMode === 'NO' ? 'Rilevato NO a schermo → imposta casella ppm NO (PM 30,01)' : 'Tra analita e unità (negativi → 0) • Pronto da applicare') : 'Vuoto = mantiene il valore attuale'}</td>
       </tr>`).join('')}
       <tr class="row-odd">
         <td class="c-surface lbl-in">SCANSIONA / INCOLLA TESTO (OFFLINE)</td>
@@ -5284,9 +5570,14 @@ function renderSheet() {
         <td class="note-sum">Compila i canali Horiba e chiude il lettore liberando la RAM</td>
       </tr>`;
 
+    const noteNoRif = isNoMode
+      ? ((isO2Off ? 'Monossido NO (PM 30,01) a O2 misurato' : 'Monossido NO (PM 30,01) • Corretto a O2 rif.')
+         + (Number.isFinite(c.horiba.nox_as_no2_rif) ? ` • Equiv. come NO2: ${fmtIt(c.horiba.nox_as_no2_rif, 1)} mg/Nm³` : ''))
+      : (isO2Off ? 'Come NO2 (PM 46,00) a O2 misurato (Rif. O2 OFF)' : 'Come NO2 (PM 46,00) • Corretto a O2 di riferimento');
+
     root.innerHTML = `
-      <div class="sheet-banner">EMICHECK — ANALIZZATORE HORIBA (CO2, O2, CO, NOx, SO2)</div>
-      <div class="sheet-subtitle">Rif. 0 °C, 101,325 kPa secco • Lettura Display con IA Visione &amp; Multi-Filtro LCD</div>
+      <div class="sheet-banner">EMICHECK — ANALIZZATORE HORIBA (CO2, O2, CO, ${escHtml(noLbl)}, SO2)</div>
+      <div class="sheet-subtitle">Rif. 0 °C, 101,325 kPa secco • Estrazione [Analita → Valore → Unità], Negativi → 0 &amp; Auto NO/NOx</div>
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
         <tbody>
@@ -5298,7 +5589,7 @@ function renderSheet() {
                 ${ps.open ? '✕ Chiudi Lettore Foto' : (geminiApiKey ? '✨ Leggi da Foto (IA Attiva)' : '📷 Leggi da Foto / Display')}
               </button>
             </td>
-            <td class="note-sum">Estrae O2, CO2, CO, NOx, SO2 (salva foto solo se "📷 Foto: ON" in alto)</td>
+            <td class="note-sum">Preleva solo il valore tra analita e unità, azzera i negativi e riconosce NO / NOx</td>
           </tr>
           ${photoPanelHtml}
           ${rowSelect(false, 'RIFERIMENTO O2 GLOBALE (ON/OFF)', 'horiba', 'rif_o2_globale', h.rif_o2_globale, ['ON', 'OFF'], isO2Off ? 'OFF = usa tenore di O2 misurato' : 'ON = normalizza concentrazioni a O2 rif.', { greyWhenOff: true })}
@@ -5306,21 +5597,22 @@ function renderSheet() {
           ${rowInputNum(false, '% O2 (secco) manuale/misurato', 'horiba', 'o2_mis', h.o2_mis, 'UNI EN 14789:2017 (% vol. secco misurato)', { step: '0.01' })}
           ${rowInputNum(true,  '% CO2 (secco)', 'horiba', 'co2_mis', h.co2_mis, 'UNI ISO 12039:2019 (% vol. secco)', { step: '0.01' })}
           ${rowInputNum(false, 'ppm CO', 'horiba', 'ppm_co', h.ppm_co, 'UNI EN 15058:2017 (lettura secca)', { step: '0.1' })}
-          ${rowInputNum(true,  'ppm NOx', 'horiba', 'ppm_nox', h.ppm_nox, 'UNI EN 14792:2017 (lettura secca)', { step: '0.1' })}
-          ${rowInputNum(false, 'ppm SO2', 'horiba', 'ppm_so2', h.ppm_so2, 'UNI EN 14791:2017 / UNI 10393', { step: '0.1' })}
+          ${rowSelect(true,  'PARAMETRO OSSIDI DI AZOTO', 'horiba', 'param_no', h.param_no, ['NOx', 'NO'], isNoMode ? 'NO a schermo: calcoli adeguati a Monossido di Azoto (PM 30,01 g/mol)' : 'NOx a schermo: calcoli espressi come NO2 (PM 46,00 g/mol)')}
+          ${rowInputNum(false, `ppm ${noLbl}`, 'horiba', 'ppm_nox', h.ppm_nox, isNoMode ? 'UNI EN 14792:2017 — Monossido di azoto NO (PM 30,01 • lettura secca)' : 'UNI EN 14792:2017 — Ossidi di azoto NOx (PM 46,00 come NO2 • lettura secca)', { step: '0.1' })}
+          ${rowInputNum(true,  'ppm SO2', 'horiba', 'ppm_so2', h.ppm_so2, 'UNI EN 14791:2017 / UNI 10393', { step: '0.1' })}
 
           ${rowSecHdr('2. CONCENTRAZIONI HORIBA (mg/Nm3 SECCO)')}
           ${rowSummary('mg/Nm3 CO rif./corr. O2', fmtIt(c.horiba.co_rif, 1), isO2Off ? 'A O2 misurato (Rif. O2 OFF)' : 'Corretto a O2 di riferimento', 'val-sum')}
-          ${rowSummary('mg/Nm3 NOx rif./corr. O2', fmtIt(c.horiba.nox_rif, 1), isO2Off ? 'Come NO2 a O2 misurato (Rif. O2 OFF)' : 'Come NO2 • Corretto a O2 di riferimento', 'val-sum')}
+          ${rowSummary(`mg/Nm3 ${noLbl} rif./corr. O2`, fmtIt(c.horiba.nox_rif, 1), noteNoRif, 'val-sum')}
           ${rowSummary('mg/Nm3 SO2 rif./corr. O2', fmtIt(c.horiba.so2_rif, 1), isO2Off ? 'A O2 misurato (Rif. O2 OFF)' : 'Corretto a O2 di riferimento', 'val-sum')}
           ${rowFormula(false, 'mg/Nm3 CO (a O2 misurato)', fmtIt(c.horiba.co_raw, 1), 'Concentrazione secca tal quale', isO2Off)}
-          ${rowFormula(true,  'mg/Nm3 NOx (a O2 misurato)', fmtIt(c.horiba.nox_raw, 1), 'Concentrazione secca tal quale (come NO2)', isO2Off)}
+          ${rowFormula(true,  `mg/Nm3 ${noLbl} (a O2 misurato)`, fmtIt(c.horiba.nox_raw, 1), isNoMode ? 'Concentrazione secca NO tal quale (PM 30,01)' : 'Concentrazione secca tal quale (come NO2, PM 46,00)', isO2Off)}
           ${rowFormula(false, 'mg/Nm3 SO2 (a O2 misurato)', fmtIt(c.horiba.so2_raw, 1), 'Concentrazione secca tal quale', isO2Off)}
 
           ${rowSecHdr('3. FLUSSO DI MASSA HORIBA (kg/h e g/h)')}
           ${rowFormula(false, 'PORTATA SECCA NORM. (Nm3/h)', fmtIt(c.portata.qn_secca, 1, true), 'UNI EN ISO 16911-1 (da foglio PORTATA)')}
           ${rowSummary('Flusso Massa CO (kg/h)', fmtIt(c.horiba.kgh_co, 3), fmtMassNote('UNI EN 15058:2017', c.horiba.gh_co), 'val-sum')}
-          ${rowSummary('Flusso Massa NOx (kg/h)', fmtIt(c.horiba.kgh_nox, 3), fmtMassNote('UNI EN 14792:2017 (come NO2)', c.horiba.gh_nox), 'val-sum')}
+          ${rowSummary(`Flusso Massa ${noLbl} (kg/h)`, fmtIt(c.horiba.kgh_nox, 3), fmtMassNote(isNoMode ? 'UNI EN 14792:2017 (Monossido NO • PM 30,01)' : 'UNI EN 14792:2017 (come NO2 • PM 46,00)', c.horiba.gh_nox), 'val-sum')}
           ${rowSummary('Flusso Massa SO2 (kg/h)', fmtIt(c.horiba.kgh_so2, 3), fmtMassNote('UNI EN 14791 / UNI 10393', c.horiba.gh_so2), 'val-sum')}
         </tbody>
       </table>`;
@@ -5634,7 +5926,7 @@ function openInstallAssistant() {
 }
 
 function updateField(sec, key, rawVal) {
-  const stringFields = ['tipo_camino','origine_gas','regola_punti','modalita_dp','rif_o2_globale','metanici_on','non_metanici_on','ch4_on','derivata_on','mostra_calcoli','o2_rif_man','vol_der'];
+  const stringFields = ['tipo_camino','origine_gas','regola_punti','modalita_dp','rif_o2_globale','param_no','metanici_on','non_metanici_on','ch4_on','derivata_on','mostra_calcoli','o2_rif_man','vol_der'];
   if (stringFields.includes(key)) {
     appState[sec][key] = rawVal;
   } else if (sec === 'isocinetismo' && key === 'ugello') {
@@ -5931,6 +6223,58 @@ function runSelfTests(notifyUser = false) {
     name: '12. Pre-elaborazione Display Scuro Anti-Riflesso & Controllo Foto Barra',
     pass: bPx < 50 && bgPx > 200 && !!document.getElementById('btn-save-photo-top'),
     detail: `Display scuro invertito in inchiostro (${bPx}) su sfondo bianco (${bgPx}) • Tasto Foto Barra attivo`
+  });
+
+  // T13: Regola [Analita → Valore → Unità] su schermate reali PG-350, Negativi → 0 e Commutazione NO (PM 30,01) vs NOx (PM 46,00)
+  const pg350CalScreen = [
+    'CALIBRATION  2026/10/08 12:28',
+    'LINE MEAS   FLOW 0,5L/min',
+    'CAL   ZERO   SPAN',
+    'NO    0,0 ppm   ----   1    1,0670',
+    'SO₂  -0,2 ppm   ----   4    1,0025',
+    'CO    0,1 ppm   ----   1    0,9816',
+    'CO₂ -0,25 vo1%  ----   1    1,0369',
+    'O₂   1,21 vo1%  ----   81   0,9555'
+  ].join('\n');
+  const pg350MeasScreen = [
+    'MEASURE 1/4   2011/06/06 10:25',
+    'FLOW 0.5L/min   RANGE',
+    'NO    449.8 ppm   500',
+    'SO2    58.9 ppm   200',
+    'CO    133.2 ppm   200',
+    'CO2    0.32 vol%    5',
+    'O2     0.78 vol%    5'
+  ].join('\n');
+  const pCal  = parseHoribaText(pg350CalScreen);
+  const pMeas = parseHoribaText(pg350MeasScreen);
+  const sNo = cloneObj(TEST_BASE_STATE);
+  sNo.horiba.param_no = 'NO';
+  sNo.horiba.ppm_nox  = 449.8;
+  const rNo = computeAll(sNo);
+  const sNox = cloneObj(sNo);
+  sNox.horiba.param_no = 'NOx';
+  const rNox = computeAll(sNox);
+
+  const passCal = pCal.noMode === 'NO'
+    && near(pCal.found.ppm_nox, 0.0, 1e-4)
+    && near(pCal.found.ppm_so2, 0.0, 1e-4)
+    && near(pCal.found.ppm_co,  0.1, 1e-4)
+    && near(pCal.found.co2_mis, 0.0, 1e-4)
+    && near(pCal.found.o2_mis,  1.21, 1e-4);
+  const passMeas = pMeas.noMode === 'NO'
+    && near(pMeas.found.ppm_nox, 449.8, 1e-3)
+    && near(pMeas.found.ppm_so2, 58.9,  1e-3)
+    && near(pMeas.found.ppm_co,  133.2, 1e-3)
+    && near(pMeas.found.co2_mis, 0.32,  1e-3)
+    && near(pMeas.found.o2_mis,  0.78,  1e-3);
+  const passNoCalc = rNo.horiba.no_lbl === 'NO'
+    && near(rNo.horiba.nox_raw, 449.8 * 30.01 / 22.414, 1e-2)
+    && near(rNox.horiba.nox_raw, 449.8 * 46.0 / 22.414, 1e-2);
+
+  results.push({
+    name: '13. Regola [Analita→Valore→Unità], Negativi→0 & Adeguamento NO (PM 30,01)',
+    pass: passCal && passMeas && passNoCalc,
+    detail: `Foto1: SO2(-0,2)→0, CO2(-0,25)→0, O2→1,21 • Foto2: NO→449,8 (${fmtIt(rNo.horiba.nox_raw,1)} mg/Nm³ NO vs ${fmtIt(rNox.horiba.nox_raw,1)} NOx)`
   });
 
   lastTestResults = results;

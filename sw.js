@@ -1,4 +1,4 @@
-const CACHE_NAME = 'emicheck-native-v9';
+const CACHE_NAME = 'emicheck-native-v10';
 const ASSETS = [
   './',
   './index.html',
