@@ -3,7 +3,7 @@
   "name": "EmiCheck v2.5 — Calcolatore Emissioni in Atmosfera",
   "short_name": "EmiCheck",
   "version": "2.5",
-  "description": "EmiCheck v2.5: applicazione per campionamento emissioni in atmosfera senza salvataggio di dati locali (Portata Pitot UNI 16911-1, Umidità UNI 14790, Horiba + Foto OCR, Fid con allerta TOC, Isocin. UNI 13284-1 e Metodi + Timer).",
+  "description": "EmiCheck v2.5: calcolatore emissioni in atmosfera solo in RAM (zero dati e zero foto salvate sul telefono; Portata Pitot UNI 16911-1, Umidità UNI 14790, Horiba + Fotocamera Live RAM, Fid con allerta TOC, Isocin. UNI 13284-1 e Metodi + Timer).",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
