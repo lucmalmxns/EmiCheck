@@ -1,9 +1,8 @@
 {
   "id": "./index.html",
-  "name": "EmiCheck v2.5 — Calcolatore Emissioni in Atmosfera",
+  "name": "EmiCheck — Calcolatore Emissioni in Atmosfera",
   "short_name": "EmiCheck",
-  "version": "2.5",
-  "description": "EmiCheck v2.5: calcolatore emissioni in atmosfera con salvataggio sessione e file locali limitato a max 10 MB e Fotocamera Live Horiba solo in RAM (zero foto salvate sul telefono).",
+  "description": "EmiCheck: calcolatore emissioni in atmosfera con salvataggio locale fino a 10 MB, opzione salvataggio foto e lettura display Horiba con IA Visione e Multi-Filtro LCD.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -24,31 +23,31 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "icon-192.png?v=9",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "icon-512.png?v=9",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-maskable-512.png",
+      "src": "icon-maskable-512.png?v=9",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "apple-touch-icon.png",
+      "src": "apple-touch-icon.png?v=9",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-192.svg",
+      "src": "icon-192.svg?v=9",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
@@ -56,18 +55,18 @@
   ],
   "screenshots": [
     {
-      "src": "screenshot-mobile.png",
+      "src": "screenshot-mobile.png?v=9",
       "sizes": "540x960",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "EmiCheck v2.5 — Vista Smartphone Campo"
+      "label": "EmiCheck — Vista Smartphone Campo"
     },
     {
-      "src": "screenshot-wide.png",
+      "src": "screenshot-wide.png?v=9",
       "sizes": "1280x720",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "EmiCheck v2.5 — Quadro Sinottico Desktop"
+      "label": "EmiCheck — Quadro Sinottico Desktop"
     }
   ],
   "shortcuts": [
@@ -77,7 +76,7 @@
       "url": "./index.html#PORTATA",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "icon-192.png?v=9",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -89,7 +88,7 @@
       "url": "./index.html#ISOCINETISMO",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "icon-192.png?v=9",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -101,7 +100,7 @@
       "url": "./index.html#METODI",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "icon-192.png?v=9",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -113,7 +112,7 @@
       "url": "./index.html#RIEPILOGO",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "icon-192.png?v=9",
           "sizes": "192x192",
           "type": "image/png"
         }

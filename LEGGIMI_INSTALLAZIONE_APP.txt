@@ -1,18 +1,18 @@
 ======================================================================
-EMICHECK v2.5 — PACCHETTO "VERA APP" (SENZA CARTA DI CREDITO)
+EMICHECK — PACCHETTO "VERA APP" (SENZA CARTA DI CREDITO)
 ======================================================================
 
 Perché si apriva il "Visualizzatore HTML" sul telefono?
 Quando tocchi un file .html su WhatsApp o nei Download, Android e iOS lo
 aprono come documento di testo con un visualizzatore bloccato.
 
-Con questo pacchetto puoi installare EmiCheck v2.5 come VERA APP con icona
+Con questo pacchetto puoi installare EmiCheck come VERA APP con icona
 sulla schermata Home a costo zero e SENZA inserire alcuna carta di credito.
 
 ----------------------------------------------------------------------
 1) SU SMARTPHONE ANDROID E IPHONE TRAMITE GITHUB PAGES (ZERO CARTA)
 ----------------------------------------------------------------------
-1. Estrai questa cartella ZIP sul PC (es. in Documenti\EmiCheck_v2.5).
+1. Estrai questa cartella ZIP sul PC (es. in Documenti\EmiCheck).
 2. Vai su https://github.com e accedi o registrati col piano gratuito
    "Free" (richiede solo email e password, NESSUNA carta di credito).
 3. Clicca "+" in alto a destra -> "New repository":
@@ -46,5 +46,5 @@ sulla schermata Home a costo zero e SENZA inserire alcuna carta di credito.
 ----------------------------------------------------------------------
 1. Estrai questa cartella sul PC.
 2. Fai doppio clic su: Crea_Icona_EmiCheck_su_Desktop.vbs
-   -> Crea sul Desktop l'icona ufficiale "EmiCheck v2.5" che apre l'app in
+   -> Crea sul Desktop l'icona ufficiale "EmiCheck" che apre l'app in
       una finestra programma indipendente senza schede del browser!

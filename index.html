@@ -5,15 +5,15 @@
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0B2545">
+<meta name="theme-color" content="#0C2644">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EmiCheck">
-<title>EmiCheck v2.5 — Calcolatore Emissioni in Atmosfera</title>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="icon" type="image/svg+xml" href="icon-192.svg">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<title>EmiCheck — Calcolatore Emissioni in Atmosfera</title>
+<link rel="manifest" href="manifest.json?v=9">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=9">
+<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=9">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=9">
 <style>
   :root {
     --banner-bg: #0B2545;
@@ -1068,7 +1068,7 @@
     letter-spacing: 0.5px;
   }
 
-  /* === SCHEDA METODI UNIFORMATA AGLI ALTRI FOGLI (v2.5) === */
+  /* === SCHEDA METODI UNIFORMATA AGLI ALTRI FOGLI === */
   .wb-table.met-table col.col-m1 { width: 16%; }
   .wb-table.met-table col.col-m2 { width: 16%; }
   .wb-table.met-table col.col-m3 { width: 15%; }
@@ -1203,7 +1203,7 @@
     margin-left: auto;
   }
 
-  /* === OTTIMIZZAZIONI V2.5 COMPATTA: ZERO PULL-TO-REFRESH, BARRA UNICA, LIVE CAM RAM & GUIDA === */
+  /* === OTTIMIZZAZIONI COMPATTA: ZERO PULL-TO-REFRESH, BARRA UNICA, LIVE CAM RAM & GUIDA === */
   html, body {
     overscroll-behavior-y: contain;
   }
@@ -1433,57 +1433,169 @@
     font-weight: 700;
     margin-left: 4px;
   }
+
+  /* === NUOVO LOGO APP, MIRINO DISPLAY IA VISIONE & ARCHIVIO FOTO OPERATORE === */
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    overflow: hidden;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 8px;
+  }
+  .brand-logo-img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+    border-radius: 8px;
+  }
+  .horiba-video-stage {
+    position: relative;
+    display: inline-block;
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #000;
+  }
+  .cam-roi-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cam-roi-box {
+    width: 86%;
+    height: 64%;
+    border: 2px dashed #4ADE80;
+    border-radius: 10px;
+    box-shadow: 0 0 0 9999px rgba(7, 25, 46, 0.44);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 5px;
+  }
+  .cam-roi-tag {
+    background: rgba(11, 37, 69, 0.86);
+    color: #A7F3D0;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(74, 222, 128, 0.55);
+  }
+  .ai-config-box {
+    max-width: 680px;
+    margin: 8px auto 10px auto;
+    background: var(--white);
+    border: 1px solid #93C5FD;
+    border-left: 4px solid #2563EB;
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 12px;
+  }
+  .ai-config-box h4 {
+    margin: 0 0 4px 0;
+    font-size: 13px;
+    color: var(--banner-bg);
+  }
+  .ai-key-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .ai-key-row input {
+    flex: 1 1 200px;
+    min-width: 0;
+    padding: 6px 9px;
+    border: 1px solid var(--bdr-sum);
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-family: var(--font-mono);
+  }
+  .saved-photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .saved-photo-card {
+    border: 1px solid var(--bdr-grid);
+    border-radius: 8px;
+    background: var(--zebra);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .saved-photo-thumb {
+    width: 100%;
+    height: 126px;
+    object-fit: cover;
+    background: #07192E;
+    cursor: pointer;
+    display: block;
+  }
+  .saved-photo-body {
+    padding: 8px 10px;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 auto;
+  }
+  .saved-photo-actions {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
 </style>
 </head>
 <body>
 
 <div id="htmlviewer-warning" class="htmlviewer-alert">
-  ⚠️ <strong>Attenzione:</strong> hai aperto il file dentro il <em>Visualizzatore HTML</em> limitato del telefono. Per usarla come <strong>vera App</strong> (e abilitare la Fotocamera Live in RAM), premi <strong>📲 Installa</strong> oppure aprila in <strong>Chrome / Safari</strong>.
+  ⚠️ <strong>Attenzione:</strong> hai aperto il file dentro il <em>Visualizzatore HTML</em> limitato del telefono. Per usarla come <strong>vera App</strong> (e abilitare la Fotocamera Live), premi <strong>📲 App</strong> oppure aprila in <strong>Chrome / Safari</strong>.
 </div>
 <header class="topbar">
   <div class="brand-wrap">
-    <div class="brand-icon" aria-hidden="true" style="background:#0C2644;border-color:#355E87;">
-      <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
-        <g stroke="#E4F0FB" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M23 15 C23 9, 31 9, 35 4" stroke-width="3.2"/>
-          <path d="M32 16 C33 11, 41 11, 44 5" stroke-width="3"/>
-          <rect x="19" y="19" width="21" height="6" rx="2" stroke-width="3.2"/>
-          <path d="M21 25 L17 52" stroke-width="3.2"/>
-          <path d="M38 25 L41 38" stroke-width="3.2"/>
-          <path d="M31 57 H14 V52 H30" stroke-width="3.2"/>
-          <line x1="21" y1="31" x2="38" y2="31" stroke-width="2.4"/>
-          <line x1="19" y1="44" x2="29" y2="44" stroke-width="2.4"/>
-        </g>
-        <circle cx="44" cy="46" r="14.5" fill="#0C2644"/>
-        <circle cx="44" cy="46" r="11.5" stroke="#4ADE80" stroke-width="3.4"/>
-        <path d="M38.8 46.2 L42.5 50 L50 42.2" stroke="#4ADE80" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
+    <div class="brand-icon" aria-hidden="true">
+      <img src="data:image/png;base64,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" alt="EmiCheck" class="brand-logo-img" />
     </div>
     <div style="min-width:0;">
-      <div class="brand-title">EmiCheck v2.5</div>
+      <div class="brand-title">EmiCheck</div>
       <div class="brand-sub" id="session-label">Salvataggio locale attivo • Max 10,00 MB</div>
     </div>
   </div>
 
   <div class="toolbar-actions">
-    <div id="net-pill" class="status-pill online-ready" title="Salvataggio sessione e file locali attivo fino a massimo 10 MB totali (zero foto salvate)">
+    <div id="net-pill" class="status-pill online-ready" title="Spazio locale massimo utilizzato: 10,00 MB totali">
       <span class="status-dot"></span>
       <span id="net-text">MAX 10 MB</span>
     </div>
+    <button type="button" id="btn-save-photo-top" class="btn-tool" onclick="toggleSavePhotoOption()" title="Attiva o disattiva il salvataggio delle foto che decidi di scattare (entro i 10 MB totali)">
+      📷 <span class="hide-xs">Foto:</span> OFF
+    </button>
     <button type="button" id="btn-view-mode" class="btn-tool" onclick="toggleMobileCardMode()" title="Passa tra Vista App a Schede e Vista Tabella">
       📱 <span class="hide-xs">Vista</span>
     </button>
-    <button type="button" id="btn-pwa-install" class="btn-tool primary" onclick="openInstallAssistant()" title="Installa EmiCheck v2.5 come vera App">
+    <button type="button" id="btn-pwa-install" class="btn-tool primary" onclick="openInstallAssistant()" title="Installa EmiCheck come vera App sulla schermata Home o sul PC">
       📲 <span class="hide-xs">App</span>
     </button>
-    <button type="button" id="btn-archivio-top" class="btn-tool" onclick="openGuidaTab('ARCHIVIO')" title="Gestisci i rilievi salvati in locale (limite massimo totale 10 MB)">
+    <button type="button" id="btn-archivio-top" class="btn-tool" onclick="openGuidaTab('ARCHIVIO')" title="Gestisci rilievi e foto salvate in locale (limite massimo totale 10 MB)">
       💾 <span class="hide-xs">File</span>
     </button>
     <button type="button" class="btn-tool danger" onclick="tapTwice(this, resetToDefaults)" title="Doppio tocco per azzerare i campi della sessione corrente">
       ↺ <span class="hide-xs">Azzera</span>
     </button>
-    <button type="button" id="btn-guida-top" class="btn-tool" onclick="openGuidaTab('ISTRUZIONI')" title="Istruzioni, Formule e Auto-Test (11/11)">
-      ℹ️ <span class="hide-xs">Guida</span> (<span id="test-badge-count">11/11</span>)
+    <button type="button" id="btn-guida-top" class="btn-tool" onclick="openGuidaTab('ISTRUZIONI')" title="Istruzioni, Formule e Auto-Test (12/12)">
+      ℹ️ <span class="hide-xs">Guida</span> (<span id="test-badge-count">12/12</span>)
     </button>
   </div>
 </header>
@@ -1519,10 +1631,23 @@
 <div id="install-modal" class="modal-backdrop" onclick="if(event.target===this)closeInstallModal()">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
     <div class="modal-hdr">
-      <h2 id="install-modal-title">📲 Usa EmiCheck v2.5 come Vera App</h2>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="data:image/png;base64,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" alt="EmiCheck" style="width:32px;height:32px;border-radius:7px;" />
+        <h2 id="install-modal-title">📲 Usa EmiCheck come Vera App</h2>
+      </div>
       <button type="button" class="modal-close" onclick="closeInstallModal()" aria-label="Chiudi">✕</button>
     </div>
     <div class="modal-body" id="install-modal-content"></div>
+  </div>
+</div>
+
+<div id="photo-view-modal" class="modal-backdrop" onclick="if(event.target===this)closePhotoViewerModal()">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title" style="max-width:680px;">
+    <div class="modal-hdr">
+      <h2 id="photo-modal-title">📷 Foto Salvata</h2>
+      <button type="button" class="modal-close" onclick="closePhotoViewerModal()" aria-label="Chiudi">✕</button>
+    </div>
+    <div class="modal-body" id="photo-modal-body" style="text-align:center;"></div>
   </div>
 </div>
 
@@ -1544,19 +1669,22 @@
 
 <div id="toast" class="toast-banner" role="status" aria-live="polite"></div>
 <input type="file" id="json-import-input" accept=".json,application/json" style="display:none" onchange="handleImportSavedJSON(event)">
+<input type="file" id="horiba-img-upload" accept="image/*" style="display:none" onchange="handleHoribaImageUpload(event)">
 <script>
 "use strict";
 
 // ============================================================================
-// 1. STATO, RIPRISTINO SESSIONE PRECEDENTE & ARCHIVIO LOCALE CON TETTO RIGIDO 10 MB
+// 1. STATO, RIPRISTINO SESSIONE, OPZIONE SALVA FOTO & ARCHIVIO LOCALE ≤ 10 MB
 // ============================================================================
 const MAX_LOCAL_BYTES       = 10 * 1024 * 1024; // Limite massimo assoluto: 10.485.760 byte (10,00 MB)
-const SESSION_RESERVE_BYTES = 16 * 1024;        // 16 KB riservati dentro i 10 MB per la sessione attiva
-const KEY_ACTIVE_SESSION    = 'emicheck_v2_5_session_v8';
-const KEY_VIEW_MODE         = 'emicheck_v2_5_viewmode_v8';
-const KEY_FALLBACK_FILES    = 'emicheck_v2_5_files_v8';
-const IDB_NAME              = 'emicheck_v2_5_files_db';
-const IDB_STORE             = 'saved_files';
+const SESSION_RESERVE_BYTES = 16 * 1024;        // 16 KB riservati per la sessione attiva
+const KEY_ACTIVE_SESSION    = 'emicheck_active_session';
+const KEY_VIEW_MODE         = 'emicheck_view_mode';
+const KEY_PHOTO_SAVE_OPT    = 'emicheck_photo_save_opt';
+const KEY_AI_VISION_KEY     = 'emicheck_gemini_vision_key';
+const KEY_FALLBACK_FILES    = 'emicheck_saved_files';
+const IDB_NAME              = 'emicheck_local_archive_db';
+const IDB_STORE             = 'saved_items';
 const UTF8_ENC              = (typeof TextEncoder !== 'undefined') ? new TextEncoder() : null;
 
 const DEFAULT_STATE = {
@@ -1667,14 +1795,20 @@ function sanitizeLoadedState(parsed) {
   return merged;
 }
 
-// Elimina eventuali vecchie chiavi non tracciate così nessun byte sfugge al tetto di 10 MB
-function cleanupUntrackedLegacyStorage() {
-  const allowed = new Set([KEY_ACTIVE_SESSION, KEY_VIEW_MODE, KEY_FALLBACK_FILES]);
+// Migra eventuali sessioni precedenti e rimuove vecchie chiavi non tracciate
+function migrateAndCleanupLegacyStorage() {
+  const allowed = new Set([KEY_ACTIVE_SESSION, KEY_VIEW_MODE, KEY_PHOTO_SAVE_OPT, KEY_AI_VISION_KEY, KEY_FALLBACK_FILES]);
   try {
+    const hasCur = localStorage.getItem(KEY_ACTIVE_SESSION);
     const toRemove = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && !allowed.has(k) && (k.startsWith('emicheck') || k.startsWith('calcolatore_emissioni'))) {
+      if (!k || allowed.has(k)) continue;
+      if (k.startsWith('emicheck') || k.startsWith('calcolatore_emissioni')) {
+        if (!hasCur && k.includes('session')) {
+          const oldVal = localStorage.getItem(k);
+          if (oldVal) localStorage.setItem(KEY_ACTIVE_SESSION, oldVal);
+        }
         toRemove.push(k);
       }
     }
@@ -1682,16 +1816,64 @@ function cleanupUntrackedLegacyStorage() {
   } catch (e) {}
 }
 
-let savedFilesCache = [];
+let savedFilesCache = []; // Contiene sia rilievi (kind: 'calc') sia foto decise dall'operatore (kind: 'photo')
 let idbDb = null;
 let idbAvailable = false;
 let sessionSaveTimer = null;
+let savePhotosEnabled = false;
+let geminiApiKey = '';
+
+function loadLocalPreferences() {
+  try {
+    savePhotosEnabled = localStorage.getItem(KEY_PHOTO_SAVE_OPT) === 'ON';
+    geminiApiKey = (localStorage.getItem(KEY_AI_VISION_KEY) || '').trim();
+  } catch (e) {
+    savePhotosEnabled = false;
+    geminiApiKey = '';
+  }
+}
+
+function updateSavePhotoTopBtn() {
+  const btn = document.getElementById('btn-save-photo-top');
+  if (!btn) return;
+  btn.classList.toggle('active-guida', savePhotosEnabled);
+  btn.innerHTML = savePhotosEnabled
+    ? '📷 <span class="hide-xs">Foto:</span> ON'
+    : '📷 <span class="hide-xs">Foto:</span> OFF';
+}
+
+function toggleSavePhotoOption() {
+  savePhotosEnabled = !savePhotosEnabled;
+  try {
+    if (getTotalLocalUsedBytes() + 64 <= MAX_LOCAL_BYTES) {
+      localStorage.setItem(KEY_PHOTO_SAVE_OPT, savePhotosEnabled ? 'ON' : 'OFF');
+    }
+  } catch (e) {}
+  updateSavePhotoTopBtn();
+  updateStorageHeaderLabel();
+  if (currentTab === 'HORIBA' || (currentTab === 'GUIDA' && guidaSubTab === 'ARCHIVIO')) {
+    renderSheet();
+  }
+  showToast(
+    savePhotosEnabled ? '📷 Salvataggio Foto: ATTIVO' : '🔒 Salvataggio Foto: DISATTIVATO',
+    savePhotosEnabled
+      ? 'Ora puoi salvare in locale (entro 10,00 MB) o scaricare le foto che decidi di fare.'
+      : 'Le foto scattate restano solo in RAM temporanea e non vengono salvate.'
+  );
+}
 
 function getLocalStorageKeyBytes(key) {
   try {
     const v = localStorage.getItem(key);
     return v === null ? 0 : (utf8ByteLength(key) + utf8ByteLength(v));
   } catch (e) { return 0; }
+}
+
+function getLocalSettingsBytes() {
+  return getLocalStorageKeyBytes(KEY_ACTIVE_SESSION)
+       + getLocalStorageKeyBytes(KEY_VIEW_MODE)
+       + getLocalStorageKeyBytes(KEY_PHOTO_SAVE_OPT)
+       + getLocalStorageKeyBytes(KEY_AI_VISION_KEY);
 }
 
 function getSavedFilesTotalBytes() {
@@ -1703,19 +1885,19 @@ function getSavedFilesTotalBytes() {
 }
 
 function getTotalLocalUsedBytes() {
-  const sessionBytes = getLocalStorageKeyBytes(KEY_ACTIVE_SESSION) + getLocalStorageKeyBytes(KEY_VIEW_MODE);
+  const settingsBytes = getLocalSettingsBytes();
   const filesBytes = idbAvailable
     ? getSavedFilesTotalBytes()
     : Math.max(getLocalStorageKeyBytes(KEY_FALLBACK_FILES), getSavedFilesTotalBytes());
-  return sessionBytes + filesBytes;
+  return settingsBytes + filesBytes;
 }
 
 function checkQuotaForNewFiles(addedBytes, baseUsedOverride = null) {
   const addB = Math.max(0, Math.ceil(Number(addedBytes) || 0));
-  const curSession = getLocalStorageKeyBytes(KEY_ACTIVE_SESSION) + getLocalStorageKeyBytes(KEY_VIEW_MODE);
+  const curSettings = getLocalSettingsBytes();
   const curFiles = getSavedFilesTotalBytes();
-  const curTotal = (baseUsedOverride !== null) ? baseUsedOverride : (curSession + curFiles);
-  const reservedSession = (baseUsedOverride !== null) ? 0 : Math.max(curSession, SESSION_RESERVE_BYTES);
+  const curTotal = (baseUsedOverride !== null) ? baseUsedOverride : (curSettings + curFiles);
+  const reservedSession = (baseUsedOverride !== null) ? 0 : Math.max(curSettings, SESSION_RESERVE_BYTES);
   const projectedWithReserve = (baseUsedOverride !== null)
     ? (baseUsedOverride + addB)
     : Math.max(curTotal + addB, reservedSession + curFiles + addB);
@@ -1734,8 +1916,10 @@ function updateStorageHeaderLabel() {
   const netTxt = document.getElementById('net-text');
   const used = getTotalLocalUsedBytes();
   const usedStr = fmtBytesIt(used);
+  const nCalc  = savedFilesCache.filter(x => x.kind !== 'photo').length;
+  const nPhoto = savedFilesCache.filter(x => x.kind === 'photo').length;
   if (el) {
-    el.textContent = `Locale: ${usedStr} / 10,00 MB (${savedFilesCache.length} file) • Zero foto salvate`;
+    el.textContent = `Locale: ${usedStr} / 10,00 MB (${nCalc} rilievi, ${nPhoto} foto) • Salva Foto: ${savePhotosEnabled ? 'ON' : 'OFF'}`;
   }
   if (netTxt) {
     netTxt.textContent = (navigator.onLine === false ? 'OFFLINE • ' : '') + `${usedStr} / 10 MB`;
@@ -1756,9 +1940,12 @@ function saveActiveSessionToLocal() {
   try {
     const jsonStr = JSON.stringify(appState);
     const entryBytes = utf8ByteLength(KEY_ACTIVE_SESSION) + utf8ByteLength(jsonStr);
-    const otherBytes = getLocalStorageKeyBytes(KEY_VIEW_MODE) + getSavedFilesTotalBytes();
+    const otherBytes = getLocalStorageKeyBytes(KEY_VIEW_MODE)
+                     + getLocalStorageKeyBytes(KEY_PHOTO_SAVE_OPT)
+                     + getLocalStorageKeyBytes(KEY_AI_VISION_KEY)
+                     + getSavedFilesTotalBytes();
     if (entryBytes + otherBytes > MAX_LOCAL_BYTES) {
-      showToast('⚠️ Limite 10 MB raggiunto', 'Spazio locale esaurito: elimina un file salvato dalla sezione File.', true);
+      showToast('⚠️ Limite 10 MB raggiunto', 'Spazio locale esaurito: elimina un file o una foto da 💾 File.', true);
       return false;
     }
     localStorage.setItem(KEY_ACTIVE_SESSION, jsonStr);
@@ -1774,7 +1961,6 @@ function scheduleActiveSessionSave() {
   sessionSaveTimer = setTimeout(saveActiveSessionToLocal, 220);
 }
 
-// IndexedDB per supportare fino a 10 MB completi senza il blocco a 5 MB di localStorage
 function initSavedFilesStore() {
   return new Promise((resolve) => {
     if (typeof indexedDB === 'undefined') {
@@ -1800,6 +1986,7 @@ function initSavedFilesStore() {
         getAllReq.onsuccess = () => {
           const rows = Array.isArray(getAllReq.result) ? getAllReq.result : [];
           rows.forEach(r => {
+            if (!r.kind) r.kind = 'calc';
             if (!r.sizeBytes) r.sizeBytes = utf8ByteLength(JSON.stringify(r));
           });
           rows.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -1827,7 +2014,10 @@ function loadFallbackFilesFromLocalStorage() {
     const raw = localStorage.getItem(KEY_FALLBACK_FILES);
     const arr = raw ? JSON.parse(raw) : [];
     if (Array.isArray(arr)) {
-      arr.forEach(r => { if (!r.sizeBytes) r.sizeBytes = utf8ByteLength(JSON.stringify(r)); });
+      arr.forEach(r => {
+        if (!r.kind) r.kind = 'calc';
+        if (!r.sizeBytes) r.sizeBytes = utf8ByteLength(JSON.stringify(r));
+      });
       savedFilesCache = arr;
     }
   } catch (e) { savedFilesCache = []; }
@@ -1837,7 +2027,7 @@ function loadFallbackFilesFromLocalStorage() {
 function persistFallbackFiles() {
   const s = JSON.stringify(savedFilesCache);
   const entryB = utf8ByteLength(KEY_FALLBACK_FILES) + utf8ByteLength(s);
-  const sessB = getLocalStorageKeyBytes(KEY_ACTIVE_SESSION) + getLocalStorageKeyBytes(KEY_VIEW_MODE);
+  const sessB = getLocalSettingsBytes();
   if (entryB + sessB > MAX_LOCAL_BYTES) return false;
   try {
     localStorage.setItem(KEY_FALLBACK_FILES, s);
@@ -1898,6 +2088,7 @@ function buildFileRecord(name, rawState, createdAtMs = Date.now()) {
   const isoTxt = Number.isFinite(c.isocinetismo.isocin_pct) ? `Isoc. ${fmtIt(c.isocinetismo.isocin_pct, 1)}%` : 'Isoc. —';
   const rec = {
     id: `emi_${createdAtMs}_${Math.random().toString(36).slice(2, 8)}`,
+    kind: 'calc',
     createdAt: createdAtMs,
     name: String(name || 'Rilievo EmiCheck').trim().slice(0, 120) || 'Rilievo EmiCheck',
     date: new Date(createdAtMs).toLocaleString('it-IT'),
@@ -1909,36 +2100,134 @@ function buildFileRecord(name, rawState, createdAtMs = Date.now()) {
   return rec;
 }
 
+function buildPhotoRecord(name, jpegDataUrl, horibaReadings = null, createdAtMs = Date.now()) {
+  const parts = [];
+  if (horibaReadings && typeof horibaReadings === 'object') {
+    if (horibaReadings.o2_mis !== '' && horibaReadings.o2_mis !== undefined) parts.push(`O2 ${fmtIt(numOrNull(horibaReadings.o2_mis), 2)}%`);
+    if (horibaReadings.co2_mis !== '' && horibaReadings.co2_mis !== undefined) parts.push(`CO2 ${fmtIt(numOrNull(horibaReadings.co2_mis), 2)}%`);
+    if (horibaReadings.ppm_co !== '' && horibaReadings.ppm_co !== undefined) parts.push(`CO ${fmtIt(numOrNull(horibaReadings.ppm_co), 1)}`);
+    if (horibaReadings.ppm_nox !== '' && horibaReadings.ppm_nox !== undefined) parts.push(`NOx ${fmtIt(numOrNull(horibaReadings.ppm_nox), 1)}`);
+    if (horibaReadings.ppm_so2 !== '' && horibaReadings.ppm_so2 !== undefined) parts.push(`SO2 ${fmtIt(numOrNull(horibaReadings.ppm_so2), 1)}`);
+  }
+  const rec = {
+    id: `img_${createdAtMs}_${Math.random().toString(36).slice(2, 8)}`,
+    kind: 'photo',
+    createdAt: createdAtMs,
+    name: String(name || `Foto ${new Date(createdAtMs).toLocaleString('it-IT')}`).trim().slice(0, 120),
+    date: new Date(createdAtMs).toLocaleString('it-IT'),
+    summary: parts.length ? parts.join(' • ') : 'Foto operatore salvata',
+    dataUrl: jpegDataUrl,
+    readings: horibaReadings ? cloneObj(horibaReadings) : null,
+    sizeBytes: 0
+  };
+  rec.sizeBytes = utf8ByteLength(JSON.stringify(rec)) + 16;
+  return rec;
+}
+
+async function savePhotoDataUrlToArchive(jpegDataUrl, customName = '', readings = null) {
+  if (!savePhotosEnabled) {
+    showToast('Salvataggio Foto è su OFF', 'Attiva prima "📷 Foto: ON" nella barra in alto per salvare le foto.', true);
+    return false;
+  }
+  if (!jpegDataUrl) return false;
+  const rec = buildPhotoRecord(customName || `Foto Campo ${new Date().toLocaleTimeString('it-IT')}`, jpegDataUrl, readings);
+  const q = checkQuotaForNewFiles(rec.sizeBytes);
+  if (!q.ok) {
+    showToast('⚠️ Limite 10,00 MB raggiunto', `La foto richiede ${fmtBytesIt(rec.sizeBytes)} ma restano ${fmtBytesIt(q.freeBytes)} su 10,00 MB.`, true);
+    return false;
+  }
+  savedFilesCache.unshift(rec);
+  const ok = await putSavedFileRecord(rec);
+  if (!ok) {
+    savedFilesCache.shift();
+    showToast('⚠️ Salvataggio foto non riuscito', 'Spazio locale esaurito.', true);
+    return false;
+  }
+  updateStorageHeaderLabel();
+  showToast('📷 Foto salvata in locale', `"${rec.name}" (${fmtBytesIt(rec.sizeBytes)}) • Totale: ${fmtBytesIt(getTotalLocalUsedBytes())} / 10,00 MB.`);
+  return true;
+}
+
+function downloadDataUrlAsJpg(dataUrl, baseName = 'EmiCheck_Foto') {
+  if (!dataUrl) return;
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  const slug = String(baseName).replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 45) || 'Foto';
+  a.download = `${slug}.jpg`;
+  a.click();
+}
+
+function openSavedPhotoModal(id) {
+  const rec = savedFilesCache.find(r => r.id === id && r.kind === 'photo');
+  if (!rec) return;
+  const modal = document.getElementById('photo-view-modal');
+  const title = document.getElementById('photo-modal-title');
+  const body  = document.getElementById('photo-modal-body');
+  if (!modal || !body) return;
+  if (title) title.textContent = `📷 ${rec.name}`;
+  body.innerHTML = `
+    <img src="${rec.dataUrl}" alt="${escHtml(rec.name)}" style="max-width:100%;max-height:62vh;border-radius:8px;border:1px solid var(--bdr-grid);" />
+    <p style="margin:8px 0;font-size:12.5px;color:var(--note-fg);">${escHtml(rec.date)} • <strong>${escHtml(fmtBytesIt(rec.sizeBytes))}</strong> • ${escHtml(rec.summary)}</p>
+    <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px;">
+      <button type="button" class="btn-tool primary" onclick="downloadDataUrlAsJpg('${rec.dataUrl}', '${escHtml(rec.name)}')">⬇ Scarica .JPG</button>
+      <button type="button" class="btn-tool" onclick="closePhotoViewerModal()">Chiudi</button>
+    </div>`;
+  modal.classList.add('open');
+}
+
+function closePhotoViewerModal() {
+  const m = document.getElementById('photo-view-modal');
+  if (m) m.classList.remove('open');
+}
+
 async function saveCurrentToLocalFiles() {
   const inp = document.getElementById('save-file-name-input');
   const rawName = (inp && inp.value.trim()) ? inp.value.trim() : `Rilievo ${new Date().toLocaleString('it-IT')}`;
   const rec = buildFileRecord(rawName, appState);
   const q = checkQuotaForNewFiles(rec.sizeBytes);
   if (!q.ok) {
-    showToast('⚠️ Limite 10,00 MB raggiunto', `Spazio insufficiente (${fmtBytesIt(q.projectedBytes)} > 10,00 MB). Elimina almeno un file salvato.`, true);
+    showToast('⚠️ Limite 10,00 MB raggiunto', `Spazio insufficiente (${fmtBytesIt(q.projectedBytes)} > 10,00 MB). Elimina un file o una foto.`, true);
     return;
   }
   savedFilesCache.unshift(rec);
   const ok = await putSavedFileRecord(rec);
   if (!ok) {
     savedFilesCache.shift();
-    showToast('⚠️ Salvataggio bloccato', 'Spazio memoria locale insufficiente o bloccato dal browser.', true);
+    showToast('⚠️ Salvataggio bloccato', 'Spazio memoria locale insufficiente.', true);
     return;
   }
   if (inp) inp.value = '';
   saveActiveSessionToLocal();
   updateStorageHeaderLabel();
   renderSheet();
-  showToast('💾 File salvato in locale', `"${rec.name}" (${fmtBytesIt(rec.sizeBytes)}) • Totale usato: ${fmtBytesIt(getTotalLocalUsedBytes())} / 10,00 MB.`);
+  showToast('💾 Rilievo salvato in locale', `"${rec.name}" (${fmtBytesIt(rec.sizeBytes)}) • Usati ${fmtBytesIt(getTotalLocalUsedBytes())} / 10,00 MB.`);
 }
 
 function loadSavedFileById(id) {
-  const rec = savedFilesCache.find(r => r.id === id);
+  const rec = savedFilesCache.find(r => r.id === id && r.kind !== 'photo');
   if (!rec) return;
   appState = sanitizeLoadedState(rec.state);
   saveActiveSessionToLocal();
   renderSheet();
-  showToast('📂 File caricato', `Ripristinato "${rec.name}" nella sessione attiva.`);
+  showToast('📂 Rilievo caricato', `Ripristinato "${rec.name}" nella sessione attiva.`);
+}
+
+function applySavedPhotoReadings(id) {
+  const rec = savedFilesCache.find(r => r.id === id && r.kind === 'photo');
+  if (!rec || !rec.readings) return;
+  let applied = 0;
+  ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
+    const v = numOrNull(rec.readings[k]);
+    if (v !== null && validHoribaChannelVal(k, v)) {
+      appState.horiba[k] = v;
+      applied++;
+    }
+  });
+  if (applied > 0) {
+    saveActiveSessionToLocal();
+    switchTab('HORIBA');
+    showToast('🧪 Letture applicate a Horiba', `Ripristinati ${applied} canali dalla foto "${rec.name}".`);
+  }
 }
 
 async function deleteSavedFileById(id) {
@@ -1948,7 +2237,7 @@ async function deleteSavedFileById(id) {
   await removeSavedFileRecord(id);
   updateStorageHeaderLabel();
   renderSheet();
-  showToast('🗑️ File eliminato', `Rimosso "${removed.name}" (${fmtBytesIt(removed.sizeBytes)} liberati).`);
+  showToast('🗑️ Elemento eliminato', `Rimosso "${removed.name}" (${fmtBytesIt(removed.sizeBytes)} liberati).`);
 }
 
 async function wipeAllLocalData() {
@@ -1965,15 +2254,14 @@ async function wipeAllLocalData() {
   closeFidAlertModal();
   updateStorageHeaderLabel();
   renderSheet();
-  showToast('🗑️ Memoria locale azzerata', 'Eliminati tutti i file salvati e ripristinata la sessione vuota (0 KB).');
+  showToast('🗑️ Memoria locale svuotata', 'Eliminati tutti i rilievi e le foto salvate e azzerata la sessione.');
 }
 
 function exportSingleSavedFileJSON(id) {
-  const rec = savedFilesCache.find(r => r.id === id);
+  const rec = savedFilesCache.find(r => r.id === id && r.kind !== 'photo');
   if (!rec) return;
   const payload = {
-    app: 'EmiCheck v2.5',
-    version: 'v2.5',
+    app: 'EmiCheck',
     exportedAt: new Date().toISOString(),
     name: rec.name,
     state: rec.state
@@ -1989,8 +2277,7 @@ function exportSingleSavedFileJSON(id) {
 
 function exportAllSavedFilesJSON() {
   const payload = {
-    app: 'EmiCheck v2.5 — Backup Sessione e File Salvati',
-    version: 'v2.5',
+    app: 'EmiCheck — Backup Sessione, Rilievi e Foto',
     exportedAt: new Date().toISOString(),
     state: appState,
     files: savedFilesCache
@@ -1998,17 +2285,16 @@ function exportAllSavedFilesJSON() {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `EmiCheck_v2.5_backup_${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `EmiCheck_backup_${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  showToast('⬇ Backup JSON esportato', 'Esportati sessione corrente e file salvati.');
+  showToast('⬇ Backup JSON esportato', 'Esportati sessione attiva, rilievi e foto archiviate.');
 }
 
 function handleImportSavedJSON(ev) {
   const file = ev.target.files && ev.target.files[0];
   ev.target.value = '';
   if (!file) return;
-  // Controllo immediato prima ancora di leggere il file in RAM: mai oltre 10 MB!
   if (file.size > MAX_LOCAL_BYTES) {
     showToast('⚠️ File oltre il limite di 10 MB', `Il file "${file.name}" (${fmtBytesIt(file.size)}) supera il limite massimo di 10,00 MB.`, true);
     return;
@@ -2027,7 +2313,9 @@ function handleImportSavedJSON(ev) {
       if (Array.isArray(data.files) || Array.isArray(data.archive)) {
         const list = Array.isArray(data.files) ? data.files : data.archive;
         list.forEach((item, i) => {
-          if (item && item.state && item.state.portata && item.state.umidita && item.state.horiba) {
+          if (item && item.kind === 'photo' && typeof item.dataUrl === 'string' && item.dataUrl.startsWith('data:image/')) {
+            newRecs.push(buildPhotoRecord(item.name || `Foto ${i + 1}`, item.dataUrl, item.readings || null, item.createdAt || (Date.now() - i)));
+          } else if (item && item.state && item.state.portata && item.state.umidita && item.state.horiba) {
             newRecs.push(buildFileRecord(item.name || `Importato ${i + 1}`, item.state, item.createdAt || (Date.now() - i)));
           }
         });
@@ -2045,7 +2333,7 @@ function handleImportSavedJSON(ev) {
       const addedBytes = newRecs.reduce((acc, r) => acc + r.sizeBytes, 0);
       const q = checkQuotaForNewFiles(addedBytes);
       if (!q.ok) {
-        showToast('⚠️ Limite totale 10,00 MB superato', `L'importazione richiederebbe ${fmtBytesIt(q.projectedBytes)} (disponibili ${fmtBytesIt(q.freeBytes)} su 10,00 MB).`, true);
+        showToast('⚠️ Limite totale 10,00 MB superato', `L'importazione richiederebbe ${fmtBytesIt(q.projectedBytes)} (liberi ${fmtBytesIt(q.freeBytes)} su 10,00 MB).`, true);
         return;
       }
 
@@ -2065,7 +2353,7 @@ function handleImportSavedJSON(ev) {
       }
       updateStorageHeaderLabel();
       renderSheet();
-      showToast('⬆ File JSON importato', `Importati ${newRecs.length} file (${fmtBytesIt(addedBytes)}) • Usati ${fmtBytesIt(getTotalLocalUsedBytes())} / 10,00 MB.`);
+      showToast('⬆ File JSON importato', `Importati ${newRecs.length} elementi (${fmtBytesIt(addedBytes)}) • Usati ${fmtBytesIt(getTotalLocalUsedBytes())} / 10,00 MB.`);
     } catch (err) {
       showToast('Errore lettura JSON', 'Il file selezionato non è un JSON valido EmiCheck.', true);
     }
@@ -2073,7 +2361,8 @@ function handleImportSavedJSON(ev) {
   reader.readAsText(file);
 }
 
-cleanupUntrackedLegacyStorage();
+migrateAndCleanupLegacyStorage();
+loadLocalPreferences();
 const __initialSession = loadPreviousSessionFromLocal();
 let appState = __initialSession.state;
 let wasPreviousSessionRestored = __initialSession.restored;
@@ -2128,7 +2417,7 @@ function escHtml(s) {
 }
 
 // ============================================================================
-// 3. EXACT CALCULATION ENGINE (EMICHECK v2.5 — UMIDITÀ, TOC & DATO MANCANTE)
+// 3. EXACT CALCULATION ENGINE (EMICHECK — UMIDITÀ, TOC & DATO MANCANTE)
 // ============================================================================
 const MANCA = 'DATO MANCANTE';
 
@@ -2643,7 +2932,7 @@ function computeRaw(st) {
   const kgh_nm  = !nm_on  ? 'OFF' : (fid_alert ? ERR_TOC : (gh_nm / 1000.0));
   const kgh_ch4 = !ch4_on ? 'OFF' : (fid_alert ? ERR_TOC : (gh_ch4 / 1000.0));
 
-  // --- ISOCINETISMO (UNI EN 13284-1:2017 — v2.5 con colonne ugelli invertite) ---
+  // --- ISOCINETISMO (UNI EN 13284-1:2017 con colonne ugelli invertite) ---
   const v_fumi = vp;
   const d_ug   = numOrNull(iso.ugello) ?? 5.0;
   const tc_iso = numOrNull(iso.t_cont) ?? 8.0;
@@ -2684,7 +2973,7 @@ function computeRaw(st) {
     d_cons = comm_nozzles.reduce((best, cur) => Math.abs(cur - d_ideale) < Math.abs(best - d_ideale) ? cur : best, comm_nozzles[0]);
   }
 
-  // Colonne invertite v2.5: Col B = L/min CONTATORE (o PRINC. NETTO), Col C = L/min CAMINO (UMIDO)
+  // Colonne invertite: Col B = L/min CONTATORE (o PRINC. NETTO), Col C = L/min CAMINO (UMIDO)
   const nozzleRows = comm_nozzles.map(d_c => {
     const q_cam_c = v_fumi * Math.PI * Math.pow(d_c / 2.0, 2) * 0.06;
     const q_cont_c = (f_vol > 0) ? Math.max(0, q_cam_c / f_vol - q_der_eff) : 0;
@@ -3104,7 +3393,7 @@ function alarmTimer() {
     }
   } catch (e) {}
   try { navigator.vibrate([500, 200, 500, 200, 500]); } catch (e) {}
-  try { if (Notification.permission === 'granted') new Notification('EmiCheck v2.5 — Tempo scaduto', { body: msg }); } catch (e) {}
+  try { if (Notification.permission === 'granted') new Notification('EmiCheck — Tempo scaduto', { body: msg }); } catch (e) {}
   showToast('⏱ Tempo scaduto', msg);
 }
 
@@ -3185,7 +3474,7 @@ function renderMetodi(root) {
   }).join('');
 
   root.innerHTML = `
-    <div class="sheet-banner">EMICHECK v2.5 — METODI DI CAMPIONAMENTO E TIMER PRELIEVO</div>
+    <div class="sheet-banner">EMICHECK — METODI DI CAMPIONAMENTO E TIMER PRELIEVO</div>
     <div class="sheet-subtitle">Rif. 37 Norme UNI EN / ISO / EPA / NIOSH / UNICHIM • Collegato a Isocin.</div>
 
     <table class="wb-table cols-3">
@@ -3232,71 +3521,82 @@ function renderMetodi(root) {
 }
 
 // ============================================================================
-// 4C. FOTOCAMERA LIVE HORIBA IN SOLA RAM (WEBRTC STREAM • ZERO FILE SALVATI SUL TELEFONO)
+// 4C. LETTORE INTELLIGENTE DISPLAY HORIBA:
+//     1) IA VISIONE MULTIMODALE (GEMINI FLASH VISION API — ALTA PRECISIONE)
+//     2) MOTORE LOCALE "SMART LCD VISION" A 4 PASSAGGI (AUTO-POLARITÀ SCURO/CHIARO,
+//        ANTI-RIFLESSO ADATTIVO INTEGRAL-IMAGE, CHIUSURA 7-SEGMENTI & PARSER FUZZY)
+//     3) MIRINO OTTICO DISPLAY + SALVATAGGIO FOTO OPZIONALE (SOLO SE "📷 Foto: ON")
 // ============================================================================
-// Non utilizza MAI <input type="file" capture> né l'app Fotocamera di sistema:
-// cattura il fotogramma video direttamente in un <canvas> temporaneo in RAM,
-// spegne subito il sensore e azzera i pixel dalla RAM appena applicato o chiuso.
 const HORIBA_SPATIAL_DEFS = [
-  ['co2_mis', /^C[0O]2[%:]?$/i],
-  ['o2_mis',  /^[0O]2[%:]?$/i],
-  ['ppm_nox', /^N[0O][xX×][%:]?$/i],
-  ['ppm_so2', /^S[0O][2zZ][%:]?$/i],
-  ['ppm_co',  /^C[0O][%:]?$/i]
+  ['co2_mis', /^(?:C[0OQ]2|COZ|C0Z|CD2)[%:]?$/i],
+  ['o2_mis',  /^(?:[0OQ]2|OZ|0Z)[%:]?$/i],
+  ['ppm_nox', /^(?:N[0OQ][xX×*]|N[0O]2|NO)[%:]?$/i],
+  ['ppm_so2', /^(?:S[0OQ][2zZ]|5[0O]2)[%:]?$/i],
+  ['ppm_co',  /^(?:C[0O]|CD)[%:]?$/i]
 ];
-const HORIBA_NUM_PAT   = /^[-+]?\d+(?:[.,]\d+)?(?:ppm|%|vol%)?$/i;
+const HORIBA_NUM_PAT   = /^[-+]?\d+(?:[.,]\d+)?(?:ppm|%|vol%|mg\/nm3|mg\/m3)?$/i;
 const HORIBA_RANGE_PAT = /^0\s*[-~]\s*\d+/i;
 const HORIBA_TD_PAT    = /(\d+:\d+|\d+[/-]\d+[/-]\d+)/;
 const HORIBA_NUM_G     = /[-+]?\d+(?:[.,]\d+)?/g;
+const HORIBA_UNIT_ONLY_LINE = /^[\s\[\]().,:;/|%-]*(?:ppm|vol\.?\s*%|%|mg\/n?m3|ave|avg|mean|ist|curr|data|ch\d*)[\s\[\]().,:;/|%-]*$/i;
+
 const HORIBA_TEXT_DEFS = [
   {
     gk: 'co2_mis',
-    hdrG: /(?:^|[^A-Za-z0-9])(C[0O]2)(?![A-Za-z0-9])/gi,
-    after: /(?:^|[^A-Za-z0-9])C[0O]2(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
-    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])C[0O]2(?![A-Za-z0-9])/i,
-    lineH: /^[\s\[\]()]*C[0O]2(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()]*$/i
+    hdrG: /(?:^|[^A-Za-z0-9])(C[0OQ][2zZ]|CD2)(?![A-Za-z0-9])/gi,
+    after: /(?:^|[^A-Za-z0-9])(?:C[0OQ][2zZ]|CD2)(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
+    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])(?:C[0OQ][2zZ]|CD2)(?![A-Za-z0-9])/i,
+    lineH: /^[\s\[\]()|]*(?:C[0OQ][2zZ]|CD2)(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()|:=-]*$/i
   },
   {
     gk: 'o2_mis',
-    hdrG: /(?:^|[^A-Za-z0-9])([0O]2)(?![A-Za-z0-9])/gi,
-    after: /(?:^|[^A-Za-z0-9])[0O]2(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
-    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])[0O]2(?![A-Za-z0-9])/i,
-    lineH: /^[\s\[\]()]*[0O]2(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()]*$/i
+    hdrG: /(?:^|[^A-Za-z0-9])([0OQ]2|OZ|0Z)(?![A-Za-z0-9])/gi,
+    after: /(?:^|[^A-Za-z0-9])(?:[0OQ]2|OZ|0Z)(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
+    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])(?:[0OQ]2|OZ|0Z)(?![A-Za-z0-9])/i,
+    lineH: /^[\s\[\]()|]*(?:[0OQ]2|OZ|0Z)(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()|:=-]*$/i
   },
   {
     gk: 'ppm_nox',
-    hdrG: /(?:^|[^A-Za-z0-9])(N[0O][xX×])(?![A-Za-z0-9])/gi,
-    after: /(?:^|[^A-Za-z0-9])N[0O][xX×](?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
-    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])N[0O][xX×](?![A-Za-z0-9])/i,
-    lineH: /^[\s\[\]()]*N[0O][xX×](?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()]*$/i
+    hdrG: /(?:^|[^A-Za-z0-9])(N[0OQ][xX×*]|N[0O]2)(?![A-Za-z0-9])/gi,
+    after: /(?:^|[^A-Za-z0-9])(?:N[0OQ][xX×*]|N[0O]2)(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
+    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])(?:N[0OQ][xX×*]|N[0O]2)(?![A-Za-z0-9])/i,
+    lineH: /^[\s\[\]()|]*(?:N[0OQ][xX×*]|N[0O]2)(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()|:=-]*$/i
   },
   {
     gk: 'ppm_so2',
-    hdrG: /(?:^|[^A-Za-z0-9])(S[0O][2zZ])(?![A-Za-z0-9])/gi,
-    after: /(?:^|[^A-Za-z0-9])S[0O][2zZ](?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
-    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])S[0O][2zZ](?![A-Za-z0-9])/i,
-    lineH: /^[\s\[\]()]*S[0O][2zZ](?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()]*$/i
+    hdrG: /(?:^|[^A-Za-z0-9])(S[0OQ][2zZ]|5[0O]2)(?![A-Za-z0-9])/gi,
+    after: /(?:^|[^A-Za-z0-9])(?:S[0OQ][2zZ]|5O2)(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
+    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])(?:S[0OQ][2zZ]|5O2)(?![A-Za-z0-9])/i,
+    lineH: /^[\s\[\]()|]*(?:S[0OQ][2zZ]|5[0O]2)(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()|:=-]*$/i
   },
   {
     gk: 'ppm_co',
-    hdrG: /(?:^|[^A-Za-z0-9])(C[0O](?!2))(?![A-Za-z0-9])/gi,
-    after: /(?:^|[^A-Za-z0-9])C[0O](?!2)(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
-    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])C[0O](?!2)(?![A-Za-z0-9])/i,
-    lineH: /^[\s\[\]()]*C[0O](?!2)(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()]*$/i
+    hdrG: /(?:^|[^A-Za-z0-9])(C[0O](?![2zZ]))(?![A-Za-z0-9])/gi,
+    after: /(?:^|[^A-Za-z0-9])C[0O](?![2zZ])(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
+    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])C[0O](?![2zZ])(?![A-Za-z0-9])/i,
+    lineH: /^[\s\[\]()|]*C[0O](?![2zZ])(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()|:=-]*$/i
   }
 ];
-const HORIBA_LINE_VAL_PAT = /^\s*([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*$/i;
+const HORIBA_LINE_VAL_PAT = /^\s*([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%|mg\/n?m3)?\s*$/i;
 
 let horibaLiveStream = null;
 let horibaTorchSupported = false;
 let horibaTorchOn = false;
+let horibaZoomCaps = null;
+let horibaZoomLevel = 1;
 let horibaFacingMode = 'environment';
+let fieldPhotoStream = null;
 
 let horibaPhotoState = {
   open: false,
   streaming: false,
   busy: false,
-  statusMsg: 'Premi "📷 Avvia Fotocamera Live": il fotogramma viene letto solo in RAM senza salvare alcuna foto nella galleria o memoria del telefono.',
+  cropToGuide: true,
+  showAiSetup: false,
+  photoSavedCurrent: false,
+  capturedJpegUrl: '',
+  engineUsed: '',
+  statusMsg: 'Inquadra lo schermo nel mirino verde (oppure carica una foto): il motore IA Visione + Multi-Filtro LCD legge automaticamente i 5 gas.',
   statusType: 'info',
   baseFrameCanvas: null,
   displayCanvas: null,
@@ -3326,7 +3626,20 @@ function stopHoribaCameraStream() {
   }
   horibaTorchSupported = false;
   horibaTorchOn = false;
+  horibaZoomCaps = null;
+  horibaZoomLevel = 1;
   horibaPhotoState.streaming = false;
+}
+
+function stopFieldPhotoCamera() {
+  const vid = document.getElementById('field-live-video');
+  if (vid) {
+    try { vid.pause(); vid.srcObject = null; } catch (e) {}
+  }
+  if (fieldPhotoStream) {
+    try { fieldPhotoStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    fieldPhotoStream = null;
+  }
 }
 
 function releaseHoribaImageMemory() {
@@ -3337,15 +3650,23 @@ function releaseHoribaImageMemory() {
   freeCanvasMemory(domPrev);
   horibaPhotoState.baseFrameCanvas = null;
   horibaPhotoState.displayCanvas = null;
+  horibaPhotoState.capturedJpegUrl = '';
+  horibaPhotoState.photoSavedCurrent = false;
 }
 
 function resetHoribaPhotoState() {
+  const keepCrop = horibaPhotoState.cropToGuide;
   releaseHoribaImageMemory();
   horibaPhotoState = {
     open: false,
     streaming: false,
     busy: false,
-    statusMsg: 'Premi "📷 Avvia Fotocamera Live": il fotogramma viene letto solo in RAM senza salvare alcuna foto nella galleria o memoria del telefono.',
+    cropToGuide: keepCrop,
+    showAiSetup: false,
+    photoSavedCurrent: false,
+    capturedJpegUrl: '',
+    engineUsed: '',
+    statusMsg: 'Inquadra lo schermo nel mirino verde (oppure carica una foto): il motore IA Visione + Multi-Filtro LCD legge automaticamente i 5 gas.',
     statusType: 'info',
     baseFrameCanvas: null,
     displayCanvas: null,
@@ -3356,6 +3677,49 @@ function resetHoribaPhotoState() {
     activeTargetKey: 'o2_mis',
     pasteText: ''
   };
+}
+
+function toggleHoribaCropGuide() {
+  horibaPhotoState.cropToGuide = !horibaPhotoState.cropToGuide;
+  renderSheet();
+}
+
+function toggleHoribaAiSetup() {
+  horibaPhotoState.showAiSetup = !horibaPhotoState.showAiSetup;
+  renderSheet();
+}
+
+function saveGeminiApiKeyInput() {
+  const inp = document.getElementById('gemini-api-key-input');
+  const val = inp ? inp.value.trim() : '';
+  geminiApiKey = val;
+  try {
+    if (val) {
+      if (getTotalLocalUsedBytes() + utf8ByteLength(val) + 64 <= MAX_LOCAL_BYTES) {
+        localStorage.setItem(KEY_AI_VISION_KEY, val);
+      }
+    } else {
+      localStorage.removeItem(KEY_AI_VISION_KEY);
+    }
+  } catch (e) {}
+  horibaPhotoState.showAiSetup = false;
+  updateStorageHeaderLabel();
+  renderSheet();
+  showToast(
+    val ? '✨ IA Visione Attivata' : 'IA Visione Rimossa',
+    val ? 'Chiave Gemini salvata: le foto verranno lette con IA Visione Multimodale quando online.' : 'Verrà utilizzato il motore locale Multi-Filtro LCD.'
+  );
+  if (val && horibaPhotoState.baseFrameCanvas && !horibaPhotoState.busy) {
+    processHoribaRamFrame(true);
+  }
+}
+
+function clearGeminiApiKey() {
+  geminiApiKey = '';
+  try { localStorage.removeItem(KEY_AI_VISION_KEY); } catch (e) {}
+  updateStorageHeaderLabel();
+  renderSheet();
+  showToast('Chiave IA rimossa', 'Ripristinato motore locale Multi-Filtro LCD offline.');
 }
 
 function syncHoribaDomVisuals() {
@@ -3371,8 +3735,7 @@ function syncHoribaDomVisuals() {
     if (prev && srcC.width > 0 && srcC.height > 0) {
       prev.width = srcC.width;
       prev.height = srcC.height;
-      const pCtx = prev.getContext('2d');
-      pCtx.drawImage(srcC, 0, 0);
+      prev.getContext('2d').drawImage(srcC, 0, 0);
     }
   }
 }
@@ -3395,10 +3758,12 @@ async function startHoribaLiveCamera() {
   freeCanvasMemory(horibaPhotoState.displayCanvas);
   horibaPhotoState.baseFrameCanvas = null;
   horibaPhotoState.displayCanvas = null;
+  horibaPhotoState.capturedJpegUrl = '';
+  horibaPhotoState.photoSavedCurrent = false;
 
   if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
     horibaPhotoState.statusType = 'warn';
-    horibaPhotoState.statusMsg = '⚠️ Accesso diretto fotocamera in RAM consentito dal browser solo da app HTTPS / installata (non da file:// locale). Apri EmiCheck dall\'icona installata oppure usa "Scansiona testo" qui sotto.';
+    horibaPhotoState.statusMsg = '⚠️ Fotocamera live disponibile da app HTTPS / installata. Qui puoi usare "🖼️ Carica Foto" oppure "Scansiona testo".';
     renderSheet();
     return;
   }
@@ -3407,8 +3772,8 @@ async function startHoribaLiveCamera() {
     const stream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: { ideal: horibaFacingMode },
-        width: { ideal: 1600 },
-        height: { ideal: 1200 }
+        width: { ideal: 1920 },
+        height: { ideal: 1440 }
       },
       audio: false
     });
@@ -3418,14 +3783,19 @@ async function startHoribaLiveCamera() {
     if (track && typeof track.getCapabilities === 'function') {
       const caps = track.getCapabilities();
       horibaTorchSupported = !!(caps && caps.torch);
+      if (caps && caps.zoom && caps.zoom.max > 1.2) {
+        horibaZoomCaps = { min: caps.zoom.min || 1, max: Math.min(4, caps.zoom.max) };
+      }
     }
     horibaPhotoState.statusType = 'info';
-    horibaPhotoState.statusMsg = '📷 Inquadra il display Horiba e premi "📸 Cattura Display": zero foto salvate nella memoria del telefono.';
+    horibaPhotoState.statusMsg = geminiApiKey
+      ? '✨ IA Visione pronta! Centra i numeri nel mirino verde e premi "📸 Cattura Display".'
+      : '📷 Centra lo schermo del display nel mirino verde e premi "📸 Cattura Display".';
     renderSheet();
   } catch (err) {
     horibaPhotoState.streaming = false;
     horibaPhotoState.statusType = 'warn';
-    horibaPhotoState.statusMsg = '⚠️ Permesso fotocamera negato o non disponibile. Consenti la fotocamera nel browser oppure usa "Scansiona testo" qui sotto.';
+    horibaPhotoState.statusMsg = '⚠️ Permesso fotocamera non attivo: consenti la fotocamera oppure premi "🖼️ Carica Foto".';
     renderSheet();
   }
 }
@@ -3443,32 +3813,106 @@ async function toggleHoribaTorch() {
     horibaTorchOn = !horibaTorchOn;
     await track.applyConstraints({ advanced: [{ torch: horibaTorchOn }] });
     renderSheet();
-  } catch (e) {
-    horibaTorchOn = false;
-  }
+  } catch (e) { horibaTorchOn = false; }
+}
+
+async function setHoribaCameraZoom(z) {
+  if (!horibaLiveStream || !horibaZoomCaps) return;
+  const track = horibaLiveStream.getVideoTracks()[0];
+  if (!track) return;
+  const target = Math.min(horibaZoomCaps.max, Math.max(horibaZoomCaps.min, z));
+  try {
+    await track.applyConstraints({ advanced: [{ zoom: target }] });
+    horibaZoomLevel = target;
+    renderSheet();
+  } catch (e) {}
 }
 
 async function captureHoribaLiveFrame() {
   const vid = document.getElementById('horiba-live-video');
   if (!vid || !horibaLiveStream || !(vid.videoWidth > 0 && vid.videoHeight > 0)) {
-    showToast('Fotocamera non pronta', 'Attendi un istante che il flusso video sia attivo.', true);
+    showToast('Fotocamera non pronta', 'Attendi un istante che il video sia attivo.', true);
     return;
   }
   const vw = vid.videoWidth, vh = vid.videoHeight;
-  const scale = Math.min(1, 1080 / Math.max(vw, vh, 1));
-  const cw = Math.max(1, Math.round(vw * scale));
-  const ch = Math.max(1, Math.round(vh * scale));
+  let sx = 0, sy = 0, sw = vw, sh = vh;
+  if (horibaPhotoState.cropToGuide) {
+    sw = Math.round(vw * 0.86);
+    sh = Math.round(vh * 0.64);
+    sx = Math.round((vw - sw) / 2);
+    sy = Math.round((vh - sh) / 2);
+  }
+  const maxTarget = 1280;
+  const scale = Math.min(1.4, maxTarget / Math.max(sw, sh, 1));
+  const cw = Math.max(1, Math.round(sw * scale));
+  const ch = Math.max(1, Math.round(sh * scale));
+
   const baseC = document.createElement('canvas');
   baseC.width = cw;
   baseC.height = ch;
-  baseC.getContext('2d').drawImage(vid, 0, 0, cw, ch);
+  const bCtx = baseC.getContext('2d');
+  bCtx.imageSmoothingEnabled = true;
+  bCtx.imageSmoothingQuality = 'high';
+  bCtx.drawImage(vid, sx, sy, sw, sh, 0, 0, cw, ch);
 
-  // Spegne all'istante l'hardware della fotocamera (nessun file creato sul dispositivo)
   stopHoribaCameraStream();
   freeCanvasMemory(horibaPhotoState.baseFrameCanvas);
   horibaPhotoState.baseFrameCanvas = baseC;
   horibaPhotoState.rotation = 0;
+  horibaPhotoState.photoSavedCurrent = false;
   await processHoribaRamFrame();
+}
+
+function handleHoribaImageUpload(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  stopHoribaCameraStream();
+  const objUrl = URL.createObjectURL(file);
+  const im = new Image();
+  im.onload = async () => {
+    URL.revokeObjectURL(objUrl);
+    const sw = im.naturalWidth || im.width, sh = im.naturalHeight || im.height;
+    const scale = Math.min(1.35, 1280 / Math.max(sw, sh, 1));
+    const cw = Math.max(1, Math.round(sw * scale));
+    const ch = Math.max(1, Math.round(sh * scale));
+    const baseC = document.createElement('canvas');
+    baseC.width = cw;
+    baseC.height = ch;
+    const ctx = baseC.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(im, 0, 0, cw, ch);
+    im.src = '';
+    freeCanvasMemory(horibaPhotoState.baseFrameCanvas);
+    horibaPhotoState.open = true;
+    horibaPhotoState.baseFrameCanvas = baseC;
+    horibaPhotoState.rotation = 0;
+    horibaPhotoState.photoSavedCurrent = false;
+    await processHoribaRamFrame();
+  };
+  im.onerror = () => {
+    URL.revokeObjectURL(objUrl);
+    showToast('Immagine non leggibile', 'Seleziona un file immagine valido.', true);
+  };
+  im.src = objUrl;
+}
+
+async function saveCurrentHoribaPhotoManual() {
+  if (!horibaPhotoState.capturedJpegUrl) return;
+  if (horibaPhotoState.photoSavedCurrent) {
+    showToast('Foto già salvata', 'Questa foto è già presente in 💾 File.');
+    return;
+  }
+  const ok = await savePhotoDataUrlToArchive(
+    horibaPhotoState.capturedJpegUrl,
+    `Display Horiba ${new Date().toLocaleString('it-IT')}`,
+    horibaPhotoState.extracted
+  );
+  if (ok) {
+    horibaPhotoState.photoSavedCurrent = true;
+    renderSheet();
+  }
 }
 
 function clearHoribaPhoto() {
@@ -3480,46 +3924,145 @@ function clearHoribaPhoto() {
 function rotateHoribaPhoto() {
   if (!horibaPhotoState.baseFrameCanvas || horibaPhotoState.busy) return;
   horibaPhotoState.rotation = (horibaPhotoState.rotation + 90) % 360;
+  horibaPhotoState.photoSavedCurrent = false;
   processHoribaRamFrame();
 }
 
 function toggleHoribaLcdFilter() {
   if (!horibaPhotoState.baseFrameCanvas || horibaPhotoState.busy) return;
   horibaPhotoState.lcdFilter = !horibaPhotoState.lcdFilter;
-  processHoribaRamFrame();
+  processHoribaRamFrame(false, true);
 }
 
-function buildTransformedRamCanvas(srcCanvas, rotationDeg, applyLcdFilter) {
+// Costruisce il canvas ruotato di visualizzazione + eventuale filtro manuale LCD
+function buildRotatedCanvas(srcCanvas, rotationDeg, manualLcdContrast = false) {
   const w = srcCanvas.width, h = srcCanvas.height;
   const swap = (rotationDeg === 90 || rotationDeg === 270);
   const canvas = document.createElement('canvas');
   canvas.width = swap ? h : w;
   canvas.height = swap ? w : h;
-  const ctx = canvas.getContext('2d', { willReadFrequently: !!applyLcdFilter });
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.save();
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate((rotationDeg * Math.PI) / 180);
   ctx.drawImage(srcCanvas, -w / 2, -h / 2, w, h);
   ctx.restore();
 
-  if (applyLcdFilter) {
-    const imData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const d = imData.data;
-    let minL = 255, maxL = 0;
-    for (let i = 0; i < d.length; i += 4) {
-      const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-      if (lum < minL) minL = lum;
-      if (lum > maxL) maxL = lum;
-    }
-    const span = Math.max(20, maxL - minL);
-    for (let i = 0; i < d.length; i += 4) {
-      let lum = ((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) - minL) * (255 / span);
-      lum = lum < 128 ? Math.max(0, lum * 0.82) : Math.min(255, 128 + (lum - 128) * 1.22);
-      d[i] = d[i + 1] = d[i + 2] = lum;
-    }
-    ctx.putImageData(imData, 0, 0);
+  if (manualLcdContrast) {
+    const v = buildSmartOcrVariant(canvas, 'adaptive_auto');
+    ctx.drawImage(v, 0, 0);
+    freeCanvasMemory(v);
   }
   return canvas;
+}
+
+// Pre-elaborazione Computer Vision Multi-Filtro per display LCD / 7-segmenti / riflessi:
+// - 'auto_contrast': rileva se lo sfondo LCD è scuro (mediana < 115) e lo inverte automaticamente
+//                    in testo scuro su sfondo chiaro + stretching 5°..95° percentile!
+// - 'adaptive_auto': binarizzazione adattiva locale (Integral Image di Bradley-Roth) anti-riflesso
+//                    + chiusura gap 1px per saldare i segmenti dei display a 7 segmenti!
+// - 'adaptive_inv' : binarizzazione adattiva sulla polarità opposta (finestra LCD scura dentro scocca chiara)!
+function buildSmartOcrVariant(srcCanvas, mode) {
+  const w = srcCanvas.width, h = srcCanvas.height;
+  const out = document.createElement('canvas');
+  out.width = w;
+  out.height = h;
+  const ctx = out.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(srcCanvas, 0, 0);
+  if (mode === 'raw') return out;
+
+  const imData = ctx.getImageData(0, 0, w, h);
+  const d = imData.data;
+  const nPx = w * h;
+  const lum = new Uint8Array(nPx);
+  const hist = new Uint32Array(256);
+
+  for (let i = 0, p = 0; p < nPx; p++, i += 4) {
+    // Peso maggiore al canale verde/ciano tipico dei display LCD Horiba
+    const l = Math.min(255, Math.max(0, Math.round(0.25 * d[i] + 0.62 * d[i + 1] + 0.13 * d[i + 2])));
+    lum[p] = l;
+    hist[l]++;
+  }
+
+  let acc = 0, p05 = 0, med = 128, p95 = 255;
+  const t05 = nPx * 0.05, t50 = nPx * 0.50, t95 = nPx * 0.95;
+  for (let v = 0; v < 256; v++) {
+    acc += hist[v];
+    if (acc >= t05 && p05 === 0) p05 = v;
+    if (acc >= t50 && med === 128) med = v;
+    if (acc >= t95) { p95 = v; break; }
+  }
+
+  const isDarkBg = (med < 116);
+  const invert = (mode === 'adaptive_inv') ? !isDarkBg : isDarkBg;
+  const span = Math.max(22, p95 - p05);
+
+  const norm = new Uint8Array(nPx);
+  for (let p = 0; p < nPx; p++) {
+    let v = Math.round(((lum[p] - p05) * 255) / span);
+    if (v < 0) v = 0; else if (v > 255) v = 255;
+    norm[p] = invert ? (255 - v) : v;
+  }
+
+  if (mode === 'auto_contrast') {
+    for (let p = 0, i = 0; p < nPx; p++, i += 4) {
+      let v = norm[p];
+      v = v < 128 ? Math.max(0, Math.round(v * 0.80)) : Math.min(255, Math.round(128 + (v - 128) * 1.24));
+      d[i] = d[i + 1] = d[i + 2] = v;
+      d[i + 3] = 255;
+    }
+    ctx.putImageData(imData, 0, 0);
+    return out;
+  }
+
+  // Binarizzazione Adattiva Locale con Immagine Integrale O(W*H) + Chiusura Morfologica 7-Segmenti
+  const iw = w + 1;
+  const integ = new Float64Array((w + 1) * (h + 1));
+  for (let y = 1; y <= h; y++) {
+    let rowSum = 0;
+    const srcOff = (y - 1) * w;
+    const curOff = y * iw;
+    const prvOff = (y - 1) * iw;
+    for (let x = 1; x <= w; x++) {
+      rowSum += norm[srcOff + x - 1];
+      integ[curOff + x] = integ[prvOff + x] + rowSum;
+    }
+  }
+
+  const rad = Math.max(12, Math.round(Math.min(w, h) / 26));
+  const bin = new Uint8Array(nPx); // 1 = inchiostro scuro, 0 = sfondo bianco
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - rad), y1 = Math.min(h, y + rad + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - rad), x1 = Math.min(w, x + rad + 1);
+      const area = (x1 - x0) * (y1 - y0);
+      const sum = integ[y1 * iw + x1] - integ[y0 * iw + x1] - integ[y1 * iw + x0] + integ[y0 * iw + x0];
+      const localMean = sum / area;
+      const px = norm[y * w + x];
+      // Soglia locale anti-riflesso con guardia rumore uniforme
+      bin[y * w + x] = (px < localMean * 0.86 && (localMean - px) > 10) ? 1 : 0;
+    }
+  }
+
+  // Saldatura micro-gap 1px tipici delle barre dei display a 7 segmenti
+  for (let y = 1; y < h - 1; y++) {
+    const row = y * w;
+    for (let x = 1; x < w - 1; x++) {
+      const idx = row + x;
+      let ink = bin[idx];
+      if (!ink) {
+        if ((bin[idx - 1] && bin[idx + 1]) || (bin[idx - w] && bin[idx + w])) ink = 1;
+      }
+      const cVal = ink ? 12 : 255;
+      const di = idx * 4;
+      d[di] = d[di + 1] = d[di + 2] = cVal;
+      d[di + 3] = 255;
+    }
+  }
+  ctx.putImageData(imData, 0, 0);
+  return out;
 }
 
 function validHoribaChannelVal(key, val) {
@@ -3527,6 +4070,17 @@ function validHoribaChannelVal(key, val) {
   if (key === 'o2_mis') return val <= 25.0;
   if (key === 'co2_mis') return val <= 100.0;
   return val <= 50000.0;
+}
+
+// Corregge errori tipici OCR 7-segmenti dentro un candidato numerico (es. "13O.2" -> "130.2")
+function cleanLcdNumericToken(tok) {
+  let s = String(tok || '').trim().replace(/(?:ppm|%|vol\.?%|mg\/n?m3)$/i, '');
+  if (!/\d/.test(s)) return s;
+  s = s.replace(/([0-9.,])[OoQD](?=[0-9.,]|$)/g, '$10')
+       .replace(/^[Oo](?=[.,]\d)/, '0')
+       .replace(/([0-9.,])[Il|](?=[0-9.,]|$)/g, '$11')
+       .replace(/^[Il|](?=\d|[.,]\d)/, '1');
+  return s;
 }
 
 function parseHoribaSpatialWords(words) {
@@ -3537,17 +4091,22 @@ function parseHoribaSpatialWords(words) {
     const w = words[i];
     const raw = String(w.text || '').trim();
     if (!raw || HORIBA_RANGE_PAT.test(raw) || HORIBA_TD_PAT.test(raw)) continue;
-    const cleanLbl = raw.replace(/[^A-Za-z0-9×]/g, '');
+    const cleanLbl = raw.replace(/[^A-Za-z0-9×*]/g, '');
     let matched = null;
-    for (let d = 0; d < HORIBA_SPATIAL_DEFS.length; d++) {
-      if (HORIBA_SPATIAL_DEFS[d][1].test(cleanLbl)) { matched = HORIBA_SPATIAL_DEFS[d][0]; break; }
+    // Evita di scambiare il numero puro "502" per SO2 a meno che non contenga lettere
+    if (!/^\d+$/.test(cleanLbl) || cleanLbl === '02') {
+      for (let d = 0; d < HORIBA_SPATIAL_DEFS.length; d++) {
+        if (HORIBA_SPATIAL_DEFS[d][1].test(cleanLbl)) { matched = HORIBA_SPATIAL_DEFS[d][0]; break; }
+      }
     }
     const cx = 0.5 * (w.x0 + w.x1), cy = 0.5 * (w.y0 + w.y1);
     const bw = Math.max(1, w.x1 - w.x0), bh = Math.max(1, w.y1 - w.y0);
-    if (matched) {
+    if (matched && !(cleanLbl === '02' && bh > 45)) {
       labels.push({ gas: matched, cx, cy, w: bw, h: bh });
-    } else if (HORIBA_NUM_PAT.test(raw)) {
-      const val = numOrNull(raw.replace(/(?:ppm|%|vol%)$/i, ''));
+    }
+    const cleanedNum = cleanLcdNumericToken(raw);
+    if (HORIBA_NUM_PAT.test(cleanedNum)) {
+      const val = numOrNull(cleanedNum);
       if (val !== null && val >= 0 && val <= 50000) {
         numbers.push({ val, cx, cy, w: bw, h: bh, used: false });
       }
@@ -3563,11 +4122,15 @@ function parseHoribaSpatialWords(words) {
       const n = numbers[j];
       if (n.used || !validHoribaChannelVal(lbl.gas, n.val)) continue;
       const dx = n.cx - lbl.cx, dy = n.cy - lbl.cy;
-      if (dx > 0 && Math.abs(dy) <= 1.35 * Math.max(lbl.h, n.h) && dx <= 14 * lbl.w) {
-        const sc = dx + 2.5 * Math.abs(dy);
+      const maxH = Math.max(lbl.h, n.h), maxW = Math.max(lbl.w, n.w);
+      // 1) Stessa riga a destra dell'etichetta
+      if (dx > 0 && Math.abs(dy) <= 1.55 * maxH && dx <= 16 * maxW) {
+        const sc = dx + 2.4 * Math.abs(dy);
         if (sc < bestScore) { bestScore = sc; bestN = n; }
-      } else if (dy > 0 && dy <= 6.5 * Math.max(lbl.h, n.h) && Math.abs(dx) <= 4.2 * Math.max(lbl.w, n.w)) {
-        const sc = dy + 1.8 * Math.abs(dx);
+      }
+      // 2) Riquadro/Tile stile Horiba PG-350 / PG-250 (etichetta in alto a sx, valore grande sotto)
+      else if (dy > 0 && dy <= 8.5 * maxH && dx >= -2.4 * maxW && dx <= 6.5 * maxW) {
+        const sc = dy + 1.6 * Math.abs(dx);
         if (sc < bestScore) { bestScore = sc; bestN = n; }
       }
     }
@@ -3578,12 +4141,20 @@ function parseHoribaSpatialWords(words) {
 
 function parseHoribaText(rawText) {
   if (!rawText) return { found: {}, nums: [] };
-  let t = String(rawText).replace(/[—–]/g, '-')
-    .replace(/\b[0O]2\b/gi, 'O2')
-    .replace(/\bC[0O]2\b/gi, 'CO2')
-    .replace(/\bC[0O]\b(?=\s*[:=]|\s+[-+]?\d|\s*\(?\s*ppm)/gi, 'CO')
-    .replace(/\bN[0O][xX×]\b/gi, 'NOx')
-    .replace(/\bS[0O][2zZ]\b/gi, 'SO2');
+  let t = String(rawText)
+    .replace(/[—–]/g, '-')
+    // Ricongiunge decimali spezzati da spazi OCR (es. "134 . 2" -> "134.2", "5 , 62" -> "5,62")
+    .replace(/(\d)\s+([.,])\s*(\d)/g, '$1$2$3')
+    .replace(/(\d)([.,])\s+(\d)/g, '$1$2$3')
+    // Corregge cifre con O al posto di 0 dopo il punto o tra cifre (es. "13O.2" -> "130.2")
+    .replace(/(\d)[Oo](\.\d+)/g, '$10$2')
+    .replace(/(\d\.)[Oo](\d*)/g, '$10$2')
+    // Normalizza nomi gas tipicamente distorti dall'OCR su LCD (100% compatibile con tutti i browser)
+    .replace(/(^|\s)C[0OQ][2zZ](?=\s|$|[:=%(])/gi, '$1CO2')
+    .replace(/(^|\s)N[0OQ][xX×*](?=\s|$|[:=%(])/gi, '$1NOx')
+    .replace(/(^|\s)S[0OQ][2zZ](?=\s|$|[:=%(])/gi, '$1SO2')
+    .replace(/(^|\s)[0OQ]2(?=\s*[:=%]|\s+[-+]?\d|\s+vol|\s*$)/gim, '$1O2')
+    .replace(/(^|\s)C[0O](?=\s*[:=]|\s+[-+]?\d|\s*\(?\s*ppm|\s+S[0O]2|\s+C[0O]2|\s+O2|\s+N[0O])/gi, '$1CO');
 
   const tClean = t
     .replace(/\b\d{1,4}[/-]\d{1,2}[/-]\d{1,4}\b/g, ' ')
@@ -3593,6 +4164,8 @@ function parseHoribaText(rawText) {
   const found = {};
   const lines = tClean.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 
+  // 1) Intestazione multi-colonna / tile seguita da riga valori entro 1..3 righe
+  //    (gestisce righe intermedie "ppm  ppm  ppm" o "vol%  vol%" tipiche di Horiba PG-350!)
   for (let i = 0; i < lines.length - 1; i++) {
     const lnH = lines[i];
     const hits = [];
@@ -3601,6 +4174,9 @@ function parseHoribaText(rawText) {
       def.hdrG.lastIndex = 0;
       let m;
       while ((m = def.hdrG.exec(lnH)) !== null) {
+        const tok = m[1];
+        // "502" vale come SO2 solo se sulla stessa riga c'è almeno un altro nome gas con lettere!
+        if (/^5[0O]2$/i.test(tok) && !/(?:NO|CO|O2)/i.test(lnH)) continue;
         const s = m.index + (m[0].length - m[1].length), e = m.index + m[0].length;
         if (!hits.some(h => !(e <= h.s || s >= h.e))) hits.push({ gk: def.gk, s, e });
       }
@@ -3612,7 +4188,8 @@ function parseHoribaText(rawText) {
     }
     const hdrNums = stripped.match(HORIBA_NUM_G) || [];
     if (hits.length >= 2 && hdrNums.length === 0) {
-      for (let step = 1; step <= 2 && (i + step) < lines.length; step++) {
+      for (let step = 1; step <= 3 && (i + step) < lines.length; step++) {
+        if (HORIBA_UNIT_ONLY_LINE.test(lines[i + step])) continue;
         const rawVals = lines[i + step].match(HORIBA_NUM_G) || [];
         const vals = rawVals.map(numOrNull).filter(v => v !== null);
         if (vals.length === hits.length) {
@@ -3625,6 +4202,7 @@ function parseHoribaText(rawText) {
     }
   }
 
+  // 2) Stessa riga: Etichetta -> Valore oppure Valore -> Etichetta
   for (let i = 0; i < lines.length; i++) {
     const ln = lines[i];
     for (let d = 0; d < HORIBA_TEXT_DEFS.length; d++) {
@@ -3643,15 +4221,19 @@ function parseHoribaText(rawText) {
     }
   }
 
+  // 3) Tile verticale singola: Etichetta su riga i, eventuale unità ("ppm" / "vol%") su i+1, valore su i+1 o i+2
   for (let i = 0; i < lines.length - 1; i++) {
     for (let d = 0; d < HORIBA_TEXT_DEFS.length; d++) {
       const def = HORIBA_TEXT_DEFS[d];
       if (found[def.gk] !== undefined) continue;
       if (def.lineH.test(lines[i])) {
-        const mv = lines[i + 1].match(HORIBA_LINE_VAL_PAT);
-        if (mv) {
-          const v = numOrNull(mv[1]);
-          if (validHoribaChannelVal(def.gk, v)) found[def.gk] = v;
+        for (let step = 1; step <= 2 && (i + step) < lines.length; step++) {
+          if (step === 2 && !HORIBA_UNIT_ONLY_LINE.test(lines[i + 1])) break;
+          const mv = lines[i + step].match(HORIBA_LINE_VAL_PAT);
+          if (mv) {
+            const v = numOrNull(mv[1]);
+            if (validHoribaChannelVal(def.gk, v)) { found[def.gk] = v; break; }
+          }
         }
       }
     }
@@ -3671,6 +4253,77 @@ function parseHoribaText(rawText) {
   return { found, nums };
 }
 
+// Chiamata IA Visione Multimodale (Google Gemini Flash Vision API)
+async function analyzeWithGeminiVisionAI(jpegDataUrl) {
+  if (!geminiApiKey || navigator.onLine === false) return null;
+  const commaIdx = jpegDataUrl.indexOf(',');
+  if (commaIdx < 0) return null;
+  const b64Data = jpegDataUrl.slice(commaIdx + 1);
+
+  const promptText = [
+    "Sei un assistente tecnico specializzato in analisi fumi ed emissioni in atmosfera.",
+    "Leggi dall'immagine del display dell'analizzatore (es. Horiba PG-250, PG-300, PG-350, Testo, MRU o report) i valori misurati istantanei o medi (AVE) dei 5 canali gas:",
+    "- o2_mis: O2 in % vol (0..25)",
+    "- co2_mis: CO2 in % vol (0..100)",
+    "- ppm_co: CO in ppm (se sul display è indicato in mg/Nm3 o mg/m3, convertilo in ppm dividendo per 1.2492)",
+    "- ppm_nox: NOx (o NO) in ppm (se indicato in mg/Nm3 come NO2, convertilo in ppm dividendo per 2.0523)",
+    "- ppm_so2: SO2 in ppm (se indicato in mg/Nm3, convertilo in ppm dividendo per 2.8580)",
+    "Ignora fondi scala (es. 0-200, 0-250, 0-500, 0-25), orari, date, temperature e numeri di serie.",
+    "Rispondi SOLO con un oggetto JSON valido con chiavi o2_mis, co2_mis, ppm_co, ppm_nox, ppm_so2 (usa null per i canali non presenti nell'immagine) e all_numbers (array di tutti i numeri letti)."
+  ].join('\n');
+
+  const bodyObj = {
+    contents: [{
+      parts: [
+        { text: promptText },
+        { inline_data: { mime_type: "image/jpeg", data: b64Data } }
+      ]
+    }],
+    generationConfig: {
+      temperature: 0,
+      responseMimeType: "application/json"
+    }
+  };
+
+  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  for (let mIdx = 0; mIdx < models.length; mIdx++) {
+    const controller = new AbortController();
+    const timerId = setTimeout(() => controller.abort(), 16000);
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${models[mIdx]}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bodyObj),
+        signal: controller.signal
+      });
+      clearTimeout(timerId);
+      if (!resp.ok) {
+        if (resp.status === 400 || resp.status === 403) break; // Chiave non valida
+        continue;
+      }
+      const json = await resp.json();
+      const rawReply = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const cleanJson = rawReply.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+      const parsed = JSON.parse(cleanJson);
+      if (parsed && typeof parsed === 'object') {
+        const found = {};
+        ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
+          const v = numOrNull(parsed[k]);
+          if (v !== null && validHoribaChannelVal(k, v)) found[k] = v;
+        });
+        const nums = Array.isArray(parsed.all_numbers)
+          ? parsed.all_numbers.map(numOrNull).filter(v => v !== null && v >= 0 && v <= 50000)
+          : Object.values(found);
+        return { found, nums, model: models[mIdx] };
+      }
+    } catch (e) {
+      clearTimeout(timerId);
+    }
+  }
+  return null;
+}
+
 function loadTesseractInMemory() {
   if (window.Tesseract) return Promise.resolve(window.Tesseract);
   return new Promise((resolve, reject) => {
@@ -3682,103 +4335,204 @@ function loadTesseractInMemory() {
   });
 }
 
-async function processHoribaRamFrame() {
+async function processHoribaRamFrame(forceCloudAi = false, forceLocalOnly = false) {
   if (!horibaPhotoState.baseFrameCanvas) return;
   horibaPhotoState.busy = true;
   horibaPhotoState.statusType = 'info';
-  horibaPhotoState.statusMsg = '⏳ Lettura OCR fotogramma in RAM (nessuna foto salvata sul telefono)...';
+  const canUseCloudAi = !forceLocalOnly && !!geminiApiKey && navigator.onLine !== false;
+  horibaPhotoState.statusMsg = canUseCloudAi
+    ? '✨ Analisi foto con IA Visione Multimodale in corso...'
+    : '🔬 Analisi Smart Multi-Filtro LCD (Auto-Polarità + Anti-Riflesso + 7-Segmenti) in corso...';
 
   freeCanvasMemory(horibaPhotoState.displayCanvas);
-  const workCanvas = buildTransformedRamCanvas(
+  const workCanvas = buildRotatedCanvas(
     horibaPhotoState.baseFrameCanvas,
     horibaPhotoState.rotation,
     horibaPhotoState.lcdFilter
   );
   horibaPhotoState.displayCanvas = workCanvas;
+
+  // Genera JPEG compatto in RAM (usato per IA Visione e, SOLO se "📷 Foto: ON", per salvataggio deciso dall'operatore)
+  try {
+    horibaPhotoState.capturedJpegUrl = workCanvas.toDataURL('image/jpeg', 0.80);
+  } catch (e) {
+    horibaPhotoState.capturedJpegUrl = '';
+  }
   renderSheet();
 
-  let combinedText = '';
-  let spatialWords = [];
-
-  if ('TextDetector' in window) {
-    try {
-      const detector = new window.TextDetector();
-      const blocks = await detector.detect(workCanvas);
-      if (Array.isArray(blocks) && blocks.length > 0) {
-        combinedText = blocks.map(b => b.rawValue || '').join('\n');
-        blocks.forEach(b => {
-          const bb = b.boundingBox || {};
-          String(b.rawValue || '').trim().split(/\s+/).forEach(tok => {
-            if (tok) spatialWords.push({ text: tok, x0: bb.x || 0, y0: bb.y || 0, x1: (bb.x || 0) + (bb.width || 40), y1: (bb.y || 0) + (bb.height || 20) });
-          });
-        });
-      }
-    } catch (e) {}
+  // 1) TENTATIVO PRIMARIO CON VERA IA VISIONE MULTIMODALE (se configurata e online)
+  if (canUseCloudAi && horibaPhotoState.capturedJpegUrl) {
+    const aiRes = await analyzeWithGeminiVisionAI(horibaPhotoState.capturedJpegUrl);
+    if (aiRes && Object.keys(aiRes.found).length > 0) {
+      ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
+        if (aiRes.found[k] !== undefined) horibaPhotoState.extracted[k] = aiRes.found[k];
+      });
+      horibaPhotoState.detectedNums = aiRes.nums.slice(0, 18);
+      horibaPhotoState.busy = false;
+      horibaPhotoState.engineUsed = 'IA Visione';
+      horibaPhotoState.statusType = 'ok';
+      horibaPhotoState.statusMsg = `✨ IA Visione ha riconosciuto ${Object.keys(aiRes.found).length}/5 canali Horiba! Controlla e premi "✓ Applica a Horiba".`;
+      renderSheet();
+      return;
+    } else if (forceCloudAi) {
+      horibaPhotoState.statusType = 'warn';
+      horibaPhotoState.statusMsg = '⚠️ IA Visione non raggiungibile o chiave non valida: eseguo lettura locale Multi-Filtro LCD...';
+      renderSheet();
+    }
   }
 
-  let spatialFound = parseHoribaSpatialWords(spatialWords);
-  let textParsed = parseHoribaText(combinedText);
-  let mergedFound = Object.assign({}, textParsed.found, spatialFound);
+  // 2) MOTORE LOCALE "SMART LCD VISION" MULTI-PASS (4 VARIANTI: RAW, AUTO-POLARITÀ, ANTI-RIFLESSO ADATTIVO, INVERTITO)
+  // Se il ritaglio è piccolo, ingrandisce a >= 980px per rendere nitide le etichette piccole (NOx, SO2, ppm)
+  let ocrBase = workCanvas;
+  let tempUpscaled = null;
+  const maxDim = Math.max(workCanvas.width, workCanvas.height);
+  if (maxDim > 0 && maxDim < 960) {
+    const up = Math.min(2.0, 980 / maxDim);
+    tempUpscaled = document.createElement('canvas');
+    tempUpscaled.width = Math.round(workCanvas.width * up);
+    tempUpscaled.height = Math.round(workCanvas.height * up);
+    const uCtx = tempUpscaled.getContext('2d');
+    uCtx.imageSmoothingEnabled = true;
+    uCtx.imageSmoothingQuality = 'high';
+    uCtx.drawImage(workCanvas, 0, 0, tempUpscaled.width, tempUpscaled.height);
+    ocrBase = tempUpscaled;
+  }
 
-  if (Object.keys(mergedFound).length < 2) {
+  const votes = { o2_mis: {}, co2_mis: {}, ppm_co: {}, ppm_nox: {}, ppm_so2: {} };
+  const allNums = [];
+  const addVote = (gk, val, weight) => {
+    if (val === undefined || !validHoribaChannelVal(gk, val)) return;
+    const key = String(val);
+    votes[gk][key] = (votes[gk][key] || 0) + weight;
+  };
+  const collectNums = (arr) => {
+    arr.forEach(n => { if (!allNums.includes(n)) allNums.push(n); });
+  };
+  const currentFoundCount = () => ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].filter(k => Object.keys(votes[k]).length > 0).length;
+
+  const variantModes = ['auto_contrast', 'adaptive_auto', 'adaptive_inv', 'raw'];
+
+  // 2A) Motore nativo hardware MLKit / TextDetector su tutte e 4 le varianti (~120 ms totali)
+  if ('TextDetector' in window) {
+    for (let vIdx = 0; vIdx < variantModes.length; vIdx++) {
+      const vCanvas = buildSmartOcrVariant(ocrBase, variantModes[vIdx]);
+      try {
+        const detector = new window.TextDetector();
+        const blocks = await detector.detect(vCanvas);
+        if (Array.isArray(blocks) && blocks.length > 0) {
+          const txt = blocks.map(b => b.rawValue || '').join('\n');
+          const spWords = [];
+          blocks.forEach(b => {
+            const bb = b.boundingBox || {};
+            const toks = String(b.rawValue || '').trim().split(/\s+/).filter(Boolean);
+            const tokW = (bb.width || 40) / Math.max(1, toks.length);
+            toks.forEach((tok, ti) => {
+              spWords.push({
+                text: tok,
+                x0: (bb.x || 0) + ti * tokW,
+                y0: bb.y || 0,
+                x1: (bb.x || 0) + (ti + 1) * tokW,
+                y1: (bb.y || 0) + (bb.height || 20)
+              });
+            });
+          });
+          const spFound = parseHoribaSpatialWords(spWords);
+          const txFound = parseHoribaText(txt);
+          ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
+            if (spFound[k] !== undefined) addVote(k, spFound[k], 3);
+            if (txFound.found[k] !== undefined) addVote(k, txFound.found[k], 2);
+          });
+          collectNums(txFound.nums);
+        }
+      } catch (e) {}
+      freeCanvasMemory(vCanvas);
+    }
+  }
+
+  // 2B) Motore WebAssembly Tesseract.js Multi-Pass con PSM 6 (blocco uniforme display)
+  if (currentFoundCount() < 4) {
     let worker = null;
     try {
       const Tesseract = await loadTesseractInMemory();
-      let lastPct = -1;
+      let passIdx = 0;
+      const tessModes = ['auto_contrast', 'adaptive_auto', 'adaptive_inv'];
       worker = await Tesseract.createWorker('eng', 1, {
         cacheMethod: 'none',
         logger: (m) => {
           if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
-            const pct = Math.round(m.progress * 100);
-            if (pct !== lastPct && (pct % 10 === 0 || pct === 100)) {
-              lastPct = pct;
+            const pct = Math.round(((passIdx + m.progress) / tessModes.length) * 100);
+            if (pct % 10 === 0) {
               const el = document.getElementById('horiba-ocr-status-el');
-              if (el) el.textContent = `⏳ Lettura OCR display Horiba in RAM... ${pct}%`;
+              if (el) el.textContent = `🔬 Lettura Multi-Filtro Display LCD (filtro ${passIdx + 1}/${tessModes.length})... ${Math.min(99, pct)}%`;
             }
           }
         }
       });
-      const ret = await worker.recognize(workCanvas);
+      try {
+        await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
+      } catch (_) {}
+
+      for (passIdx = 0; passIdx < tessModes.length; passIdx++) {
+        const vCanvas = buildSmartOcrVariant(ocrBase, tessModes[passIdx]);
+        const ret = await worker.recognize(vCanvas);
+        freeCanvasMemory(vCanvas);
+        if (ret && ret.data) {
+          const wList = (ret.data.words || []).map(w => ({
+            text: w.text,
+            x0: w.bbox?.x0 ?? 0,
+            y0: w.bbox?.y0 ?? 0,
+            x1: w.bbox?.x1 ?? 0,
+            y1: w.bbox?.y1 ?? 0
+          }));
+          const sp2 = parseHoribaSpatialWords(wList);
+          const tx2 = parseHoribaText(ret.data.text || '');
+          ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
+            if (sp2[k] !== undefined) addVote(k, sp2[k], 3);
+            if (tx2.found[k] !== undefined) addVote(k, tx2.found[k], 2);
+          });
+          collectNums(tx2.nums);
+        }
+        if (currentFoundCount() >= 5) break;
+      }
       await worker.terminate();
       worker = null;
-      if (ret && ret.data) {
-        const wList = (ret.data.words || []).map(w => ({
-          text: w.text,
-          x0: w.bbox?.x0 ?? 0,
-          y0: w.bbox?.y0 ?? 0,
-          x1: w.bbox?.x1 ?? 0,
-          y1: w.bbox?.y1 ?? 0
-        }));
-        const sp2 = parseHoribaSpatialWords(wList);
-        const tx2 = parseHoribaText(ret.data.text || '');
-        mergedFound = Object.assign({}, mergedFound, tx2.found, sp2);
-        tx2.nums.forEach(n => { if (!textParsed.nums.includes(n)) textParsed.nums.push(n); });
-      }
     } catch (e) {
       if (worker) { try { await worker.terminate(); } catch (_) {} }
-      if (Object.keys(mergedFound).length === 0) {
+      freeCanvasMemory(tempUpscaled);
+      if (currentFoundCount() === 0 && allNums.length === 0) {
         horibaPhotoState.busy = false;
         horibaPhotoState.statusType = 'warn';
-        horibaPhotoState.statusMsg = '⚠️ OCR offline non attivo su questo browser: leggi i valori dal fotogramma qui sopra oppure usa "Scansiona testo" sotto.';
+        horibaPhotoState.statusMsg = '⚠️ Motore OCR non disponibile offline su questo browser: usa "Scansiona testo" sotto o attiva "🤖 IA Visione".';
         renderSheet();
         return;
       }
     }
   }
 
-  ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
-    if (mergedFound[k] !== undefined) horibaPhotoState.extracted[k] = mergedFound[k];
-  });
-  horibaPhotoState.detectedNums = textParsed.nums.slice(0, 18);
-  horibaPhotoState.busy = false;
+  freeCanvasMemory(tempUpscaled);
 
-  const cnt = Object.keys(mergedFound).length;
+  // Selezione del valore con voto maggiore per ciascuno dei 5 canali
+  const finalFound = {};
+  ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
+    const entries = Object.entries(votes[k]);
+    if (entries.length > 0) {
+      entries.sort((a, b) => b[1] - a[1]);
+      finalFound[k] = Number(entries[0][0]);
+      horibaPhotoState.extracted[k] = finalFound[k];
+    }
+  });
+
+  horibaPhotoState.detectedNums = allNums.slice(0, 18);
+  horibaPhotoState.busy = false;
+  horibaPhotoState.engineUsed = 'Multi-Filtro LCD';
+
+  const cnt = Object.keys(finalFound).length;
   if (cnt > 0) {
     horibaPhotoState.statusType = 'ok';
-    horibaPhotoState.statusMsg = `✅ Rilevati ${cnt}/5 canali Horiba in RAM! Premi "✓ Applica a Horiba" (il fotogramma verrà subito cancellato dalla RAM).`;
+    horibaPhotoState.statusMsg = `✅ Rilevati ${cnt}/5 canali Horiba (Multi-Filtro LCD)!${!geminiApiKey ? ' Per foto difficili o inclinate puoi anche attivare "🤖 IA Visione".' : ''}`;
   } else {
     horibaPhotoState.statusType = 'warn';
-    horibaPhotoState.statusMsg = '⚠️ Etichette non nitide: prova "🔆 Contrasto LCD", "↻ Ruota 90°" o "📷 Nuovo Scatto Live", oppure tocca i numeri letti.';
+    horibaPhotoState.statusMsg = '⚠️ Etichette gas non leggibili: avvicina lo schermo nel mirino verde, tocca i numeri estratti qui sotto oppure attiva "🤖 IA Visione".';
   }
   renderSheet();
 }
@@ -3816,6 +4570,20 @@ function assignHoribaChipNumber(numVal) {
   renderSheet();
 }
 
+// Assegnazione rapida nell'ordine standard a 5 riquadri Horiba PG-350 (NOx, SO2, CO, CO2, O2)
+function assignDetectedInPg350Order() {
+  const nums = horibaPhotoState.detectedNums;
+  const order = ['ppm_nox', 'ppm_so2', 'ppm_co', 'co2_mis', 'o2_mis'];
+  let k = 0;
+  for (let i = 0; i < nums.length && k < order.length; i++) {
+    if (validHoribaChannelVal(order[k], nums[i])) {
+      horibaPhotoState.extracted[order[k]] = nums[i];
+      k++;
+    }
+  }
+  renderSheet();
+}
+
 function applyHoribaPhotoValues() {
   const keys = ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'];
   let applied = 0;
@@ -3833,17 +4601,60 @@ function applyHoribaPhotoValues() {
   saveActiveSessionToLocal();
   resetHoribaPhotoState();
   renderSheet();
-  showToast('✅ Dati Horiba applicati', `Trasferiti ${applied} canali e azzerato il fotogramma dalla RAM.`);
+  showToast('✅ Dati Horiba applicati', `Trasferiti ${applied} canali analizzatore e liberata la RAM video.`);
 }
 
-// Se il telefono va in blocco schermo o l'app passa in secondo piano:
-// 1) Spegne subito eventuale fotocamera live aperta (risparmio batteria & privacy)
-// 2) Ripristina eventuale WakeLock del timer al ritorno
+// Fotocamera rapida da campo dentro 💾 File (attiva solo quando l'operatore mette "📷 Foto: ON")
+async function startFieldPhotoCamera() {
+  if (!savePhotosEnabled) {
+    toggleSavePhotoOption();
+  }
+  stopFieldPhotoCamera();
+  if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+    showToast('Fotocamera live richiede HTTPS / App', 'Apri EmiCheck dal link HTTPS o icona installata per scattare foto.', true);
+    return;
+  }
+  try {
+    fieldPhotoStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1600 }, height: { ideal: 1200 } },
+      audio: false
+    });
+    renderSheet();
+    const vid = document.getElementById('field-live-video');
+    if (vid) { vid.srcObject = fieldPhotoStream; vid.play().catch(() => {}); }
+  } catch (e) {
+    showToast('Fotocamera non accessibile', 'Verifica i permessi fotocamera del browser.', true);
+  }
+}
+
+async function captureAndSaveFieldPhoto() {
+  const vid = document.getElementById('field-live-video');
+  if (!vid || !fieldPhotoStream || !(vid.videoWidth > 0)) return;
+  const vw = vid.videoWidth, vh = vid.videoHeight;
+  const scale = Math.min(1, 1080 / Math.max(vw, vh, 1));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(vw * scale));
+  c.height = Math.max(1, Math.round(vh * scale));
+  c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+  const jpegUrl = c.toDataURL('image/jpeg', 0.78);
+  freeCanvasMemory(c);
+  stopFieldPhotoCamera();
+
+  const inp = document.getElementById('field-photo-title-input');
+  const title = (inp && inp.value.trim()) ? inp.value.trim() : `Foto Campo ${new Date().toLocaleString('it-IT')}`;
+  await savePhotoDataUrlToArchive(jpegUrl, title, null);
+  renderSheet();
+}
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     if (horibaLiveStream) {
       stopHoribaCameraStream();
       if (currentTab === 'HORIBA') renderSheet();
+    }
+    if (fieldPhotoStream) {
+      stopFieldPhotoCamera();
+      if (currentTab === 'GUIDA' && guidaSubTab === 'ARCHIVIO') renderSheet();
     }
   } else if (timer && !timer.done && !timer.paused) {
     navigator.wakeLock?.request('screen').then(l => { timerLock = l; }).catch(() => {});
@@ -3851,7 +4662,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ============================================================================
-// 5. RENDERERS DELLE 7 SCHEDE OPERATIVE + VISTA UNIFICATA GUIDA / FORMULE / TEST
+// 5. RENDERERS DELLE 7 SCHEDE OPERATIVE + VISTA UNIFICATA FILE / GUIDA / TEST
 // ============================================================================
 function renderGuidaUnified(root, c) {
   const p = appState.portata;
@@ -3877,16 +4688,19 @@ function renderGuidaUnified(root, c) {
 
   const subNavHtml = `
     <div class="guida-subnav" role="tablist" aria-label="File Salvati, Guida e Diagnostica">
-      <button type="button" class="guida-tab-btn ${guidaSubTab === 'ARCHIVIO' ? 'active' : ''}" onclick="openGuidaTab('ARCHIVIO')">💾 File (${fmtBytesIt(usedBytes)}/10 MB)</button>
+      <button type="button" class="guida-tab-btn ${guidaSubTab === 'ARCHIVIO' ? 'active' : ''}" onclick="openGuidaTab('ARCHIVIO')">💾 File &amp; Foto (${fmtBytesIt(usedBytes)}/10 MB)</button>
       <button type="button" class="guida-tab-btn ${guidaSubTab === 'ISTRUZIONI' ? 'active' : ''}" onclick="openGuidaTab('ISTRUZIONI')">📖 Istruzioni</button>
       <button type="button" class="guida-tab-btn ${guidaSubTab === 'FORMULE' ? 'active' : ''}" onclick="openGuidaTab('FORMULE')">📐 Formule Live</button>
       <button type="button" class="guida-tab-btn ${guidaSubTab === 'TEST' ? 'active' : ''}" onclick="openGuidaTab('TEST')">✅ Test (${passedCount}/${lastTestResults.length})</button>
     </div>`;
 
   if (guidaSubTab === 'ARCHIVIO') {
-    const filesListHtml = savedFilesCache.length === 0
-      ? `<p style="font-style:italic;margin:10px 0 4px 0;">Nessun file salvato in archivio. La <strong>sessione corrente</strong> viene comunque memorizzata automaticamente in locale per ritrovarla alla prossima riapertura.</p>`
-      : `<ul class="saved-files-list">` + savedFilesCache.map(f => `
+    const calcItems  = savedFilesCache.filter(f => f.kind !== 'photo');
+    const photoItems = savedFilesCache.filter(f => f.kind === 'photo');
+
+    const filesListHtml = calcItems.length === 0
+      ? `<p style="font-style:italic;margin:10px 0 4px 0;">Nessun rilievo salvato. I dati inseriti nella sessione corrente vengono comunque salvati in automatico per la prossima riapertura.</p>`
+      : `<ul class="saved-files-list">` + calcItems.map(f => `
           <li class="saved-file-card">
             <div style="min-width:180px;flex:1 1 auto;">
               <strong>${escHtml(f.name)} <span class="file-size-pill">${escHtml(fmtBytesIt(f.sizeBytes))}</span></strong>
@@ -3894,18 +4708,50 @@ function renderGuidaUnified(root, c) {
             </div>
             <div style="display:flex;gap:5px;flex-shrink:0;">
               <button type="button" class="btn-tool primary" onclick="loadSavedFileById('${escHtml(f.id)}')">📂 Carica</button>
-              <button type="button" class="btn-tool" onclick="exportSingleSavedFileJSON('${escHtml(f.id)}')" title="Esporta questo rilievo in .json">⬇ .json</button>
+              <button type="button" class="btn-tool" onclick="exportSingleSavedFileJSON('${escHtml(f.id)}')" title="Esporta rilievo in .json">⬇ .json</button>
               <button type="button" class="btn-tool danger" onclick="tapTwice(this, () => deleteSavedFileById('${escHtml(f.id)}'))" title="Doppio tocco per eliminare">✕</button>
             </div>
           </li>`).join('') + `</ul>`;
 
+    const fieldCamHtml = !savePhotosEnabled
+      ? `<p>Il salvataggio foto è attualmente impostato su <strong>OFF</strong> nella barra in alto. Attivalo quando vuoi poter salvare le foto che decidi di fare (display Horiba, camino, bocchelli o filtri).</p>
+         <button type="button" class="btn-tool primary" onclick="toggleSavePhotoOption()">📷 Attiva Salvataggio Foto (ON)</button>`
+      : (fieldPhotoStream
+          ? `<div class="save-file-row">
+               <input type="text" id="field-photo-title-input" maxlength="80" placeholder="Titolo foto (es. Camino E1 / Display Horiba)" />
+               <button type="button" class="btn-tool primary" onclick="captureAndSaveFieldPhoto()">📸 Scatta e Salva</button>
+               <button type="button" class="btn-tool danger" onclick="stopFieldPhotoCamera();renderSheet()">✕</button>
+             </div>
+             <div class="horiba-cam-box"><video id="field-live-video" class="horiba-live-video" autoplay playsinline muted></video></div>`
+          : `<div class="save-file-row">
+               <input type="text" id="field-photo-title-input" maxlength="80" placeholder="Titolo foto (es. Bocchello Camino E1)" />
+               <button type="button" class="btn-tool primary" onclick="startFieldPhotoCamera()">📷 Fotocamera Campo</button>
+             </div>`);
+
+    const photosGalleryHtml = photoItems.length === 0
+      ? `<p style="font-style:italic;margin:8px 0 0 0;">Nessuna foto salvata in archivio.</p>`
+      : `<div class="saved-photo-grid">` + photoItems.map(ph => `
+          <div class="saved-photo-card">
+            <img src="${ph.dataUrl}" alt="${escHtml(ph.name)}" class="saved-photo-thumb" onclick="openSavedPhotoModal('${escHtml(ph.id)}')" />
+            <div class="saved-photo-body">
+              <strong style="color:var(--banner-bg);">${escHtml(ph.name)} <span class="file-size-pill">${escHtml(fmtBytesIt(ph.sizeBytes))}</span></strong>
+              <span class="saved-file-meta">${escHtml(ph.date)}<br>${escHtml(ph.summary)}</span>
+              <div class="saved-photo-actions">
+                <button type="button" class="btn-tool" onclick="openSavedPhotoModal('${escHtml(ph.id)}')">🔍 Apri</button>
+                ${ph.readings ? `<button type="button" class="btn-tool primary" onclick="applySavedPhotoReadings('${escHtml(ph.id)}')" title="Applica valori gas a Horiba">🧪 Horiba</button>` : ''}
+                <button type="button" class="btn-tool" onclick="downloadDataUrlAsJpg('${ph.dataUrl}', '${escHtml(ph.name)}')">⬇ .jpg</button>
+                <button type="button" class="btn-tool danger" onclick="tapTwice(this, () => deleteSavedFileById('${escHtml(ph.id)}'))">✕</button>
+              </div>
+            </div>
+          </div>`).join('') + `</div>`;
+
     root.innerHTML = `
-      <div class="sheet-banner">EMICHECK v2.5 — FILE SALVATI IN LOCALE (MAX 10,00 MB TOTALI)</div>
+      <div class="sheet-banner">EMICHECK — ARCHIVIO RILIEVI E FOTO OPERATORE (MAX 10,00 MB)</div>
       ${subNavHtml}
       <div class="offline-grid">
         <div class="panel-box">
-          <h3>📊 Spazio Locale Utilizzato (Limite Rigido 10,00 MB)</h3>
-          <p>L'app memorizza automaticamente i dati inseriti nella <strong>sessione precedente</strong> e i tuoi rilievi salvati, bloccando qualsiasi scrittura oltre <strong>10,00 MB (10.485.760 byte)</strong>. Le foto Horiba restano solo in RAM e non occupano mai memoria locale.</p>
+          <h3>📊 Spazio Locale Totale (Limite Massimo Rigido 10,00 MB)</h3>
+          <p>Sessione precedente, rilievi salvati e foto decise dall'operatore condividono un tetto massimo assoluto di <strong>10,00 MB (10.485.760 byte)</strong>.</p>
           <div class="quota-meter-wrap">
             <div class="quota-bar-track"><div class="quota-bar-fill ${barStateCls}" style="width:${usedPctBar.toFixed(2)}%;"></div></div>
             <div class="quota-stats-row">
@@ -3916,28 +4762,39 @@ function renderGuidaUnified(root, c) {
           <div style="display:flex;flex-wrap:wrap;gap:7px;">
             <button type="button" class="btn-tool" onclick="exportAllSavedFilesJSON()">⬇ Esporta Tutto (.json)</button>
             <button type="button" class="btn-tool" onclick="document.getElementById('json-import-input').click()">⬆ Importa (.json ≤10 MB)</button>
-            <button type="button" class="btn-tool danger" onclick="tapTwice(this, wipeAllLocalData)">🗑️ Svuota Memoria Locale</button>
+            <button type="button" class="btn-tool danger" onclick="tapTwice(this, wipeAllLocalData)">🗑️ Svuota Tutto</button>
           </div>
         </div>
 
         <div class="panel-box">
-          <h3>💾 Salva Rilievo Corrente (${savedFilesCache.length} file salvati)</h3>
-          <p>Assegna un nome al campionamento attuale per archiviarlo sul dispositivo e richiamarlo in qualsiasi momento anche offline.</p>
+          <h3>💾 Rilievi Salvati (${calcItems.length})</h3>
+          <p>Salva il campionamento attuale per riaprirlo in seguito anche senza connessione.</p>
           <div class="save-file-row">
-            <input type="text" id="save-file-name-input" maxlength="100" placeholder="Es. Camino E1 - Caldaia 30/12/2026"
+            <input type="text" id="save-file-name-input" maxlength="100" placeholder="Es. Camino E1 - Caldaia"
               onkeydown="if(event.key==='Enter'){event.preventDefault();saveCurrentToLocalFiles();}" />
             <button type="button" class="btn-tool primary" onclick="saveCurrentToLocalFiles()">💾 Salva</button>
           </div>
           ${filesListHtml}
         </div>
+      </div>
+      <div style="padding:0 16px 16px 16px;background:var(--zebra);">
+        <div class="panel-box">
+          <h3>📷 Foto Salvate dall'Operatore (${photoItems.length}) — Stato barra: ${savePhotosEnabled ? 'ON (Attivo)' : 'OFF'}</h3>
+          ${fieldCamHtml}
+          ${photosGalleryHtml}
+        </div>
       </div>`;
     normalizeZebraRows(root);
+    if (fieldPhotoStream) {
+      const vid = document.getElementById('field-live-video');
+      if (vid && vid.srcObject !== fieldPhotoStream) { vid.srcObject = fieldPhotoStream; vid.play().catch(() => {}); }
+    }
     return;
   }
 
   if (guidaSubTab === 'FORMULE') {
     root.innerHTML = `
-      <div class="sheet-banner">EMICHECK v2.5 — PRONTUARIO FORMULE LIVE</div>
+      <div class="sheet-banner">EMICHECK — PRONTUARIO FORMULE LIVE</div>
       ${subNavHtml}
       <div class="table-scroll-wrap"><table class="wb-table cols-5">
         <colgroup><col class="col-f1"><col class="col-f2"><col class="col-f3"><col class="col-f4"><col class="col-f5"></colgroup>
@@ -3994,22 +4851,22 @@ function renderGuidaUnified(root, c) {
       </tr>`).join('');
 
     root.innerHTML = `
-      <div class="sheet-banner">EMICHECK v2.5 — AUTO-TEST (${passedCount}/${lastTestResults.length}) &amp; QUOTA LOCALE ≤ 10 MB</div>
+      <div class="sheet-banner">EMICHECK — AUTO-TEST (${passedCount}/${lastTestResults.length}) &amp; QUOTA LOCALE ≤ 10 MB</div>
       ${subNavHtml}
       <div class="offline-grid">
         <div class="panel-box">
-          <h3>💾 Salvataggio Locale Protetto (Max 10,00 MB) &amp; Zero Foto</h3>
-          <p>La sessione precedente e i rilievi vengono salvati in locale entro il <strong>tetto massimo assoluto di 10,00 MB</strong> (attualmente in uso: <strong>${escHtml(fmtBytesIt(usedBytes))}</strong>). La Fotocamera Live Horiba resta 100% in RAM: <strong>nessuna foto viene mai salvata sul telefono</strong>.</p>
+          <h3>💾 Memoria Locale Protetta (Max 10,00 MB) &amp; Opzione Salva Foto</h3>
+          <p>Spazio attualmente occupato: <strong>${escHtml(fmtBytesIt(usedBytes))} / 10,00 MB</strong>. Dal pulsante <strong>📷 Foto: ON/OFF</strong> nella barra in alto decidi in ogni momento se abilitare il salvataggio delle foto scattate.</p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <button type="button" class="btn-tool primary" onclick="openGuidaTab('ARCHIVIO')">💾 Gestisci File Salvati</button>
+            <button type="button" class="btn-tool primary" onclick="openGuidaTab('ARCHIVIO')">💾 Apri File &amp; Foto</button>
             <button type="button" class="btn-tool danger" onclick="tapTwice(this, resetToDefaults)">↺ Azzera Sessione Corrente</button>
           </div>
         </div>
         <div class="panel-box">
-          <h3>📦 Copia Offline &amp; Verifica Motore</h3>
-          <p>Scarica una copia pulita del file singolo <code>EmiCheck_v2.5_offline.html</code> oppure riesegui i 10 test automatici sulle formule UNI / ISO.</p>
+          <h3>📦 Copia Offline &amp; Diagnostica</h3>
+          <p>Scarica il file autonomo <code>EmiCheck_offline.html</code> oppure riesegui i 12 test di verifica su formule, filtro LCD/IA e limite di 10 MB.</p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-            <button type="button" class="btn-tool primary" onclick="downloadStandaloneHTML()">⬇ Scarica EmiCheck_v2.5_offline.html</button>
+            <button type="button" class="btn-tool primary" onclick="downloadStandaloneHTML()">⬇ Scarica EmiCheck_offline.html</button>
             <button type="button" class="btn-tool test-ok" onclick="runSelfTests(true)">▶ Riesegui Auto-Test (${passedCount}/${lastTestResults.length})</button>
           </div>
         </div>
@@ -4027,21 +4884,26 @@ function renderGuidaUnified(root, c) {
   }
 
   root.innerHTML = `
-    <div class="sheet-banner">EMICHECK v2.5 — GUIDA OPERATIVA RAPIDA</div>
+    <div class="sheet-banner">EMICHECK — GUIDA OPERATIVA RAPIDA</div>
     ${subNavHtml}
     <table class="wb-table cols-3">
       <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
       <tbody>
-        ${rowSecHdr('0. SALVATAGGIO LOCALE ENTRO 10,00 MB E ZERO FOTO SALVATE SUL TELEFONO')}
+        ${rowSecHdr('0. SALVATAGGIO LOCALE ≤ 10 MB, OPZIONE SALVA FOTO & LETTURA IA VISIONE')}
         <tr class="row-odd">
-          <td class="c-surface lbl-calc">Sessione &amp; File ≤ 10 MB</td>
+          <td class="c-surface lbl-calc">Sessione &amp; Archivio ≤ 10 MB</td>
           <td class="cell-input">Max 10,00 MB</td>
-          <td class="c-surface lbl-in">I dati della sessione precedente vengono ripristinati in automatico alla riapertura. Dal tasto <strong>💾 File</strong> puoi salvare ed esportare più rilievi fino a un massimo totale rigoroso di <strong>10,00 MB</strong>.</td>
+          <td class="c-surface lbl-in">La sessione precedente viene ricaricata in automatico all'apertura. Rilievi e foto salvate in <strong>💾 File</strong> rispettano il limite massimo complessivo di <strong>10,00 MB</strong>.</td>
         </tr>
         <tr class="row-even">
-          <td class="c-surface lbl-calc">Fotocamera Live Horiba</td>
-          <td class="cell-formula">📷 Solo RAM</td>
-          <td class="c-surface lbl-in">Usa lo stream video diretto nel browser senza aprire l'app Fotocamera del telefono: <strong>nessuna foto viene mai salvata in Galleria né nei 10 MB locali</strong>.</td>
+          <td class="c-surface lbl-calc">Opzione 📷 Foto: ON / OFF</td>
+          <td class="cell-formula">Barra in Alto</td>
+          <td class="c-surface lbl-in">Con <strong>📷 Foto: OFF</strong> le foto vengono elaborate solo in RAM senza salvarle; attivando <strong>📷 Foto: ON</strong> puoi salvare in archivio o scaricare in <code>.jpg</code> le foto che decidi di fare.</td>
+        </tr>
+        <tr class="row-odd">
+          <td class="c-surface lbl-calc">IA Visione + Multi-Filtro LCD</td>
+          <td class="cell-input">✨ Dual Engine</td>
+          <td class="c-surface lbl-in">In <strong>Horiba</strong> il mirino ritaglia solo lo schermo ad alta definizione combinando il motore offline a <strong>4 filtri LCD</strong> (auto-polarità scuro/chiaro + anti-riflesso + 7-segmenti) e l'opzione <strong>✨ IA Visione Gemini</strong> per display difficili.</td>
         </tr>
 
         ${rowSep()}
@@ -4057,7 +4919,7 @@ function renderGuidaUnified(root, c) {
         <tr class="tbl-hdr tbl-hdr-card2"><td>SCHEDA</td><td>NORMA DI RIF.</td><td>FUNZIONI PRINCIPALI</td></tr>
         <tr class="row-odd"><td class="c-surface lbl-calc">1. Portata</td><td class="c-surface lbl-calc">UNI EN ISO 16911-1</td><td class="c-surface lbl-in">Sezione circolare/rettangolare, punti (max 20), P statica con tasto <code>±</code>, velocità Pitot e inserimento rapido tabella ΔP con tasto Invio/Avanti.</td></tr>
         <tr class="row-even"><td class="c-surface lbl-calc">2. Umidità</td><td class="c-surface lbl-calc">UNI EN 14790</td><td class="c-surface lbl-in">Calcolo da condensazione (Torre Fresenius) con Tara iniziale e Peso finale manuali e sintesi a fine foglio.</td></tr>
-        <tr class="row-odd"><td class="c-surface lbl-calc">3. Horiba</td><td class="c-surface lbl-calc">UNI EN 14789 / 15058 / 14792 / 14791</td><td class="c-surface lbl-in">Acquisizione tramite <strong>Fotocamera Live in RAM</strong> o manuale di O2, CO2, CO, NOx, SO2, correzione O2 rif. e flussi di massa in kg/h (e g/h).</td></tr>
+        <tr class="row-odd"><td class="c-surface lbl-calc">3. Horiba</td><td class="c-surface lbl-calc">UNI EN 14789 / 15058 / 14792 / 14791</td><td class="c-surface lbl-in">Lettura tramite <strong>✨ IA Visione / Multi-Filtro LCD</strong> o manuale di O2, CO2, CO, NOx, SO2, correzione O2 rif. e flussi in kg/h (e g/h).</td></tr>
         <tr class="row-even"><td class="c-surface lbl-calc">4. Fid</td><td class="c-surface lbl-calc">UNI EN 12619 / ISO 25140</td><td class="c-surface lbl-in">Normalizzazione a secco TOC; inserimento soli Metanici con calcolo Non Metanici e CH4, O2 rif. nascosto se OFF e allerta immediata &gt; TOC.</td></tr>
         <tr class="row-odd"><td class="c-surface lbl-calc">5. Isocin.</td><td class="c-surface lbl-calc">UNI EN 13284-1</td><td class="c-surface lbl-in">Ugello intero, tabella ugelli 4–14 mm con invio diretto <strong>⏱</strong> dei L/min al Timer di campionamento e sintesi finale.</td></tr>
         <tr class="row-even"><td class="c-surface lbl-calc">6. Metodi</td><td class="c-surface lbl-calc">37 Norme Tecniche</td><td class="c-surface lbl-in">Timer di campionamento con volume teorico e allarme sonoro + prontuario ricercabile dei 37 metodi.</td></tr>
@@ -4096,7 +4958,7 @@ function renderSheet() {
       ? 'Inserita manualmente su PORTATA'
       : 'UNI EN 14790 (da foglio UMIDITÀ)';
     root.innerHTML = `
-      <div class="sheet-banner">EMICHECK v2.5 — RIEPILOGO CAMPO EMISSIONI IN ATMOSFERA</div>
+      <div class="sheet-banner">EMICHECK — RIEPILOGO CAMPO EMISSIONI IN ATMOSFERA</div>
       <div class="sheet-subtitle">Quadro sinottico di sola lettura • Blu = Conforme | Giallo = Da compilare / Avviso | Rosso = Allerta</div>
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
@@ -4191,7 +5053,7 @@ function renderSheet() {
     const pStatMissingOrBad = (numOrNull(p.p_stat) === null) || !(c.portata.p_camino > 0);
 
     root.innerHTML = `
-      <div class="sheet-banner">EMICHECK v2.5 — CAMPIONAMENTO, PUNTI, PITOT E PORTATA</div>
+      <div class="sheet-banner">EMICHECK — CAMPIONAMENTO, PUNTI, PITOT E PORTATA</div>
       <div class="sheet-subtitle">Rif. UNI EN ISO 16911-1:2013 • Verde = Input attivo | Azzurro = Formula</div>
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
@@ -4261,7 +5123,7 @@ function renderSheet() {
     const pesoLtTara = (taraNum !== null && pfNum !== null && pfNum < taraNum);
 
     root.innerHTML = `
-      <div class="sheet-banner">EMICHECK v2.5 — UMIDITÀ FUMI (CONDENSAZIONE E SATURAZIONE)</div>
+      <div class="sheet-banner">EMICHECK — UMIDITÀ FUMI (CONDENSAZIONE E SATURAZIONE)</div>
       <div class="sheet-subtitle">Rif. UNI EN 14790:2017 (Torre Fresenius) • Tara e Peso manuali con Sintesi a fine foglio</div>
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
@@ -4291,6 +5153,7 @@ function renderSheet() {
     return;
   }
 
+
   if (currentTab === 'HORIBA') {
     const h = appState.horiba;
     const isO2Off = (h.rif_o2_globale === 'OFF');
@@ -4298,9 +5161,21 @@ function renderSheet() {
 
     const chipsHtml = ps.detectedNums.length ? `
       <div class="horiba-chip-bar">
-        <span><strong>Numeri letti nel fotogramma</strong> (tocca una casella sotto e poi un numero):</span>
+        <span><strong>Numeri rilevati</strong> (tocca una casella sotto e poi il numero):</span>
         ${ps.detectedNums.map(n => `<button type="button" class="horiba-num-chip" onclick="assignHoribaChipNumber(${n})">${escHtml(fmtIt(n, 2).replace(/,00$/, ''))}</button>`).join('')}
+        ${ps.detectedNums.length >= 3 ? `<button type="button" class="btn-tool test-ok" style="font-size:11px;padding:3px 8px;" onclick="assignDetectedInPg350Order()" title="Assegna i numeri nell'ordine NOx, SO2, CO, CO2, O2">⚡ Ordine PG-350</button>` : ''}
       </div>` : '';
+
+    const aiSetupHtml = !ps.showAiSetup ? '' : `
+      <div class="ai-config-box">
+        <h4>✨ IA Visione Multimodale (Google Gemini Flash — Opzionale &amp; Gratuita)</h4>
+        <div>Per leggere senza errori anche foto inclinate, sfocate, display a 7 segmenti o con forti riflessi, incolla una chiave API gratuita di <strong>Google AI Studio</strong> (<code>aistudio.google.com/apikey</code>). La chiave resta salvata solo sul tuo dispositivo; senza rete o senza chiave funziona automaticamente il nuovo motore offline <strong>Multi-Filtro LCD</strong>.</div>
+        <div class="ai-key-row">
+          <input type="password" id="gemini-api-key-input" value="${escHtml(geminiApiKey)}" placeholder="Incolla qui API Key Gemini (AIza...)" autocomplete="off" />
+          <button type="button" class="btn-tool primary" onclick="saveGeminiApiKeyInput()">✓ Salva Chiave IA</button>
+          ${geminiApiKey ? `<button type="button" class="btn-tool danger" onclick="clearGeminiApiKey()">Rimuovi</button>` : ''}
+        </div>
+      </div>`;
 
     const exFields = [
       ['o2_mis',  '% O2 estratto',   '0.01'],
@@ -4311,29 +5186,61 @@ function renderSheet() {
     ];
 
     const hasFrame = !!ps.displayCanvas;
+    const zoomBtnsHtml = (ps.streaming && horibaZoomCaps) ? [1, 2, 3]
+      .filter(z => z >= horibaZoomCaps.min && z <= horibaZoomCaps.max + 0.2)
+      .map(z => `<button type="button" class="btn-tool ${Math.abs(horibaZoomLevel - z) < 0.3 ? 'test-ok' : ''}" onclick="setHoribaCameraZoom(${z})">🔍 ${z}×</button>`)
+      .join('') : '';
+
+    const savePhotoBtnsHtml = (hasFrame && savePhotosEnabled && ps.capturedJpegUrl) ? `
+        <button type="button" class="btn-tool ${ps.photoSavedCurrent ? 'test-ok' : 'primary'}" onclick="saveCurrentHoribaPhotoManual()" ${ps.busy ? 'disabled' : ''}>
+          ${ps.photoSavedCurrent ? '✅ Foto Salvata' : '💾 Salva questa Foto'}
+        </button>
+        <button type="button" class="btn-tool" onclick="downloadDataUrlAsJpg(horibaPhotoState.capturedJpegUrl, 'EmiCheck_Horiba')" ${ps.busy ? 'disabled' : ''}>⬇ .JPG</button>
+      ` : '';
+
     const toolbarBtnsHtml = ps.streaming ? `
-        <button type="button" class="btn-tool primary" onclick="captureHoribaLiveFrame()" ${ps.busy ? 'disabled' : ''}>📸 Cattura Display (Solo RAM)</button>
-        ${horibaTorchSupported ? `<button type="button" class="btn-tool ${horibaTorchOn ? 'test-ok' : ''}" onclick="toggleHoribaTorch()">🔦 Torcia: ${horibaTorchOn ? 'ON' : 'OFF'}</button>` : ''}
-        <button type="button" class="btn-tool" onclick="flipHoribaCamera()">🔄 Fotocamera</button>
-        <button type="button" class="btn-tool danger" onclick="stopHoribaCameraStream();renderSheet()">✕ Spegni Cam</button>
+        <button type="button" class="btn-tool primary" onclick="captureHoribaLiveFrame()" ${ps.busy ? 'disabled' : ''}>📸 Cattura Display</button>
+        <button type="button" class="btn-tool ${ps.cropToGuide ? 'test-ok' : ''}" onclick="toggleHoribaCropGuide()">✂️ Mirino: ${ps.cropToGuide ? 'ON' : 'OFF'}</button>
+        ${zoomBtnsHtml}
+        ${horibaTorchSupported ? `<button type="button" class="btn-tool ${horibaTorchOn ? 'test-ok' : ''}" onclick="toggleHoribaTorch()">🔦 ${horibaTorchOn ? 'ON' : 'OFF'}</button>` : ''}
+        <button type="button" class="btn-tool" onclick="document.getElementById('horiba-img-upload').click()" ${ps.busy ? 'disabled' : ''}>🖼️ Carica Foto</button>
+        <button type="button" class="btn-tool" onclick="flipHoribaCamera()">🔄</button>
+        <button type="button" class="btn-tool ${geminiApiKey ? 'test-ok' : ''}" onclick="toggleHoribaAiSetup()">🤖 IA: ${geminiApiKey ? 'ATTIVA' : 'Configura'}</button>
+        <button type="button" class="btn-tool danger" onclick="stopHoribaCameraStream();renderSheet()">✕</button>
       ` : `
-        <button type="button" class="btn-tool primary" onclick="startHoribaLiveCamera()" ${ps.busy ? 'disabled' : ''}>📷 ${hasFrame ? 'Nuovo Scatto Live' : 'Avvia Fotocamera Live'}</button>
+        <button type="button" class="btn-tool primary" onclick="startHoribaLiveCamera()" ${ps.busy ? 'disabled' : ''}>📷 ${hasFrame ? 'Nuovo Scatto' : 'Fotocamera Live'}</button>
+        <button type="button" class="btn-tool" onclick="document.getElementById('horiba-img-upload').click()" ${ps.busy ? 'disabled' : ''}>🖼️ Carica Foto</button>
         ${hasFrame ? `
-          <button type="button" class="btn-tool" onclick="rotateHoribaPhoto()" ${ps.busy ? 'disabled' : ''}>↻ Ruota 90°</button>
-          <button type="button" class="btn-tool ${ps.lcdFilter ? 'test-ok' : ''}" onclick="toggleHoribaLcdFilter()" ${ps.busy ? 'disabled' : ''}>🔆 Contrasto LCD: ${ps.lcdFilter ? 'ON' : 'OFF'}</button>
-          <button type="button" class="btn-tool danger" onclick="clearHoribaPhoto()" ${ps.busy ? 'disabled' : ''}>🗑️ Cancella RAM</button>
+          <button type="button" class="btn-tool" onclick="rotateHoribaPhoto()" ${ps.busy ? 'disabled' : ''}>↻ 90°</button>
+          <button type="button" class="btn-tool ${ps.lcdFilter ? 'test-ok' : ''}" onclick="toggleHoribaLcdFilter()" ${ps.busy ? 'disabled' : ''}>🔆 B/N LCD: ${ps.lcdFilter ? 'ON' : 'OFF'}</button>
+          ${geminiApiKey ? `<button type="button" class="btn-tool primary" onclick="processHoribaRamFrame(true)" ${ps.busy ? 'disabled' : ''}>✨ Rileggi con IA</button>` : ''}
+          ${savePhotoBtnsHtml}
+          <button type="button" class="btn-tool danger" onclick="clearHoribaPhoto()" ${ps.busy ? 'disabled' : ''}>🗑️ Scarta</button>
         ` : ''}
+        <button type="button" class="btn-tool ${geminiApiKey ? 'test-ok' : ''}" onclick="toggleHoribaAiSetup()">🤖 IA: ${geminiApiKey ? 'ATTIVA' : 'Configura'}</button>
       `;
+
+    const roiGuideOverlayHtml = ps.cropToGuide ? `
+      <div class="cam-roi-overlay">
+        <div class="cam-roi-box"><span class="cam-roi-tag">Inquadra qui solo lo schermo con i numeri</span></div>
+      </div>` : '';
+
+    const photoStorageBadge = savePhotosEnabled
+      ? `📷 Salvataggio Foto ON — Premi "💾 Salva questa Foto" se decidi di conservarla (entro i 10 MB)`
+      : `🔒 Salvataggio Foto OFF — Elaborazione solo in RAM (attiva "📷 Foto: ON" in alto se vuoi salvarla)`;
 
     const visualAreaHtml = ps.streaming ? `
         <div class="horiba-cam-box">
-          <video id="horiba-live-video" class="horiba-live-video" autoplay playsinline muted></video>
-          <span class="cam-ram-badge">🔒 Flusso diretto in RAM — Nessun file salvato nella galleria o memoria del telefono</span>
+          <div class="horiba-video-stage">
+            <video id="horiba-live-video" class="horiba-live-video" autoplay playsinline muted></video>
+            ${roiGuideOverlayHtml}
+          </div>
+          <span class="cam-ram-badge">${escHtml(photoStorageBadge)}</span>
         </div>
       ` : (hasFrame ? `
         <div class="horiba-cam-box">
           <canvas id="horiba-preview-canvas" class="horiba-preview-canvas"></canvas>
-          <span class="cam-ram-badge">🔒 Fotogramma temporaneo in RAM (verrà azzerato all'applicazione o chiusura)</span>
+          <span class="cam-ram-badge">${escHtml(photoStorageBadge)}</span>
         </div>
       ` : '');
 
@@ -4342,6 +5249,7 @@ function renderSheet() {
         <td colspan="3" style="padding:0;">
           <div class="horiba-photo-workspace">
             <div class="horiba-photo-toolbar">${toolbarBtnsHtml}</div>
+            ${aiSetupHtml}
             ${visualAreaHtml}
             <div id="horiba-ocr-status-el" class="horiba-ocr-status st-${ps.statusType}">${escHtml(ps.statusMsg)}</div>
             ${chipsHtml}
@@ -4366,31 +5274,31 @@ function renderSheet() {
           <input type="text" value="${escHtml(ps.pasteText)}" placeholder="Incolla o Scansiona testo..."
             aria-label="Incolla o scansiona testo Horiba" oninput="handleHoribaLiveTextPaste(this.value)" />
         </td>
-        <td class="c-surface note-cell">Compatibile anche offline con "Scansiona testo" della tastiera</td>
+        <td class="c-surface note-cell">Compatibile offline con "Scansiona testo" nativo della tastiera smartphone</td>
       </tr>
       <tr class="row-summary">
         <td class="lbl-sum">CONFERMA LETTURE</td>
         <td class="cell-action">
           <button type="button" class="btn-tool primary met-full-btn" onclick="applyHoribaPhotoValues()" ${ps.busy ? 'disabled' : ''}>✓ Applica a Horiba</button>
         </td>
-        <td class="note-sum">Compila i canali Horiba e svuota subito il fotogramma dalla RAM</td>
+        <td class="note-sum">Compila i canali Horiba e chiude il lettore liberando la RAM</td>
       </tr>`;
 
     root.innerHTML = `
-      <div class="sheet-banner">EMICHECK v2.5 — ANALIZZATORE HORIBA (CO2, O2, CO, NOx, SO2)</div>
-      <div class="sheet-subtitle">Rif. 0 °C, 101,325 kPa secco • Fotocamera Live in RAM (zero foto salvate sul telefono)</div>
+      <div class="sheet-banner">EMICHECK — ANALIZZATORE HORIBA (CO2, O2, CO, NOx, SO2)</div>
+      <div class="sheet-subtitle">Rif. 0 °C, 101,325 kPa secco • Lettura Display con IA Visione &amp; Multi-Filtro LCD</div>
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
         <tbody>
-          ${rowSecHdr('1. LETTURE ANALIZZATORE E FOTOCAMERA LIVE IN RAM')}
+          ${rowSecHdr('1. LETTURE ANALIZZATORE E RICONOSCIMENTO FOTO / IA')}
           <tr class="row-summary">
-            <td class="lbl-sum">LETTURA DISPLAY SENZA SALVATAGGIO</td>
+            <td class="lbl-sum">LETTURA DISPLAY CON IA / MULTI-FILTRO</td>
             <td class="cell-action">
               <button type="button" class="btn-tool primary met-full-btn" onclick="toggleHoribaPhotoPanel()">
-                ${ps.open ? '✕ Chiudi Fotocamera' : '📷 Fotocamera Live (Solo RAM)'}
+                ${ps.open ? '✕ Chiudi Lettore Foto' : (geminiApiKey ? '✨ Leggi da Foto (IA Attiva)' : '📷 Leggi da Foto / Display')}
               </button>
             </td>
-            <td class="note-sum">Legge O2, CO2, CO, NOx, SO2 senza salvare foto nella memoria del telefono</td>
+            <td class="note-sum">Estrae O2, CO2, CO, NOx, SO2 (salva foto solo se "📷 Foto: ON" in alto)</td>
           </tr>
           ${photoPanelHtml}
           ${rowSelect(false, 'RIFERIMENTO O2 GLOBALE (ON/OFF)', 'horiba', 'rif_o2_globale', h.rif_o2_globale, ['ON', 'OFF'], isO2Off ? 'OFF = usa tenore di O2 misurato' : 'ON = normalizza concentrazioni a O2 rif.', { greyWhenOff: true })}
@@ -4434,7 +5342,7 @@ function renderSheet() {
       : '';
 
     root.innerHTML = `
-      <div class="sheet-banner">EMICHECK v2.5 — FID (NORMALIZZAZIONE ASSOLUTA P, T, H2O)</div>
+      <div class="sheet-banner">EMICHECK — FID (NORMALIZZAZIONE ASSOLUTA P, T, H2O)</div>
       <div class="sheet-subtitle">Rif. UNI EN 12619 / ISO 25140 • Inserimento Metanici, calcolo Non Metanici e controllo ≤ TOC</div>
       ${alertBannerHtml}
       <table class="wb-table cols-3">
@@ -4539,7 +5447,7 @@ function renderSheet() {
     }
 
     root.innerHTML = `
-      <div class="sheet-banner">EMICHECK v2.5 — ISOCIN. (VERIFICA ISOCINETISMO E UGELLI)</div>
+      <div class="sheet-banner">EMICHECK — ISOCIN. (VERIFICA ISOCINETISMO E UGELLI)</div>
       <div class="sheet-subtitle">Rif. UNI EN 13284-1:2017 • Tocca ⏱ su un ugello per inviare la portata al Timer</div>
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
@@ -4582,6 +5490,7 @@ function renderSheet() {
     normalizeZebraRows(root);
     return;
   }
+
 }
 
 // ============================================================================
@@ -4601,6 +5510,9 @@ function switchTab(tabId) {
 
   if (currentTab === 'HORIBA' && tabId !== 'HORIBA' && (horibaLiveStream || horibaPhotoState.baseFrameCanvas || horibaPhotoState.displayCanvas)) {
     resetHoribaPhotoState();
+  }
+  if (fieldPhotoStream && !(tabId === 'GUIDA' && guidaSubTab === 'ARCHIVIO')) {
+    stopFieldPhotoCamera();
   }
   currentTab = tabId;
   let activeBtn = null;
@@ -4687,12 +5599,12 @@ function openInstallAssistant() {
   let statusHtml = '';
   if (standalone) {
     statusHtml = `<div class="install-step-box" style="border-left-color:#0A542B;background:#E1F7E7;">
-      <h4 style="color:#0A542B;">✅ EmiCheck v2.5 è già avviata in Modalità Vera App!</h4>
-      <p style="color:#0A542B;">Salvataggio locale attivo con limite massimo di 10,00 MB e zero foto salvate sul telefono.</p>
+      <h4 style="color:#0A542B;">✅ EmiCheck è già avviata in Modalità Vera App!</h4>
+      <p style="color:#0A542B;">Salvataggio locale entro 10,00 MB, opzione Salva Foto in barra superiore e lettura display con IA Visione + Multi-Filtro LCD.</p>
     </div>`;
   } else if (isLocalFile) {
     statusHtml = `<div class="install-step-box" style="border-left-color:#D97706;background:#FFF1BF;">
-      <h4 style="color:#7A3504;">💡 Per usare la Fotocamera Live in RAM senza salvare foto</h4>
+      <h4 style="color:#7A3504;">💡 Per usare la Fotocamera Live direttamente nel browser</h4>
       <p style="color:#7A3504;">I browser abilitano lo stream video diretto in RAM (<code>getUserMedia</code>) quando l'app è aperta dal link HTTPS di GitHub Pages o dall'icona installata sulla Home.</p>
     </div>`;
   }
@@ -4834,10 +5746,10 @@ function downloadStandaloneHTML() {
   const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'EmiCheck_v2.5_offline.html';
+  a.download = 'EmiCheck_offline.html';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  showToast('EmiCheck_v2.5_offline.html scaricato', 'File autonomo pronto anche senza rete.');
+  showToast('EmiCheck_offline.html scaricato', 'File autonomo pronto anche senza rete.');
 }
 
 // ============================================================================
@@ -4983,26 +5895,42 @@ function runSelfTests(notifyUser = false) {
     detail: `11 ugelli (incl. 11 e 13 mm) • Isoc=${fmtIt(r9.isocinetismo.isocin_pct,1)}% • Ug.11=${fmtIt(u11.lmin_cont,2)} L/min • Ug.13=${fmtIt(u13.lmin_cont,2)} L/min`
   });
 
-  // T10: Parser Fotocamera Live OCR Horiba (PG-250 / PG-350) & Zero Salvataggio Foto sul Telefono
-  const ocrSample = 'PG-350 AVE\nNOx   SO2\n0-250ppm  0-200ppm\n134.2   11.5\nCO   CO2\n198.0   10.15\nO2  5.62 %';
-  const ocrRes = parseHoribaText(ocrSample).found;
-  const imgFileInputs = document.querySelectorAll('input[type="file"][accept*="image"], input[type="file"][capture]').length;
+  // T10: Parser Smart LCD Horiba (Tile multi-riga PG-350 con unità intermedie, decimali spezzati ed errori 7-segmenti N0X/S02/C02/02)
+  const ocrSampleMessy = 'PG-350 AVE\nN0X   S02   C0\nppm   ppm   ppm\n134 . 2   11,5   198.0\nC02\nvol%\n10 . 15\n02\nvol%\n5 , 62';
+  const ocrRes = parseHoribaText(ocrSampleMessy).found;
   results.push({
-    name: '10. Fotocamera Live RAM Horiba (5/5 Canali) & Zero Foto Salvate',
-    pass: near(ocrRes.ppm_nox, 134.2, 1e-3) && near(ocrRes.ppm_so2, 11.5, 1e-3) && near(ocrRes.ppm_co, 198.0, 1e-3) && near(ocrRes.co2_mis, 10.15, 1e-3) && near(ocrRes.o2_mis, 5.62, 1e-3) && imgFileInputs === 0,
-    detail: `Live RAM→O2=${fmtIt(ocrRes.o2_mis,2)}% • CO2=${fmtIt(ocrRes.co2_mis,2)}% • CO=${fmtIt(ocrRes.ppm_co,1)} • NOx=${fmtIt(ocrRes.ppm_nox,1)} • SO2=${fmtIt(ocrRes.ppm_so2,1)} ppm`
+    name: '10. Smart LCD Vision Horiba (Tile Multi-Riga, Errori 7-Seg & Decimali Spezzati)',
+    pass: near(ocrRes.ppm_nox, 134.2, 1e-3) && near(ocrRes.ppm_so2, 11.5, 1e-3) && near(ocrRes.ppm_co, 198.0, 1e-3) && near(ocrRes.co2_mis, 10.15, 1e-3) && near(ocrRes.o2_mis, 5.62, 1e-3),
+    detail: `Fuzzy LCD→O2=${fmtIt(ocrRes.o2_mis,2)}% • CO2=${fmtIt(ocrRes.co2_mis,2)}% • CO=${fmtIt(ocrRes.ppm_co,1)} • NOx=${fmtIt(ocrRes.ppm_nox,1)} • SO2=${fmtIt(ocrRes.ppm_so2,1)} ppm`
   });
 
-  // T11: Verifica Tetto Rigido Salvataggio Locale <= 10,00 MB (10.485.760 byte)
+  // T11: Verifica Tetto Rigido Salvataggio Locale <= 10,00 MB (10.485.760 byte) per Rilievi e Foto
   const sampleRec = buildFileRecord('Test Quota 10MB', TEST_BASE_STATE);
-  const qOk   = checkQuotaForNewFiles(sampleRec.sizeBytes, 1024);
+  const samplePho = buildPhotoRecord('Test Foto', 'data:image/jpeg;base64,/9j/4AAQSkZJRg==', ocrRes);
+  const qOk   = checkQuotaForNewFiles(sampleRec.sizeBytes + samplePho.sizeBytes, 1024);
   const qEdge = checkQuotaForNewFiles(1024, MAX_LOCAL_BYTES - 1024);
   const qOver = checkQuotaForNewFiles(1025, MAX_LOCAL_BYTES - 1024);
   const curWithinCap = getTotalLocalUsedBytes() <= MAX_LOCAL_BYTES;
   results.push({
-    name: '11. Salvataggio Locale con Tetto Rigido ≤ 10,00 MB (10.485.760 B)',
-    pass: MAX_LOCAL_BYTES === 10485760 && qOk.ok === true && qEdge.ok === true && qOver.ok === false && curWithinCap,
-    detail: `Max=10,00 MB (10.485.760 B) • Rilievo=${fmtBytesIt(sampleRec.sizeBytes)} • Blocco >10 MB attivo • In uso=${fmtBytesIt(getTotalLocalUsedBytes())}`
+    name: '11. Archivio Rilievi + Foto con Tetto Rigido ≤ 10,00 MB (10.485.760 B)',
+    pass: MAX_LOCAL_BYTES === 10485760 && samplePho.kind === 'photo' && qOk.ok === true && qEdge.ok === true && qOver.ok === false && curWithinCap,
+    detail: `Max=10,00 MB • Rilievo=${fmtBytesIt(sampleRec.sizeBytes)} • Blocco >10 MB attivo • In uso=${fmtBytesIt(getTotalLocalUsedBytes())}`
+  });
+
+  // T12: Filtro Binarizzazione Adattiva Anti-Riflesso (Auto-Polarità Display Scuro) & Opzione Salva Foto
+  const testC = document.createElement('canvas');
+  testC.width = 48; testC.height = 32;
+  const tCtx = testC.getContext('2d');
+  tCtx.fillStyle = '#0B1E36'; tCtx.fillRect(0, 0, 48, 32); // Display scuro
+  tCtx.fillStyle = '#4ADE80'; tCtx.fillRect(18, 10, 12, 12); // Segmento chiaro luminoso
+  const binC = buildSmartOcrVariant(testC, 'adaptive_auto');
+  const bPx = binC.getContext('2d').getImageData(24, 16, 1, 1).data[0];
+  const bgPx = binC.getContext('2d').getImageData(2, 2, 1, 1).data[0];
+  freeCanvasMemory(testC); freeCanvasMemory(binC);
+  results.push({
+    name: '12. Pre-elaborazione Display Scuro Anti-Riflesso & Controllo Foto Barra',
+    pass: bPx < 50 && bgPx > 200 && !!document.getElementById('btn-save-photo-top'),
+    detail: `Display scuro invertito in inchiostro (${bPx}) su sfondo bianco (${bgPx}) • Tasto Foto Barra attivo`
   });
 
   lastTestResults = results;
@@ -5051,7 +5979,7 @@ window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
   const btn = document.getElementById('btn-pwa-install');
   if (btn) btn.style.display = 'none';
-  showToast('✅ EmiCheck v2.5 Installata!', 'Ora puoi aprirla direttamente dall\'icona sulla Home.');
+  showToast('✅ EmiCheck Installata!', 'Ora puoi aprirla direttamente dall\'icona sulla Home.');
 });
 
 function installPWA() {
@@ -5064,6 +5992,7 @@ function installPWA() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initMobileCardMode();
+  updateSavePhotoTopBtn();
   if (location.protocol === 'content:') {
     const warn = document.getElementById('htmlviewer-warning');
     if (warn) warn.style.display = 'block';
