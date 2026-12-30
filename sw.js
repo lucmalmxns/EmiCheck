@@ -1,4 +1,4 @@
-const CACHE_NAME = 'emicheck-native-v13';
+const CACHE_NAME = 'emicheck-native-v14';
 const AI_CACHE_NAME = 'emicheck-keyless-ai-v1';
 const ASSETS = [
   './',

@@ -10,10 +10,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EmiCheck">
 <title>EmiCheck — Calcolatore Emissioni in Atmosfera</title>
-<link rel="manifest" href="manifest.json?v=13">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=13">
-<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=13">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=13">
+<link rel="manifest" href="manifest.json?v=14">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=14">
+<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=14">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=14">
 <style>
   :root {
     --banner-bg: #0B2545;
@@ -1594,8 +1594,8 @@
     <button type="button" class="btn-tool danger" onclick="tapTwice(this, resetToDefaults)" title="Doppio tocco per azzerare i campi della sessione corrente">
       ↺ <span class="hide-xs">Azzera</span>
     </button>
-    <button type="button" id="btn-guida-top" class="btn-tool" onclick="openGuidaTab('ISTRUZIONI')" title="Istruzioni, Formule e Auto-Test (16/16)">
-      ℹ️ <span class="hide-xs">Guida</span> (<span id="test-badge-count">16/16</span>)
+    <button type="button" id="btn-guida-top" class="btn-tool" onclick="openGuidaTab('ISTRUZIONI')" title="Istruzioni, Formule e Auto-Test (17/17)">
+      ℹ️ <span class="hide-xs">Guida</span> (<span id="test-badge-count">17/17</span>)
     </button>
   </div>
 </header>
@@ -5108,13 +5108,20 @@ document.addEventListener('visibilitychange', () => {
 
 
 // ============================================================================
-// 4D. LETTORE AUTOMATICO FLOWTEST TCR TECORA (IA LOCALE SENZA CHIAVI + INPUT MANUALE)
-//     - Riga 1 (P diff. Pa)  -> appState.portata.dp_medio (negativi -> 0, attiva ΔP MEDIO)
-//     - Riga 2 (t fumi °C)   -> appState.portata.t_fumi   (mantiene segno, avviso se < -50 °C)
-//     - Riga 3 (P fumi kPa)  -> controllo fisico incrociato P_fumi = P_amb + P_stat
-//     - Riga 4 (P stat. kPa) -> appState.portata.p_stat   (mantiene segno + / -)
-//     - Riga 5 (t amb. °C)   -> ignorata nei calcoli camino
-//     - Riga 6 (P amb. kPa)  -> appState.portata.p_bar
+// 4D. LETTORE AUTOMATICO FLOWTEST TCR TECORA — v14 RIGA-PER-RIGA & UNITÀ:
+//     - ISOLAMENTO PURO VETRINO LCD + RADDRIZZAMENTO INCLINAZIONE (-8,5°..+8,5°):
+//       elimina al 100% la trama nera della custodia in Cordura, la linea
+//       verticale '|', la barra superiore 'Continua', la barra inferiore 'Stop',
+//       il pollice/guanto a sinistra e i tasti arancioni 1–9
+//     - ESTRAZIONE DELLE SINGOLE RIGHE + DOT-BRIDGING MATRICE LCD 5×7:
+//       ingrandisce a 72 px ciascuna riga della colonna valori (anche le righe
+//       4–6 piccole in ombra) unendo i puntini LCD staccati su foglio a 6 fasce
+//     - REGOLA ADDESTRATA POSIZIONE RIGA + UNITÀ DI MISURA:
+//       • 1ª riga con unità Pa  -> ΔP MEDIO (dp_medio, eventuali negativi -> 0)
+//       • 2ª riga con unità °C  -> T FUMI (t_fumi, mantiene segno)
+//       • 3ª riga con unità kPa -> P fumi condotto (solo verifica P_fumi=P_bar+P_stat)
+//       • 4ª riga con unità kPa -> PRESS. STATICA CAMINO (p_stat, mantiene segno +/-)
+//       • 5ª riga kPa (o riga finale kPa sotto eventuale t amb. °C) -> PRESS. BAROMETRICA (p_bar)
 //     - Tutte le caselle restano SEMPRE liberamente compilabili e modificabili a mano
 // ============================================================================
 let flowtestLiveStream = null;
@@ -5140,7 +5147,7 @@ let flowtestPhotoState = {
   activeTargetKey: 'dp_medio',
   pasteText: '',
   statusType: 'info',
-  statusMsg: 'IA Locale senza chiavi pronta: inquadra il vetrino LCD del FlowTest o carica una foto. Compila ΔP medio, T fumi, P statica e P barometrica (tutte le caselle restano sempre modificabili a mano).'
+  statusMsg: 'IA FlowTest addestrata per riga e unità (1ª Pa → ΔP medio, 2ª °C → T fumi, 4ª kPa → P statica, 5ª/ultima kPa → P barom.). Caselle sempre modificabili a mano.'
 };
 
 function stopFlowtestCameraStream() {
@@ -5189,7 +5196,7 @@ function resetFlowtestPhotoState() {
     activeTargetKey: 'dp_medio',
     pasteText: '',
     statusType: 'info',
-    statusMsg: 'IA Locale senza chiavi pronta: inquadra il vetrino LCD del FlowTest o carica una foto. Compila ΔP medio, T fumi, P statica e P barometrica (tutte le caselle restano sempre modificabili a mano).'
+    statusMsg: 'IA FlowTest addestrata per riga e unità (1ª Pa → ΔP medio, 2ª °C → T fumi, 4ª kPa → P statica, 5ª/ultima kPa → P barom.). Caselle sempre modificabili a mano.'
   };
 }
 
@@ -5264,7 +5271,7 @@ async function startFlowtestLiveCamera() {
       }
     }
     flowtestPhotoState.statusType = 'info';
-    flowtestPhotoState.statusMsg = '🧠 Centra il vetrino LCD del FlowTest nel mirino verde (escludendo i tasti 1–9) e premi "📸 Cattura FlowTest".';
+    flowtestPhotoState.statusMsg = '🧠 Centra il vetrino LCD del FlowTest nel mirino verde e premi "📸 Cattura FlowTest".';
     renderSheet();
   } catch (_) {
     flowtestPhotoState.streaming = false;
@@ -5302,8 +5309,7 @@ async function setFlowtestCameraZoom(z) {
   } catch (_) {}
 }
 
-// Rileva automaticamente foto scattate in orizzontale (ruotate di 90° o 270°) confrontando l'energia delle 6 righe di testo
-// e la posizione dei tasti arancioni del tastierino FlowTest TCR Tecora
+// Rileva automaticamente foto scattate in orizzontale (ruotate di 90° o 270°)
 function detectFlowtestAutoRotation(srcCanvas) {
   const W = srcCanvas.width, H = srcCanvas.height;
   if (W < 120 || H < 120) return 0;
@@ -5321,7 +5327,7 @@ function detectFlowtestAutoRotation(srcCanvas) {
   for (let y = 0, p = 0, i = 0; y < sh; y++) {
     for (let x = 0; x < sw; x++, p++, i += 4) {
       const r = d[i], g = d[i + 1], b = d[i + 2];
-      lum[p] = 0.299 * r + 0.587 * g + 0.114 * b;
+      lum[p] = 0.22 * r + 0.64 * g + 0.14 * b;
       if (r > 110 && (r - b) > 62 && (r - g) > 24 && g > 42 && g < 185) {
         orangeSumX += x;
         orangeCnt++;
@@ -5369,9 +5375,7 @@ function detectFlowtestAutoRotation(srcCanvas) {
   return 0;
 }
 
-// Filtro specifico per display LCD passivo riflettente STN verde-grigio del FlowTest:
-// NON inverte mai la polarità anche in foto molto buie (i pixel dei caratteri sono sempre più scuri del fondo)
-// e rimuove riflessi obliqui del vetrino in plastica e ombre della custodia
+// Filtro adattivo per LCD passivo riflettente STN verde-grigio (senza inversione polarità al buio)
 function buildFlowtestLcdVariant(srcCanvas, strength = 3.6) {
   const w = srcCanvas.width, h = srcCanvas.height;
   const out = document.createElement('canvas');
@@ -5413,14 +5417,14 @@ function buildFlowtestLcdVariant(srcCanvas, strength = 3.6) {
     }
   }
 
-  const rad = Math.max(14, Math.round(Math.min(w, h) / 20));
+  const rad = Math.max(12, Math.round(Math.min(w, h) / 18));
   for (let y = 0; y < h; y++) {
     const y0 = Math.max(0, y - rad), y1 = Math.min(h, y + rad + 1);
     for (let x = 0; x < w; x++) {
       const x0 = Math.max(0, x - rad), x1 = Math.min(w, x + rad + 1);
       const localMean = (integ[y1 * iw + x1] - integ[y0 * iw + x1] - integ[y1 * iw + x0] + integ[y0 * iw + x0]) / ((x1 - x0) * (y1 - y0));
       const idx = y * w + x;
-      const diff = Math.max(0, localMean - norm[idx] - 5.5);
+      const diff = Math.max(0, localMean - norm[idx] - 4.8);
       const cVal = Math.max(0, Math.min(255, Math.round(255 - strength * diff)));
       const di = idx * 4;
       d[di] = d[di + 1] = d[di + 2] = cVal;
@@ -5431,45 +5435,463 @@ function buildFlowtestLcdVariant(srcCanvas, strength = 3.6) {
   return out;
 }
 
-// Isola il vetrino LCD superiore escludendo il tastierino numerico arancione/blu sottostante
-function cropFlowtestLcdRegion(workCanvas) {
-  const W = workCanvas.width, H = workCanvas.height;
-  if (W < 120 || H < 120) {
-    const copyC = document.createElement('canvas');
-    copyC.width = W; copyC.height = H;
-    copyC.getContext('2d').drawImage(workCanvas, 0, 0);
-    return copyC;
+// Morfologia binaria rettangolare O(W*H) tramite immagine integrale (apertura/chiusura rapida maschera LCD)
+function morphBinaryBox(mask, w, h, rx, ry, isDilate) {
+  const iw = w + 1;
+  const integ = new Int32Array((w + 1) * (h + 1));
+  for (let y = 1; y <= h; y++) {
+    let rs = 0;
+    const sOff = (y - 1) * w, cOff = y * iw, pOff = (y - 1) * iw;
+    for (let x = 1; x <= w; x++) {
+      rs += mask[sOff + x - 1] ? 1 : 0;
+      integ[cOff + x] = integ[pOff + x] + rs;
+    }
   }
-  const scale = Math.min(1, 300 / Math.max(W, H));
-  const sw = Math.max(40, Math.round(W * scale)), sh = Math.max(40, Math.round(H * scale));
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - ry), y1 = Math.min(h, y + ry + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - rx), x1 = Math.min(w, x + rx + 1);
+      const sum = integ[y1 * iw + x1] - integ[y0 * iw + x1] - integ[y1 * iw + x0] + integ[y0 * iw + x0];
+      const area = (x1 - x0) * (y1 - y0);
+      out[y * w + x] = isDilate ? (sum > 0 ? 1 : 0) : (sum === area ? 1 : 0);
+    }
+  }
+  return out;
+}
+
+// Isola esclusivamente il vetrino grigio-verde LCD escludendo al 100% la custodia nera in Cordura, il pollice/guanto e i tasti 1-9
+function detectFlowtestPureGlassRect(srcCanvas) {
+  const W = srcCanvas.width, H = srcCanvas.height;
+  if (W < 120 || H < 120) return { x: 0, y: 0, w: W, h: H, preCropped: true };
+  const scale = Math.min(1, 360 / Math.max(W, H));
+  const sw = Math.max(48, Math.round(W * scale)), sh = Math.max(48, Math.round(H * scale));
   const tmp = document.createElement('canvas');
   tmp.width = sw; tmp.height = sh;
   const ctx = tmp.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(workCanvas, 0, 0, sw, sh);
+  ctx.drawImage(srcCanvas, 0, 0, sw, sh);
   const d = ctx.getImageData(0, 0, sw, sh).data;
   freeCanvasMemory(tmp);
 
-  const orangeRows = [];
-  for (let y = Math.floor(sh * 0.48); y < sh; y++) {
-    for (let x = Math.floor(sw * 0.25); x < Math.floor(sw * 0.85); x++) {
-      const i = (y * sw + x) * 4;
-      const r = d[i], g = d[i + 1], b = d[i + 2];
-      if (r > 105 && (r - b) > 62 && (r - g) > 24 && g > 40) orangeRows.push(y);
+  const nPx = sw * sh;
+  const rArr = new Float32Array(nPx), gArr = new Float32Array(nPx), bArr = new Float32Array(nPx), lum = new Float32Array(nPx);
+  for (let p = 0, i = 0; p < nPx; p++, i += 4) {
+    rArr[p] = d[i]; gArr[p] = d[i + 1]; bArr[p] = d[i + 2];
+    lum[p] = 0.22 * d[i] + 0.64 * d[i + 1] + 0.14 * d[i + 2];
+  }
+
+  const iw = sw + 1;
+  const integ = new Float64Array((sw + 1) * (sh + 1));
+  for (let y = 1; y <= sh; y++) {
+    let rs = 0;
+    for (let x = 1; x <= sw; x++) {
+      rs += lum[(y - 1) * sw + (x - 1)];
+      integ[y * iw + x] = integ[(y - 1) * iw + x] + rs;
     }
   }
-  orangeRows.sort((a, b) => a - b);
-  const maxYFrac = orangeRows.length >= 12
-    ? Math.min(0.76, Math.max(0.54, (orangeRows[Math.floor(orangeRows.length * 0.04)] / sh) - 0.01))
-    : (H > W * 1.15 ? 0.65 : 0.94);
+  const boxMean = (cx, cy, rad) => {
+    const x0 = Math.max(0, cx - rad), y0 = Math.max(0, cy - rad);
+    const x1 = Math.min(sw, cx + rad + 1), y1 = Math.min(sh, cy + rad + 1);
+    return (integ[y1 * iw + x1] - integ[y0 * iw + x1] - integ[y1 * iw + x0] + integ[y0 * iw + x0]) / ((x1 - x0) * (y1 - y0));
+  };
 
-  const cx = Math.round(W * 0.07);
-  const cy = Math.round(H * (H > W * 1.15 ? 0.17 : 0.03));
-  const cw = Math.max(80, Math.round(W * 0.84));
-  const ch = Math.max(80, Math.round(H * maxYFrac) - cy);
+  const sbg = new Float32Array(nPx);
+  const coreVals = [], ringVals = [];
+  for (let y = 0; y < sh; y++) {
+    for (let x = 0; x < sw; x++) {
+      const m = boxMean(x, y, 10);
+      sbg[y * sw + x] = m;
+      const fx = x / sw, fy = y / sh;
+      if (fx >= 0.25 && fx <= 0.72 && fy >= 0.25 && fy <= 0.62) coreVals.push(m);
+      else if (fx >= 0.06 && fx <= 0.94 && fy >= 0.06 && fy <= 0.94 && (fx < 0.22 || fx > 0.78 || fy < 0.22 || fy > 0.78)) ringVals.push(m);
+    }
+  }
+  coreVals.sort((a, b) => a - b);
+  ringVals.sort((a, b) => a - b);
+  const coreP75 = coreVals.length ? coreVals[Math.floor(coreVals.length * 0.75)] : 160;
+  const ringP35 = ringVals.length ? ringVals[Math.floor(ringVals.length * 0.35)] : 50;
+  if (coreP75 - ringP35 < 20) {
+    return { x: 0, y: 0, w: W, h: H, preCropped: true };
+  }
+
+  const bgThresh = ringP35 + 0.44 * (coreP75 - ringP35);
+  const orangeYs = [];
+  for (let y = Math.floor(sh * 0.48); y < sh; y++) {
+    for (let x = Math.floor(sw * 0.24); x < Math.floor(sw * 0.86); x++) {
+      const p = y * sw + x;
+      if (rArr[p] > 100 && (rArr[p] - bArr[p]) > 58 && (rArr[p] - gArr[p]) > 22 && boxMean(x, y, 3) < coreP75 * 0.85) {
+        orangeYs.push(y);
+      }
+    }
+  }
+  orangeYs.sort((a, b) => a - b);
+  const maxY = orangeYs.length >= 10
+    ? Math.min(Math.floor(sh * 0.82), Math.max(Math.floor(sh * 0.48), orangeYs[Math.floor(orangeYs.length * 0.03)] - Math.round(sh * 0.03)))
+    : Math.floor(sh * 0.72);
+
+  let mask = new Uint8Array(nPx);
+  const mx = Math.floor(sw * 0.08), my = Math.floor(sh * 0.08);
+  for (let y = my; y < maxY; y++) {
+    for (let x = mx; x < sw - mx; x++) {
+      const p = y * sw + x;
+      if (sbg[p] >= bgThresh && (rArr[p] - gArr[p]) <= 16 && (bArr[p] - rArr[p]) <= 38) mask[p] = 1;
+    }
+  }
+
+  // Apertura 7x7 + Chiusura 25x11 per saldare eventuali ombre sul vetrino staccando riflessi esterni
+  mask = morphBinaryBox(morphBinaryBox(mask, sw, sh, 3, 3, false), sw, sh, 3, 3, true);
+  mask = morphBinaryBox(morphBinaryBox(mask, sw, sh, 12, 5, true), sw, sh, 12, 5, false);
+
+  const visited = new Uint8Array(nPx);
+  const q = new Int32Array(nPx);
+  let best = null, bestScore = -1;
+  for (let p = 0; p < nPx; p++) {
+    if (!mask[p] || visited[p]) continue;
+    let head = 0, tail = 0;
+    q[tail++] = p; visited[p] = 1;
+    let minX = sw, maxX = 0, minY = sh, maxY = 0, dotEnergy = 0;
+    while (head < tail) {
+      const cur = q[head++];
+      const cy = (cur / sw) | 0, cx = cur - cy * sw;
+      if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
+      if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
+      dotEnergy += Math.max(0, boxMean(cx, cy, 4) - lum[cur] - 3.5);
+      if (cx > 0      && mask[cur - 1]  && !visited[cur - 1])  { visited[cur - 1]  = 1; q[tail++] = cur - 1; }
+      if (cx + 1 < sw && mask[cur + 1]  && !visited[cur + 1])  { visited[cur + 1]  = 1; q[tail++] = cur + 1; }
+      if (cy > 0      && mask[cur - sw] && !visited[cur - sw]) { visited[cur - sw] = 1; q[tail++] = cur - sw; }
+      if (cy + 1 < sh && mask[cur + sw] && !visited[cur + sw]) { visited[cur + sw] = 1; q[tail++] = cur + sw; }
+    }
+    const bw = maxX - minX + 1, bh = maxY - minY + 1;
+    const frac = (bw * bh) / nPx, aspect = bw / Math.max(1, bh);
+    if (frac < 0.03 || frac > 0.65 || aspect < 0.65 || aspect > 3.1) continue;
+    if (dotEnergy > bestScore) {
+      bestScore = dotEnergy;
+      const x0 = Math.max(0, Math.round(minX / scale));
+      const y0 = Math.max(0, Math.round(minY / scale));
+      const x1 = Math.min(W, Math.round((maxX + 1) / scale));
+      const y1 = Math.min(H, Math.round((maxY + 1) / scale));
+      best = { x: x0, y: y0, w: Math.max(60, x1 - x0), h: Math.max(60, y1 - y0), preCropped: false };
+    }
+  }
+  return best || { x: Math.round(W * 0.08), y: Math.round(H * 0.18), w: Math.round(W * 0.82), h: Math.round(H * 0.48), preCropped: false };
+}
+
+function cropFlowtestLcdRegion(workCanvas) {
+  const r = detectFlowtestPureGlassRect(workCanvas);
   const out = document.createElement('canvas');
-  out.width = cw; out.height = ch;
-  out.getContext('2d').drawImage(workCanvas, cx, cy, cw, ch, 0, 0, cw, ch);
+  out.width = Math.max(1, r.w);
+  out.height = Math.max(1, r.h);
+  out.getContext('2d').drawImage(workCanvas, r.x, r.y, r.w, r.h, 0, 0, out.width, out.height);
   return out;
+}
+
+// Costruisce il Foglio Composito a 6 Fasce (100 px per riga: Slot 1..6) con raddrizzamento inclinazione,
+// taglio a destra della linea verticale '|', rimozione bordi orizzontali e dot-bridging dei pixel LCD 5×7
+function buildFlowtest6RowSheetAndGlass(workCanvas) {
+  const gRect = detectFlowtestPureGlassRect(workCanvas);
+  const W = 640;
+  const H = Math.max(180, Math.min(960, Math.round((gRect.h / Math.max(1, gRect.w)) * 640)));
+  const glassC = document.createElement('canvas');
+  glassC.width = W; glassC.height = H;
+  const gCtx = glassC.getContext('2d', { willReadFrequently: true });
+  gCtx.imageSmoothingEnabled = true;
+  gCtx.imageSmoothingQuality = 'high';
+  gCtx.drawImage(workCanvas, gRect.x, gRect.y, gRect.w, gRect.h, 0, 0, W, H);
+
+  const computeNormalizedInk = (cnv) => {
+    const d = cnv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+    const lum = new Float32Array(W * H);
+    for (let p = 0, i = 0; p < W * H; p++, i += 4) {
+      lum[p] = 0.22 * d[i] + 0.64 * d[i + 1] + 0.14 * d[i + 2];
+    }
+    const iw = W + 1;
+    const integ = new Float64Array((W + 1) * (H + 1));
+    for (let y = 1; y <= H; y++) {
+      let rs = 0;
+      for (let x = 1; x <= W; x++) {
+        rs += lum[(y - 1) * W + (x - 1)];
+        integ[y * iw + x] = integ[(y - 1) * iw + x] + rs;
+      }
+    }
+    const bMean = (arrInt, cx, cy, r) => {
+      const x0 = Math.max(0, cx - r), y0 = Math.max(0, cy - r);
+      const x1 = Math.min(W, cx + r + 1), y1 = Math.min(H, cy + r + 1);
+      return (arrInt[y1 * iw + x1] - arrInt[y0 * iw + x1] - arrInt[y1 * iw + x0] + arrInt[y0 * iw + x0]) / ((x1 - x0) * (y1 - y0));
+    };
+    const absDiff = new Float32Array(W * H);
+    const rawDiff = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const p = y * W + x;
+        const bg = bMean(integ, x, y, 12);
+        absDiff[p] = Math.abs(bg - lum[p]);
+        rawDiff[p] = Math.max(0, bg - lum[p] - 2.2);
+      }
+    }
+    const integMad = new Float64Array((W + 1) * (H + 1));
+    for (let y = 1; y <= H; y++) {
+      let rs = 0;
+      for (let x = 1; x <= W; x++) {
+        rs += absDiff[(y - 1) * W + (x - 1)];
+        integMad[y * iw + x] = integMad[(y - 1) * iw + x] + rs;
+      }
+    }
+    const nink = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const p = y * W + x;
+        const mad = bMean(integMad, x, y, 17) + 3.2;
+        nink[p] = Math.min(4.0, rawDiff[p] / mad);
+      }
+    }
+    return nink;
+  };
+
+  const preInk = computeNormalizedInk(glassC);
+  // Stima angolo inclinazione display (-8.5° .. +8.5°)
+  let bestAng = 0, bestSharp = -1;
+  const cx = W * 0.5, cy = H * 0.5;
+  const ySearch0 = Math.floor(H * 0.12), ySearch1 = Math.floor(H * 0.88);
+  const xSearch0 = Math.floor(W * 0.26), xSearch1 = Math.floor(W * 0.85);
+  for (let ang = -8.5; ang <= 8.5; ang += 0.5) {
+    const rad = (-ang * Math.PI) / 180; // CCW +ang in Canvas corrisponde a ctx.rotate(-ang)
+    const cosA = Math.cos(rad), sinA = Math.sin(rad);
+    let prev = 0, sharp = 0, first = true;
+    for (let y = ySearch0; y < ySearch1; y += 2) {
+      let rowS = 0, cnt = 0;
+      for (let x = xSearch0; x < xSearch1; x += 4) {
+        const sx = Math.round(cx + (x - cx) * cosA + (y - cy) * sinA);
+        const sy = Math.round(cy - (x - cx) * sinA + (y - cy) * cosA);
+        if (sx >= 0 && sx < W && sy >= 0 && sy < H) {
+          rowS += preInk[sy * W + sx];
+          cnt++;
+        }
+      }
+      const cur = cnt ? rowS / cnt : 0;
+      if (!first) sharp += (cur - prev) * (cur - prev);
+      first = false;
+      prev = cur;
+    }
+    if (sharp > bestSharp) {
+      bestSharp = sharp;
+      bestAng = ang;
+    }
+  }
+
+  const deskewC = document.createElement('canvas');
+  deskewC.width = W; deskewC.height = H;
+  const dkCtx = deskewC.getContext('2d', { willReadFrequently: true });
+  dkCtx.imageSmoothingEnabled = true;
+  dkCtx.imageSmoothingQuality = 'high';
+  dkCtx.save();
+  dkCtx.translate(W / 2, H / 2);
+  dkCtx.rotate((-bestAng * Math.PI) / 180);
+  dkCtx.drawImage(glassC, -W / 2, -H / 2);
+  dkCtx.restore();
+  freeCanvasMemory(glassC);
+
+  const dkInk = computeNormalizedInk(deskewC);
+
+  // Individua la linea verticale divisoria '|' (divX) tra x = 0.24*W e x = 0.52*W
+  const xs0 = Math.floor(W * 0.24), xs1 = Math.floor(W * 0.52);
+  const cProf = new Float32Array(xs1 - xs0);
+  const yMid0 = Math.floor(H * 0.18), yMid1 = Math.floor(H * 0.72);
+  const midSpan = Math.max(1, yMid1 - yMid0);
+  for (let x = xs0; x < xs1; x++) {
+    let s = 0;
+    for (let y = yMid0; y < yMid1; y++) s += dkInk[y * W + x];
+    cProf[x - xs0] = s / midSpan;
+  }
+  let divProm = -1e9, divX = Math.floor(W * 0.38);
+  for (let i = 0; i < cProf.length; i++) {
+    let nearS = 0, nearC = 0, bgS = 0, bgC = 0;
+    for (let k = Math.max(0, i - 2); k <= Math.min(cProf.length - 1, i + 2); k++) { nearS += cProf[k]; nearC++; }
+    for (let k = Math.max(0, i - 14); k <= Math.min(cProf.length - 1, i + 14); k++) { bgS += cProf[k]; bgC++; }
+    const prom = (nearS / nearC) - (bgS / bgC);
+    if (prom > divProm) {
+      divProm = prom;
+      divX = xs0 + i;
+    }
+  }
+
+  // Individua yTop (bordo sotto 'Continua') e yBot (bordo sopra 'Stop')
+  const wideHbar = new Float32Array(H);
+  const vlineOnly = new Float32Array(H);
+  const hx0 = Math.max(0, divX - 25), hx1 = Math.min(W, divX + 180);
+  const hSpan = Math.max(1, hx1 - hx0);
+  for (let y = 0; y < H; y++) {
+    let hbCnt = 0;
+    for (let x = hx0; x < hx1; x++) if (dkInk[y * W + x] > 0.75) hbCnt++;
+    wideHbar[y] = hbCnt / hSpan;
+
+    let cLine = 0, cL = 0, cR = 0, cntL = 0, cntR = 0;
+    for (let dx = -2; dx <= 2; dx++) cLine = Math.max(cLine, dkInk[y * W + Math.min(W - 1, Math.max(0, divX + dx))]);
+    for (let dx = 5; dx <= 14; dx++) {
+      if (divX - dx >= 0) { cL += dkInk[y * W + (divX - dx)]; cntL++; }
+      if (divX + dx < W)  { cR += dkInk[y * W + (divX + dx)]; cntR++; }
+    }
+    const lrMean = 0.5 * ((cntL ? cL / cntL : 0) + (cntR ? cR / cntR : 0));
+    vlineOnly[y] = Math.max(0, cLine - lrMean);
+  }
+
+  const vsSm = new Float32Array(H);
+  for (let y = 0; y < H; y++) {
+    let s = 0, c = 0;
+    for (let k = Math.max(0, y - 5); k <= Math.min(H - 1, y + 5); k++) { s += vlineOnly[k]; c++; }
+    vsSm[y] = s / c;
+  }
+
+  let midY = Math.floor(H * 0.45), bestMid = -1;
+  for (let y = Math.floor(H * 0.20); y < Math.floor(H * 0.75); y++) {
+    let s = 0;
+    for (let k = -25; k <= 25; k++) s += vsSm[Math.min(H - 1, Math.max(0, y + k))];
+    if (s > bestMid) { bestMid = s; midY = y; }
+  }
+
+  let yTop = midY, yBot = midY;
+  while (yTop > 8) {
+    if (yTop < midY - 30 && (wideHbar[yTop] > 0.42 || vsSm[yTop] < 0.18)) break;
+    yTop--;
+  }
+  while (yBot < H - 8) {
+    if (yBot > midY + 30 && (wideHbar[yBot] > 0.42 || vsSm[yBot] < 0.14)) break;
+    yBot++;
+  }
+
+  const hData = yBot - yTop;
+  const hasGrid = (divProm >= 0.16 && hData >= 95 && hData <= H * 0.90);
+
+  // Costruisce anche il vetrino raddrizzato intero pulito (fallback per immagini già ritagliate solo sui numeri)
+  const cleanGlassUp = document.createElement('canvas');
+  cleanGlassUp.width = Math.round(W * 1.6);
+  cleanGlassUp.height = Math.round(H * 1.6);
+  const cgCtx = cleanGlassUp.getContext('2d');
+  cgCtx.imageSmoothingEnabled = true;
+  cgCtx.imageSmoothingQuality = 'high';
+  cgCtx.drawImage(deskewC, 0, 0, cleanGlassUp.width, cleanGlassUp.height);
+  const cleanGlassFiltered = buildFlowtestLcdVariant(cleanGlassUp, 3.7);
+  freeCanvasMemory(cleanGlassUp);
+
+  if (!hasGrid) {
+    freeCanvasMemory(deskewC);
+    return { hasGrid: false, sheetBridged: null, sheetSoft: null, cleanGlassCanvas: cleanGlassFiltered };
+  }
+
+  const rx0 = Math.min(W - 44, divX + 6);
+  const rw  = Math.max(60, Math.min(W - rx0 - 4, Math.round(hData * 1.18)));
+
+  // Estrae la matrice dkInk della sola colonna valori e cancella eventuali righe di bordo orizzontale in cima/fondo
+  const colInk = new Float32Array(rw * hData);
+  for (let y = 0; y < hData; y++) {
+    let darkCnt = 0;
+    for (let x = 0; x < rw; x++) {
+      const v = dkInk[(yTop + y) * W + (rx0 + x)];
+      colInk[y * rw + x] = v;
+      if (v > 0.70) darkCnt++;
+    }
+    if ((y < hData * 0.10 || y > hData * 0.89) && (darkCnt / rw) > 0.38) {
+      for (let yy = Math.max(0, y - 1); yy <= Math.min(hData - 1, y + 1); yy++) {
+        for (let x = 0; x < rw; x++) colInk[yy * rw + x] = 0;
+      }
+    }
+  }
+
+  // Trova i 5 tagli esatti nelle valli bianche tra le 6 righe del FlowTest
+  const rowProj = new Float32Array(hData);
+  for (let y = 0; y < hData; y++) {
+    let s = 0;
+    for (let x = 0; x < rw; x++) s += colInk[y * rw + x];
+    rowProj[y] = s / rw;
+  }
+  const nomCuts = [0.200, 0.398, 0.592, 0.730, 0.865];
+  const cuts = [0];
+  const win = Math.max(3, Math.round(hData * 0.032));
+  for (let i = 0; i < nomCuts.length; i++) {
+    const c0 = Math.round(nomCuts[i] * hData);
+    const lo = Math.max(cuts[cuts.length - 1] + 8, c0 - win);
+    const hi = Math.min(hData - 8, c0 + win);
+    let bestY = c0, minVal = Infinity;
+    for (let y = lo; y <= hi; y++) {
+      const v = (rowProj[Math.max(0, y - 1)] + rowProj[y] + rowProj[Math.min(hData - 1, y + 1)]) / 3;
+      if (v < minVal) { minVal = v; bestY = y; }
+    }
+    cuts.push(bestY);
+  }
+  cuts.push(hData);
+
+  // Compone i 2 fogli a 6 fasce (altezza fissa 600 px -> 100 px per riga: Slot s ha centro y = (s-1)*100 + 50)
+  const SHEET_W = 540, SHEET_H = 600, ROW_OUT_H = 72;
+  const sheetBridged = document.createElement('canvas');
+  sheetBridged.width = SHEET_W; sheetBridged.height = SHEET_H;
+  const sbCtx = sheetBridged.getContext('2d', { willReadFrequently: true });
+  sbCtx.fillStyle = '#FFFFFF';
+  sbCtx.fillRect(0, 0, SHEET_W, SHEET_H);
+
+  const sheetSoft = document.createElement('canvas');
+  sheetSoft.width = SHEET_W; sheetSoft.height = SHEET_H;
+  const ssCtx = sheetSoft.getContext('2d', { willReadFrequently: true });
+  ssCtx.fillStyle = '#FFFFFF';
+  ssCtx.fillRect(0, 0, SHEET_W, SHEET_H);
+
+  for (let rIdx = 0; rIdx < 6; rIdx++) {
+    const sy0 = cuts[rIdx], sy1 = Math.max(sy0 + 8, cuts[rIdx + 1]);
+    const sh = sy1 - sy0;
+    const sc = ROW_OUT_H / sh;
+    const ow = Math.min(SHEET_W - 36, Math.max(80, Math.round(rw * sc)));
+
+    // Estrae e normalizza il contrasto locale DELLA SINGOLA RIGA (così la riga 6 piccola in ombra diventa nitida come la riga 1!)
+    const stripRaw = document.createElement('canvas');
+    stripRaw.width = ow; stripRaw.height = ROW_OUT_H;
+    const srCtx = stripRaw.getContext('2d', { willReadFrequently: true });
+    srCtx.imageSmoothingEnabled = true;
+    srCtx.imageSmoothingQuality = 'high';
+    srCtx.drawImage(deskewC, rx0, yTop + sy0, rw, sh, 0, 0, ow, ROW_OUT_H);
+
+    const softStrip = buildFlowtestLcdVariant(stripRaw, rIdx >= 3 ? 4.3 : 3.7);
+    freeCanvasMemory(stripRaw);
+
+    //Cancella eventuale residuo di bordo orizzontale sui primi/ultimi 3 px della singola fascia
+    const sId = softStrip.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, ow, ROW_OUT_H);
+    const sd = sId.data;
+    for (let y = 0; y < ROW_OUT_H; y++) {
+      if (y <= 3 || y >= ROW_OUT_H - 4) {
+        let dk = 0;
+        for (let x = 0; x < ow; x++) if (sd[(y * ow + x) * 4] < 150) dk++;
+        if (dk > ow * 0.42) {
+          for (let x = 0; x < ow; x++) {
+            const di = (y * ow + x) * 4;
+            sd[di] = sd[di + 1] = sd[di + 2] = 255;
+          }
+        }
+      }
+    }
+    softStrip.getContext('2d').putImageData(sId, 0, 0);
+    const destY = rIdx * 100 + 14;
+    ssCtx.drawImage(softStrip, 18, destY);
+
+    // Variante Dot-Bridged: salda delicatamente i puntini staccati della matrice LCD 5×7
+    const bId = softStrip.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, ow, ROW_OUT_H);
+    const bd = bId.data;
+    const grayCopy = new Uint8Array(ow * ROW_OUT_H);
+    for (let p = 0, i = 0; p < ow * ROW_OUT_H; p++, i += 4) grayCopy[p] = bd[i];
+    for (let y = 1; y < ROW_OUT_H - 1; y++) {
+      for (let x = 1; x < ow - 1; x++) {
+        const p = y * ow + x;
+        const minH = Math.min(grayCopy[p - 1], grayCopy[p], grayCopy[p + 1]);
+        const minV = Math.min(grayCopy[p - ow], grayCopy[p], grayCopy[p + ow]);
+        const bridged = Math.min(grayCopy[p], Math.round(0.42 * grayCopy[p] + 0.58 * Math.max(minH, minV)));
+        const cVal = bridged < 165 ? Math.max(0, Math.round((bridged - 35) * 0.82)) : bridged;
+        const di = p * 4;
+        bd[di] = bd[di + 1] = bd[di + 2] = cVal;
+      }
+    }
+    softStrip.getContext('2d').putImageData(bId, 0, 0);
+    sbCtx.drawImage(softStrip, 18, destY);
+    freeCanvasMemory(softStrip);
+  }
+
+  freeCanvasMemory(deskewC);
+  return { hasGrid: true, sheetBridged, sheetSoft, cleanGlassCanvas: cleanGlassFiltered };
 }
 
 function validFlowtestFieldVal(key, val) {
@@ -5481,105 +5903,63 @@ function validFlowtestFieldVal(key, val) {
   return false;
 }
 
-// Parser FlowTest TCR Tecora: funziona sia con etichette visibili sia con colonna sinistra coperta dal pollice,
-// sfruttando unità attaccate (Pa / °C / kPa), ordine delle 6 righe e vincolo fisico P_fumi = P_amb + P_stat
-function parseFlowtestText(rawText) {
-  if (!rawText) return { found: {}, nums: [], meta: {} };
-  const norm = String(rawText)
-    .replace(/[−–—﹣－]/g, '-')
-    .replace(/(^|\s)~\s*(?=\d)/g, '$1-')
-    .replace(/(^|\s)-\s+(\d)/g, '$1-$2')
+// Estrae da una singola riga del FlowTest il valore numerico, il segno meno e l'unità di misura (Pa, °C, kPa),
+// riconoscendo anche tutte le deformazioni tipiche della matrice di punti LCD (es. P3/Ps -> Pa, *0/'0/C -> °C, kP/hPa/kP3 -> kPa)
+function extractFlowtestLineReading(rawLine) {
+  if (!rawLine) return null;
+  let s = String(rawLine)
+    .replace(/[−–—﹣－~]/g, '-')
+    .replace(/(^|[\s|:])-\s+(\d)/g, '$1-$2')
     .replace(/(\d)\s*([.,])\s*(\d)/g, '$1$2$3')
     .replace(/(^|[\s+-])[OoQD]([.,]\d)/g, '$10$2')
-    .replace(/(\d[.,])[OoQD](?=\d|\s|[A-Za-z°]|$)/g, '$10')
+    .replace(/(\d[.,])[OoQD](?=\d|\s|[A-Za-z°*'`º^]|$)/g, '$10')
+    .replace(/(^|[\s+-])[Il|](?=\d|[.,]\d)/g, '$11')
+    .replace(/([0-9.,])[Il|](?=[0-9.,])/g, '$11')
     .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
-    // Normalizza kPa (anche letto come kP, hPa, xPa, KPa, kFa, kPo) PRIMA di Pa
-    .replace(/(\d)\s*(?:[kKhHxX][pPfF][aAoO]?)\b/g, '$1 kPa ')
-    // Normalizza Pa (non preceduto da k/h/x)
-    .replace(/(\d)\s*(?:[pP][aAoO])\b/g, '$1 Pa ')
-    // Normalizza °C (anche letto come *C, °0, *0, 'C, oC, °c)
-    .replace(/(\d)\s*(?:[°*'`ºoO]\s*[cC0O]|°)\b/g, '$1 °C ');
+    // 1) Normalizza kPa PRIMA di Pa (incluso spazio tra k e Pa o a letta come 3/s/o/e o troncata in kP)
+    .replace(/(\d)\s*(?:[kKhHxXuU]\s*[pPfF][aAoO32sSeE@]?)(?=\s|[^A-Za-z0-9]|$)/g, '$1 kPa ')
+    // 2) Normalizza Pa (anche letto come Po, P3, Ps, Pe, Fa o P a fine riga)
+    .replace(/(\d)\s*(?:[pPfF][aAoO32sSeE@]|[pP])(?=\s|[^A-Za-z0-9]|$)/g, '$1 Pa ')
+    // 3) Normalizza °C (con simbolo grado °/*/'/º seguito da C o 0, oppure lettera C/oC senza intaccare mai cifre decimali)
+    .replace(/(\d)\s*(?:[°*'`º^]\s*[cC0Oo]?|[oO]?[cC])(?=\s|[^A-Za-z0-9]|$)/g, '$1 °C ')
+    .trim();
 
-  const lines = norm.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-  let dp_medio = null, t_fumi = null, p_fumi = null, p_stat = null, t_amb = null, p_bar = null;
-  let p_stat_explicit_sign = false;
+  if (!s) return null;
 
-  const paList = [], tempList = [], kpaAbsList = [], kpaStatList = [], chipNums = [];
+  // Eventuale etichetta esplicita visibile sulla riga
+  let labelHint = null;
+  if (/(?:diff|d1ff|p\s*d)/i.test(s)) labelHint = 'dp_medio';
+  else if (/t\s*fum[i1l]/i.test(s))   labelHint = 't_fumi';
+  else if (/p\s*fum[i1l]/i.test(s))   labelHint = 'p_fumi';
+  else if (/stat/i.test(s))           labelHint = 'p_stat';
+  else if (/t\s*amb/i.test(s))        labelHint = 't_amb';
+  else if (/p\s*amb/i.test(s))        labelHint = 'p_bar';
+
+  // Priorità a numero seguito da unità riconosciuta (kPa | Pa | °C)
+  const mUnit = s.match(/([-+]?\d+(?:[.,]\d+)?)\s*(kPa|Pa|°C)(?=\s|[^A-Za-z0-9]|$)/);
+  if (mUnit) {
+    const val = numOrNull(mUnit[1]);
+    if (val !== null) {
+      return { val, unit: mUnit[2], hasMinus: mUnit[1].trim().startsWith('-'), labelHint };
+    }
+  }
+
+  // Fallback numero puro (usato solo se la posizione geometrica della riga è nota con certezza sul foglio a 6 fasce)
+  const mBare = s.match(/([-+]?\d+(?:[.,]\d+)?)/);
+  if (mBare) {
+    const val = numOrNull(mBare[1]);
+    if (val !== null) {
+      return { val, unit: null, hasMinus: mBare[1].trim().startsWith('-'), labelHint };
+    }
+  }
+  return null;
+}
+
+// Applica la verifica fisica P_fumi = P_bar + P_stat sul set estratto
+function finalizeFlowtestPhysicalCheck(dp_medio, t_fumi, p_fumi, p_stat, p_stat_minus, p_bar, chipNums) {
   const pushChip = (v) => { if (v !== null && Number.isFinite(v) && !chipNums.includes(v)) chipNums.push(v); };
 
-  for (let i = 0; i < lines.length; i++) {
-    const ln = lines[i];
-
-    // 1) Match diretto con etichetta se visibile
-    let m;
-    if (dp_medio === null && (m = ln.match(/(?:diff|d1ff|p\s*d)[^0-9+-]*([-+]?\d+(?:[.,]\d+)?)/i))) {
-      const v = numOrNull(m[1]);
-      if (v !== null && v >= -50 && v <= 20000) { dp_medio = v < 0 ? 0 : v; pushChip(dp_medio); }
-    }
-    if (t_fumi === null && (m = ln.match(/t\s*fum[i1l][^0-9+-]*([-+]?\d+(?:[.,]\d+)?)/i))) {
-      const v = numOrNull(m[1]);
-      if (v !== null && v >= -300 && v <= 1600) { t_fumi = v; pushChip(v); }
-    }
-    if (p_fumi === null && (m = ln.match(/p\s*fum[i1l][^0-9+-]*([-+]?\d+(?:[.,]\d+)?)/i))) {
-      const v = numOrNull(m[1]);
-      if (v !== null && v >= 65 && v <= 135) p_fumi = v;
-    }
-    if (p_stat === null && (m = ln.match(/stat[^0-9+-]*([-+]?\d+(?:[.,]\d+)?)/i))) {
-      const v = numOrNull(m[1]);
-      if (v !== null && Math.abs(v) <= 30) {
-        p_stat = v;
-        p_stat_explicit_sign = m[1].trim().startsWith('-');
-        pushChip(v);
-      }
-    }
-    if (t_amb === null && (m = ln.match(/t\s*amb[^0-9+-]*([-+]?\d+(?:[.,]\d+)?)/i))) {
-      const v = numOrNull(m[1]);
-      if (v !== null && v >= -40 && v <= 75) t_amb = v;
-    }
-    if (p_bar === null && (m = ln.match(/p\s*amb[^0-9+-]*([-+]?\d+(?:[.,]\d+)?)/i))) {
-      const v = numOrNull(m[1]);
-      if (v !== null && v >= 65 && v <= 135) { p_bar = v; pushChip(v); }
-    }
-
-    // 2) Raccolta per unità di misura sulla colonna destra (quando pollice/guanto copre le etichette a sinistra)
-    const reUnit = /([-+]?\d+(?:[.,]\d+)?)\s*(kPa|Pa|°C)\b/g;
-    let um;
-    while ((um = reUnit.exec(ln)) !== null) {
-      const rawTok = um[1].trim();
-      const val = numOrNull(rawTok);
-      const unit = um[2];
-      if (val === null) continue;
-      if (unit === 'Pa' && val >= -50 && val <= 20000) {
-        const cl = val < 0 ? 0 : val;
-        paList.push(cl);
-        pushChip(cl);
-      } else if (unit === '°C' && val >= -300 && val <= 1600) {
-        tempList.push(val);
-        pushChip(val);
-      } else if (unit === 'kPa') {
-        if (val >= 65 && val <= 135) {
-          kpaAbsList.push(val);
-          pushChip(val);
-        } else if (Math.abs(val) <= 30) {
-          kpaStatList.push({ val, hasMinus: rawTok.startsWith('-') });
-          pushChip(val);
-        }
-      }
-    }
-  }
-
-  if (dp_medio === null && paList.length >= 1) dp_medio = paList[0];
-  if (t_fumi === null && tempList.length >= 1) t_fumi = tempList[0];
-  if (t_amb === null && tempList.length >= 2)  t_amb = tempList[1];
-  if (p_fumi === null && kpaAbsList.length >= 1) p_fumi = kpaAbsList[0];
-  if (p_bar === null && kpaAbsList.length >= 2)  p_bar = kpaAbsList[kpaAbsList.length - 1];
-  if (p_stat === null && kpaStatList.length >= 1) {
-    p_stat = kpaStatList[0].val;
-    p_stat_explicit_sign = kpaStatList[0].hasMinus;
-  }
-
-  // 3) Controllo fisico incrociato del FlowTest: P_fumi = P_amb + P_stat
-  if (p_fumi !== null && p_bar !== null && p_stat !== null && !p_stat_explicit_sign && p_stat > 0) {
+  if (p_fumi !== null && p_bar !== null && p_stat !== null && !p_stat_minus && p_stat > 0) {
     const errPlus  = Math.abs((p_bar + p_stat) - p_fumi);
     const errMinus = Math.abs((p_bar - p_stat) - p_fumi);
     if (errMinus + 0.015 < errPlus && errMinus <= 0.08) {
@@ -5603,8 +5983,176 @@ function parseFlowtestText(rawText) {
   return {
     found,
     nums: chipNums,
-    meta: { p_fumi, t_amb, probeAlert: (t_fumi !== null && t_fumi < -50) }
+    meta: { p_fumi, probeAlert: (t_fumi !== null && t_fumi < -50) }
   };
+}
+
+// Parser geometrico per il Foglio Composito a 6 Fasce (Slot 1..6 da 100 px ciascuno):
+// applica rigorosamente la regola riga + unità (1ª Pa -> ΔP medio, 2ª °C -> T fumi, 4ª kPa -> P statica, 5ª/6ª kPa -> P barometrica)
+function parseFlowtestSheetBoxes(boxes) {
+  if (!Array.isArray(boxes) || !boxes.length) return { found: {}, weights: {}, nums: [], meta: {} };
+  const buckets = [[], [], [], [], [], []];
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
+    const txt = String(b.text || '').trim();
+    if (!txt) continue;
+    const cy = 0.5 * ((Number(b.y0) || 0) + (Number(b.y1) || 0));
+    const slot = Math.min(5, Math.max(0, Math.floor(cy / 100)));
+    buckets[slot].push({ text: txt, x0: Number(b.x0) || 0 });
+  }
+
+  const slotReadings = buckets.map((arr) => {
+    if (!arr.length) return null;
+    arr.sort((a, b) => a.x0 - b.x0);
+    return extractFlowtestLineReading(arr.map(x => x.text).join(' '));
+  });
+
+  const chipNums = [];
+  const weights = {};
+  slotReadings.forEach(r => { if (r && Number.isFinite(r.val) && !chipNums.includes(r.val)) chipNums.push(r.val); });
+
+  let dp_medio = null, t_fumi = null, p_fumi = null, p_stat = null, p_bar = null;
+  let p_stat_minus = false;
+
+  // 1ª riga (Slot 1, unità Pa) -> ΔP medio
+  const r1 = slotReadings[0];
+  if (r1 && (r1.unit === 'Pa' || r1.unit === null) && r1.val >= -50 && r1.val <= 20000) {
+    dp_medio = r1.val < 0 ? 0 : r1.val;
+    weights.dp_medio = r1.unit === 'Pa' ? 7 : 4;
+  }
+
+  // 2ª riga (Slot 2, unità °C) -> Temperatura fumi
+  const r2 = slotReadings[1];
+  if (r2 && (r2.unit === '°C' || r2.unit === null) && r2.val >= -300 && r2.val <= 1600) {
+    t_fumi = r2.val;
+    weights.t_fumi = r2.unit === '°C' ? 7 : 4;
+  }
+
+  // 3ª riga (Slot 3, unità kPa) -> Pressione condotto P fumi (usata per verifica fisica)
+  const r3 = slotReadings[2];
+  if (r3 && (r3.unit === 'kPa' || r3.unit === null) && r3.val >= 65 && r3.val <= 135) {
+    p_fumi = r3.val;
+  }
+
+  // 4ª riga (Slot 4, unità kPa) -> Pressione statica camino
+  const r4 = slotReadings[3];
+  if (r4 && (r4.unit === 'kPa' || r4.unit === null) && Math.abs(r4.val) <= 30) {
+    p_stat = r4.val;
+    p_stat_minus = r4.hasMinus;
+    weights.p_stat = r4.unit === 'kPa' ? 7 : 4;
+  }
+
+  // 5ª riga se ha unità kPa (schermata 5 righe), altrimenti 6ª riga con unità kPa (sotto t amb. °C) -> Pressione barometrica
+  const r5 = slotReadings[4];
+  const r6 = slotReadings[5];
+  if (r5 && r5.unit === 'kPa' && r5.val >= 65 && r5.val <= 135) {
+    p_bar = r5.val;
+    weights.p_bar = 7;
+  } else if (r6 && (r6.unit === 'kPa' || r6.unit === null) && r6.val >= 65 && r6.val <= 135) {
+    p_bar = r6.val;
+    weights.p_bar = r6.unit === 'kPa' ? 7 : 4;
+  }
+
+  const res = finalizeFlowtestPhysicalCheck(dp_medio, t_fumi, p_fumi, p_stat, p_stat_minus, p_bar, chipNums);
+  res.weights = weights;
+  return res;
+}
+
+// Parser riga-per-riga + unità di misura (Pa, °C, kPa) per testo scansionato/incollato e lettura schermo intero:
+// Regola addestrata:
+// - 1ª riga (unità Pa)  -> ΔP medio
+// - 2ª riga (unità °C)  -> Temperatura fumi
+// - 4ª riga (unità kPa) -> Press. statica camino
+// - 5ª riga con unità kPa (o successiva riga finale con unità kPa se la 5ª è t amb. in °C) -> Press. barometrica
+function parseFlowtestText(rawText) {
+  if (!rawText) return { found: {}, nums: [], meta: {} };
+  const rawLines = String(rawText).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const parsedRows = [];
+  const chipNums = [];
+
+  for (let i = 0; i < rawLines.length; i++) {
+    const item = extractFlowtestLineReading(rawLines[i]);
+    if (item) {
+      parsedRows.push(item);
+      if (Number.isFinite(item.val) && !chipNums.includes(item.val)) chipNums.push(item.val);
+    }
+  }
+  if (!parsedRows.length) return { found: {}, nums: [], meta: {} };
+
+  let dp_medio = null, t_fumi = null, p_fumi = null, p_stat = null, p_bar = null;
+  let p_stat_minus = false;
+
+  // A) Etichette esplicite se visibili sulla riga
+  for (let i = 0; i < parsedRows.length; i++) {
+    const r = parsedRows[i];
+    if (r.labelHint === 'dp_medio' && dp_medio === null && r.val >= -50 && r.val <= 20000) dp_medio = r.val < 0 ? 0 : r.val;
+    else if (r.labelHint === 't_fumi' && t_fumi === null && r.val >= -300 && r.val <= 1600) t_fumi = r.val;
+    else if (r.labelHint === 'p_fumi' && p_fumi === null && r.val >= 65 && r.val <= 135) p_fumi = r.val;
+    else if (r.labelHint === 'p_stat' && p_stat === null && Math.abs(r.val) <= 30) { p_stat = r.val; p_stat_minus = r.hasMinus; }
+    else if (r.labelHint === 'p_bar'  && p_bar === null  && r.val >= 65 && r.val <= 135) p_bar = r.val;
+  }
+
+  // Filtra le righe provviste di unità riconosciuta (Pa / °C / kPa) mantenendo l'ordine dall'alto in basso
+  const unitRows = parsedRows.filter(r => r.unit !== null);
+
+  // B1) 1ª riga con unità Pa -> Δp medio
+  if (dp_medio === null) {
+    const rPa = (unitRows[0] && unitRows[0].unit === 'Pa') ? unitRows[0] : unitRows.find(r => r.unit === 'Pa');
+    if (rPa && rPa.val >= -50 && rPa.val <= 20000) dp_medio = rPa.val < 0 ? 0 : rPa.val;
+  }
+
+  // B2) 2ª riga con unità °C -> Temperatura fumi
+  if (t_fumi === null) {
+    const rTc = (unitRows[1] && unitRows[1].unit === '°C') ? unitRows[1] : unitRows.find((r, idx) => idx <= 2 && r.unit === '°C');
+    if (rTc && rTc.val >= -300 && rTc.val <= 1600) t_fumi = rTc.val;
+  }
+
+  // B3) 3ª riga con unità kPa -> P fumi condotto (per controllo incrociato)
+  if (p_fumi === null) {
+    if (unitRows[2] && unitRows[2].unit === 'kPa' && unitRows[2].val >= 65 && unitRows[2].val <= 135) {
+      p_fumi = unitRows[2].val;
+    } else {
+      const firstAbsKpa = unitRows.find(r => r.unit === 'kPa' && r.val >= 65 && r.val <= 135);
+      if (firstAbsKpa) p_fumi = firstAbsKpa.val;
+    }
+  }
+
+  // B4) 4ª riga con unità kPa -> Press. statica camino
+  let statRowIdx = -1;
+  if (p_stat === null) {
+    if (unitRows[3] && unitRows[3].unit === 'kPa' && Math.abs(unitRows[3].val) <= 30) {
+      p_stat = unitRows[3].val;
+      p_stat_minus = unitRows[3].hasMinus;
+      statRowIdx = 3;
+    } else {
+      statRowIdx = unitRows.findIndex(r => r.unit === 'kPa' && Math.abs(r.val) <= 30);
+      if (statRowIdx >= 0) {
+        p_stat = unitRows[statRowIdx].val;
+        p_stat_minus = unitRows[statRowIdx].hasMinus;
+      }
+    }
+  } else {
+    statRowIdx = unitRows.findIndex(r => r.unit === 'kPa' && Math.abs(r.val - p_stat) < 1e-4);
+  }
+
+  // B5) 5ª riga con unità kPa (o riga finale con unità kPa sotto la 4ª riga) -> Press. barometrica
+  if (p_bar === null) {
+    if (unitRows[4] && unitRows[4].unit === 'kPa' && unitRows[4].val >= 65 && unitRows[4].val <= 135) {
+      p_bar = unitRows[4].val;
+    } else if (unitRows[5] && unitRows[5].unit === 'kPa' && unitRows[5].val >= 65 && unitRows[5].val <= 135) {
+      p_bar = unitRows[5].val;
+    } else {
+      const kpaAfterStat = unitRows.filter((r, idx) => idx > Math.max(2, statRowIdx) && r.unit === 'kPa' && r.val >= 65 && r.val <= 135);
+      if (kpaAfterStat.length > 0) {
+        p_bar = kpaAfterStat[kpaAfterStat.length - 1].val;
+      } else {
+        const allAbsKpa = unitRows.filter(r => r.unit === 'kPa' && r.val >= 65 && r.val <= 135);
+        if (allAbsKpa.length >= 2) p_bar = allAbsKpa[allAbsKpa.length - 1].val;
+      }
+    }
+  }
+
+  return finalizeFlowtestPhysicalCheck(dp_medio, t_fumi, p_fumi, p_stat, p_stat_minus, p_bar, chipNums);
 }
 
 // Scrive direttamente i 4 valori estratti nelle caselle di PORTATA senza chiedere conferma,
@@ -5823,29 +6371,32 @@ async function processFlowtestRamFrame() {
   if (!flowtestPhotoState.baseFrameCanvas) return;
   flowtestPhotoState.busy = true;
   flowtestPhotoState.statusType = 'info';
-  flowtestPhotoState.statusMsg = '🧠 Isolamento vetrino FlowTest + lettura IA Locale senza chiavi in corso...';
+  flowtestPhotoState.statusMsg = '🧠 Isolamento vetrino LCD + lettura riga-per-riga (1ª Pa, 2ª °C, 4ª kPa, 5ª/ultima kPa) in corso...';
 
   freeCanvasMemory(flowtestPhotoState.displayCanvas);
-  const workCanvas = buildRotatedCanvas(flowtestPhotoState.baseFrameCanvas, flowtestPhotoState.rotation, false);
-  if (flowtestPhotoState.lcdFilter) {
-    const fC = buildFlowtestLcdVariant(workCanvas, 3.6);
-    workCanvas.getContext('2d').drawImage(fC, 0, 0);
-    freeCanvasMemory(fC);
+  const rawRotCanvas = buildRotatedCanvas(flowtestPhotoState.baseFrameCanvas, flowtestPhotoState.rotation, false);
+
+  // Costruisce i fogli a 6 fasce dai pixel RAW non filtrati (massima precisione sul rilevamento custodia/divisore)
+  const prep = buildFlowtest6RowSheetAndGlass(rawRotCanvas);
+
+  // Prepara il canvas di anteprima visibile all'operatore
+  const previewC = document.createElement('canvas');
+  if (flowtestPhotoState.lcdFilter && prep.sheetBridged) {
+    previewC.width = prep.sheetBridged.width;
+    previewC.height = prep.sheetBridged.height;
+    previewC.getContext('2d').drawImage(prep.sheetBridged, 0, 0);
+  } else if (flowtestPhotoState.lcdFilter && prep.cleanGlassCanvas) {
+    previewC.width = prep.cleanGlassCanvas.width;
+    previewC.height = prep.cleanGlassCanvas.height;
+    previewC.getContext('2d').drawImage(prep.cleanGlassCanvas, 0, 0);
+  } else {
+    previewC.width = rawRotCanvas.width;
+    previewC.height = rawRotCanvas.height;
+    previewC.getContext('2d').drawImage(rawRotCanvas, 0, 0);
   }
-  flowtestPhotoState.displayCanvas = workCanvas;
+  flowtestPhotoState.displayCanvas = previewC;
   flowtestPhotoState.capturedPhotoUrl = '';
   renderSheet();
-
-  const lcdCrop = cropFlowtestLcdRegion(workCanvas);
-  const upScale = (lcdCrop.width > 0 && lcdCrop.width < 1240) ? Math.min(2.6, 1340 / lcdCrop.width) : 1;
-  const ocrBase = document.createElement('canvas');
-  ocrBase.width = Math.max(1, Math.round(lcdCrop.width * upScale));
-  ocrBase.height = Math.max(1, Math.round(lcdCrop.height * upScale));
-  const uCtx = ocrBase.getContext('2d');
-  uCtx.imageSmoothingEnabled = true;
-  uCtx.imageSmoothingQuality = 'high';
-  uCtx.drawImage(lcdCrop, 0, 0, ocrBase.width, ocrBase.height);
-  freeCanvasMemory(lcdCrop);
 
   const votes = { dp_medio: {}, t_fumi: {}, p_stat: {}, p_bar: {} };
   const allNums = [];
@@ -5862,17 +6413,18 @@ async function processFlowtestRamFrame() {
   };
   const foundCount = () => ['dp_medio', 't_fumi', 'p_stat', 'p_bar'].filter(k => Object.keys(votes[k]).length > 0).length;
 
-  const vClean  = ocrBase;
-  const vSoft   = buildFlowtestLcdVariant(ocrBase, 3.5);
-  const vStrong = buildFlowtestLcdVariant(ocrBase, 4.4);
-  const variants = [vClean, vSoft, vStrong];
+  const sheetTargets = [];
+  if (prep.hasGrid && prep.sheetBridged) sheetTargets.push({ cnv: prep.sheetBridged, isSheet: true });
+  if (prep.hasGrid && prep.sheetSoft)    sheetTargets.push({ cnv: prep.sheetSoft,    isSheet: true });
+  if (prep.cleanGlassCanvas)             sheetTargets.push({ cnv: prep.cleanGlassCanvas, isSheet: false });
 
   // LIVELLO 1: Motore Neurale Hardware (TextDetector)
   if ('TextDetector' in window) {
-    for (let i = 0; i < variants.length; i++) {
+    for (let i = 0; i < sheetTargets.length; i++) {
+      const tgt = sheetTargets[i];
       try {
         const detector = new window.TextDetector();
-        const blocks = await detector.detect(variants[i]);
+        const blocks = await detector.detect(tgt.cnv);
         if (Array.isArray(blocks) && blocks.length > 0) {
           const boxes = blocks.map(b => ({
             text: b.rawValue || '',
@@ -5881,10 +6433,14 @@ async function processFlowtestRamFrame() {
             x1: (b.boundingBox?.x || 0) + (b.boundingBox?.width || 40),
             y1: (b.boundingBox?.y || 0) + (b.boundingBox?.height || 20)
           }));
-          const rowTxt = reconstructHorizontalRowsFromBoxes(boxes);
-          const p = parseFlowtestText(rowTxt + '\n' + blocks.map(b => b.rawValue || '').join('\n'));
+          const p = tgt.isSheet
+            ? parseFlowtestSheetBoxes(boxes)
+            : parseFlowtestText(reconstructHorizontalRowsFromBoxes(boxes));
           let hit = false;
-          Object.entries(p.found).forEach(([k, v]) => { addVote(k, v, 4); hit = true; });
+          Object.entries(p.found).forEach(([k, v]) => {
+            addVote(k, v, (p.weights && p.weights[k]) ? p.weights[k] : 4);
+            hit = true;
+          });
           if (hit && !enginesHit.includes('Neurale Hardware')) enginesHit.push('Neurale Hardware');
           if (p.meta.probeAlert) probeAlertAny = true;
           collectNums(p.nums);
@@ -5900,48 +6456,70 @@ async function processFlowtestRamFrame() {
       const stEl = document.getElementById('flowtest-ocr-status-el');
       if (stEl) {
         stEl.textContent = keylessPaddleInstance
-          ? '🧠 Lettura FlowTest con IA Neurale PaddleOCR (PP-OCRv6 locale, zero chiavi)...'
+          ? '🧠 Lettura 6 righe FlowTest con IA Neurale PaddleOCR (PP-OCRv6, zero chiavi)...'
           : '🧠 Caricamento IA Neurale PaddleOCR (~6 MB, senza chiavi • memorizzato offline)...';
       }
-      const padTargets = [vClean, vSoft];
-      for (let i = 0; i < padTargets.length; i++) {
-        const padOut = await runKeylessPaddleOcrOnCanvas(padTargets[i]);
-        if (padOut && padOut.combinedText) {
-          const p = parseFlowtestText(padOut.combinedText);
+      for (let i = 0; i < sheetTargets.length; i++) {
+        const tgt = sheetTargets[i];
+        const padOut = await runKeylessPaddleOcrOnCanvas(tgt.cnv);
+        if (padOut) {
           let hit = false;
-          Object.entries(p.found).forEach(([k, v]) => { addVote(k, v, 5); hit = true; });
+          if (tgt.isSheet && Array.isArray(padOut.wordBoxes) && padOut.wordBoxes.length > 0) {
+            const ps = parseFlowtestSheetBoxes(padOut.wordBoxes);
+            Object.entries(ps.found).forEach(([k, v]) => {
+              addVote(k, v, ((ps.weights && ps.weights[k]) ? ps.weights[k] : 5) + 1);
+              hit = true;
+            });
+            if (ps.meta.probeAlert) probeAlertAny = true;
+            collectNums(ps.nums);
+          }
+          // Valuta anche le righe ricostruite geometricamente (senza mai duplicare testo grezzo non ordinato)
+          const rowOnlyTxt = Array.isArray(padOut.wordBoxes) && padOut.wordBoxes.length > 0
+            ? reconstructHorizontalRowsFromBoxes(padOut.wordBoxes)
+            : (padOut.combinedText || '');
+          const pt = parseFlowtestText(rowOnlyTxt);
+          Object.entries(pt.found).forEach(([k, v]) => {
+            addVote(k, v, 5);
+            hit = true;
+          });
+          if (pt.meta.probeAlert) probeAlertAny = true;
+          collectNums(pt.nums);
           if (hit && !enginesHit.includes('IA PaddleOCR')) enginesHit.push('IA PaddleOCR');
-          if (p.meta.probeAlert) probeAlertAny = true;
-          collectNums(p.nums);
         }
         if (foundCount() >= 4) break;
       }
     } catch (_) {}
   }
 
-  // LIVELLO 3: Fallback Multi-Filtro LSTM (Tesseract.js + Ricostruzione Geometrica Righe 2D)
+  // LIVELLO 3: Fallback Multi-Filtro LSTM (Tesseract.js con whitelist numerica + Pa/°C/kPa)
   if (foundCount() < 4) {
     let worker = null;
     try {
       const Tesseract = await loadTesseractInMemory();
       let passIdx = 0;
-      const tessTargets = [vSoft, vStrong, vClean];
       worker = await Tesseract.createWorker('eng', 1, {
         cacheMethod: 'none',
         logger: (m) => {
           if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
-            const pct = Math.round(((passIdx + m.progress) / tessTargets.length) * 100);
+            const pct = Math.round(((passIdx + m.progress) / Math.max(1, sheetTargets.length)) * 100);
             if (pct % 10 === 0) {
               const el = document.getElementById('flowtest-ocr-status-el');
-              if (el) el.textContent = `🔬 Lettura Multi-Filtro FlowTest (${passIdx + 1}/${tessTargets.length})... ${Math.min(99, pct)}%`;
+              if (el) el.textContent = `🔬 Lettura Righe FlowTest (${passIdx + 1}/${sheetTargets.length})... ${Math.min(99, pct)}%`;
             }
           }
         }
       });
-      try { await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }); } catch (_) {}
+      try {
+        await worker.setParameters({
+          tessedit_pageseg_mode: '6',
+          preserve_interword_spaces: '1',
+          tessedit_char_whitelist: '0123456789.,-+kKhHxXpPfFaAoO32sSCc°* '
+        });
+      } catch (_) {}
 
-      for (passIdx = 0; passIdx < tessTargets.length; passIdx++) {
-        const ret = await worker.recognize(tessTargets[passIdx]);
+      for (passIdx = 0; passIdx < sheetTargets.length; passIdx++) {
+        const tgt = sheetTargets[passIdx];
+        const ret = await worker.recognize(tgt.cnv);
         if (ret && ret.data) {
           const wList = (ret.data.words || []).map(w => ({
             text: w.text,
@@ -5950,13 +6528,25 @@ async function processFlowtestRamFrame() {
             x1: w.bbox?.x1 ?? 0,
             y1: w.bbox?.y1 ?? 0
           }));
-          const rowAligned = reconstructHorizontalRowsFromBoxes(wList);
-          const p = parseFlowtestText(rowAligned + '\n' + (ret.data.text || ''));
           let hit = false;
-          Object.entries(p.found).forEach(([k, v]) => { addVote(k, v, 3); hit = true; });
-          if (hit && !enginesHit.includes('Multi-Filtro LCD')) enginesHit.push('Multi-Filtro LCD');
-          if (p.meta.probeAlert) probeAlertAny = true;
-          collectNums(p.nums);
+          if (tgt.isSheet && wList.length > 0) {
+            const ps = parseFlowtestSheetBoxes(wList);
+            Object.entries(ps.found).forEach(([k, v]) => {
+              addVote(k, v, (ps.weights && ps.weights[k]) ? ps.weights[k] : 4);
+              hit = true;
+            });
+            if (ps.meta.probeAlert) probeAlertAny = true;
+            collectNums(ps.nums);
+          }
+          const rowAligned = wList.length > 0 ? reconstructHorizontalRowsFromBoxes(wList) : (ret.data.text || '');
+          const pt = parseFlowtestText(rowAligned);
+          Object.entries(pt.found).forEach(([k, v]) => {
+            addVote(k, v, 3);
+            hit = true;
+          });
+          if (pt.meta.probeAlert) probeAlertAny = true;
+          collectNums(pt.nums);
+          if (hit && !enginesHit.includes('Multi-Filtro Righe LCD')) enginesHit.push('Multi-Filtro Righe LCD');
         }
         if (foundCount() >= 4) break;
       }
@@ -5967,12 +6557,13 @@ async function processFlowtestRamFrame() {
     }
   }
 
-  freeCanvasMemory(vClean);
-  freeCanvasMemory(vSoft);
-  freeCanvasMemory(vStrong);
+  freeCanvasMemory(prep.sheetBridged);
+  freeCanvasMemory(prep.sheetSoft);
+  freeCanvasMemory(prep.cleanGlassCanvas);
 
   // Compressione WebP post-OCR (solo se Salvataggio Foto è ON)
-  flowtestPhotoState.capturedPhotoUrl = savePhotosEnabled ? encodeArchivalPhotoWebP(workCanvas) : '';
+  flowtestPhotoState.capturedPhotoUrl = savePhotosEnabled ? encodeArchivalPhotoWebP(rawRotCanvas) : '';
+  freeCanvasMemory(rawRotCanvas);
 
   const finalFound = {};
   ['dp_medio', 't_fumi', 'p_stat', 'p_bar'].forEach(k => {
@@ -5991,11 +6582,11 @@ async function processFlowtestRamFrame() {
   if (cnt > 0) {
     flowtestPhotoState.statusType = probeAlertAny ? 'warn' : 'ok';
     flowtestPhotoState.statusMsg = probeAlertAny
-      ? `⚠️ Inseriti direttamente ${cnt}/4 dati FlowTest [${flowtestPhotoState.engineUsed}], ma T fumi (${fmtIt(finalFound.t_fumi, 1)} °C) sembra fuori scala: puoi correggerla a mano nella casella sotto.`
-      : `✅ Inseriti direttamente ${cnt}/4 dati FlowTest [${flowtestPhotoState.engineUsed}] (ΔP medio, T fumi, P statica, P barom.) • Caselle sempre modificabili a mano!`;
+      ? `⚠️ Inseriti direttamente ${cnt}/4 dati FlowTest [${flowtestPhotoState.engineUsed}], ma T fumi (${fmtIt(finalFound.t_fumi, 1)} °C) sembra fuori scala: puoi correggerla a mano sotto.`
+      : `✅ Inseriti direttamente ${cnt}/4 dati FlowTest [${flowtestPhotoState.engineUsed}] (1ª Pa→ΔP, 2ª °C→Tfumi, 4ª kPa→Pstat, 5ª/ult. kPa→Pbar) • Modificabili anche a mano!`;
   } else {
     flowtestPhotoState.statusType = 'warn';
-    flowtestPhotoState.statusMsg = '⚠️ Avvicina il vetrino LCD evitando riflessi forti, usa "↻ 90°" se ruotata oppure digita direttamente i valori nelle caselle sotto.';
+    flowtestPhotoState.statusMsg = '⚠️ Avvicina il vetrino LCD evitando riflessi forti, premi "🔆 Anti-Riflesso" per vedere le 6 fasce estratte oppure inserisci i valori a mano sotto.';
   }
   renderSheet();
 }
@@ -6045,7 +6636,7 @@ function renderFlowtestPhotoPanelRows() {
       <button type="button" class="btn-tool" onclick="document.getElementById('flowtest-img-upload').click()" ${fs.busy ? 'disabled' : ''}>🖼️ Carica Foto</button>
       ${hasFrame ? `
         <button type="button" class="btn-tool" onclick="rotateFlowtestPhoto()" ${fs.busy ? 'disabled' : ''}>↻ 90°</button>
-        <button type="button" class="btn-tool ${fs.lcdFilter ? 'test-ok' : ''}" onclick="toggleFlowtestLcdFilter()" ${fs.busy ? 'disabled' : ''}>🔆 Anti-Riflesso: ${fs.lcdFilter ? 'ON' : 'OFF'}</button>
+        <button type="button" class="btn-tool ${fs.lcdFilter ? 'test-ok' : ''}" onclick="toggleFlowtestLcdFilter()" ${fs.busy ? 'disabled' : ''}>🔆 Vista 6 Righe: ${fs.lcdFilter ? 'ON' : 'OFF'}</button>
         ${savePhotoBtnsHtml}
         <button type="button" class="btn-tool danger" onclick="clearFlowtestPhoto()" ${fs.busy ? 'disabled' : ''}>🗑️ Scarta</button>
       ` : ''}
@@ -6087,7 +6678,7 @@ function renderFlowtestPhotoPanelRows() {
         <input type="text" id="flowtest-paste-input" value="${escHtml(fs.pasteText)}" placeholder="Incolla o Scansiona testo FlowTest..."
           aria-label="Incolla o scansiona testo FlowTest" oninput="handleFlowtestLiveTextPaste(this.value)" />
       </td>
-      <td class="c-surface note-cell">Compila direttamente ΔP medio, T fumi, P statica e P barometrica (oppure digita a mano sotto)</td>
+      <td class="c-surface note-cell">1ª Pa → ΔP medio • 2ª °C → T fumi • 4ª kPa → P statica • 5ª/ult. kPa → P barom. (o digita a mano)</td>
     </tr>`;
 }
 
@@ -6298,7 +6889,7 @@ function renderGuidaUnified(root, c) {
         </div>
         <div class="panel-box">
           <h3>📦 Copia Offline &amp; Diagnostica</h3>
-          <p>Scarica il file autonomo <code>EmiCheck_offline.html</code> oppure riesegui i 16 test di verifica su formule, lettura diretta FlowTest TCR Tecora & Horiba con IA senza chiavi, WebP e limite di 10 MB.</p>
+          <p>Scarica il file autonomo <code>EmiCheck_offline.html</code> oppure riesegui i 17 test di verifica su formule, lettura riga-per-riga FlowTest (Pa, °C, kPa) & Horiba con IA senza chiavi, WebP e limite di 10 MB.</p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
             <button type="button" class="btn-tool primary" onclick="downloadStandaloneHTML()">⬇ Scarica EmiCheck_offline.html</button>
             <button type="button" class="btn-tool test-ok" onclick="runSelfTests(true)">▶ Riesegui Auto-Test (${passedCount}/${lastTestResults.length})</button>
@@ -7502,6 +8093,75 @@ function runSelfTests(notifyUser = false) {
     name: '16. FlowTest TCR Tecora (4 Caselle Dirette, Segno Pstat da Pfumi & Input Manuale)',
     pass: passFt1 && passFt2 && passFtManual,
     detail: `Foto1→ΔP=516,46 Pa, Tf=305,5 °C, Pst=+0,22, Pb=102,81 • Foto2→Pst=${fmtIt(ftP2.found.p_stat,2)} kPa • Modifica manuale OK`
+  });
+
+  // T17: Regola Addestrata FlowTest Riga-per-Riga & Unità (1ª Pa, 2ª °C, 4ª kPa, 5ª/ultima kPa + Foglio Geometrico 6 Fasce & Unità LCD Fuzzy)
+  const ft5RowStrict = [
+    '28.37 Pa',
+    '38.4 °C',
+    '99.53 kPa',
+    '-0.01 kPa',
+    '99.52 kPa'
+  ].join('\n');
+  const ftFuzzyDotMatrix = [
+    '18.67P3',
+    '-238.4*0',
+    '102.38hP',
+    '-0.02kP',
+    '21.4\'0',
+    '102.40kPs'
+  ].join('\n');
+  const p5Strict = parseFlowtestText(ft5RowStrict);
+  const pFuzzyDm = parseFlowtestText(ftFuzzyDotMatrix);
+
+  const simSheetBoxes = [
+    { text: '15.84P',    x0: 40, y0: 25,  x1: 220, y1: 75  }, // Slot 1 (1ª riga Pa)  -> dp_medio
+    { text: '25.2C',     x0: 40, y0: 125, x1: 210, y1: 175 }, // Slot 2 (2ª riga °C)  -> t_fumi
+    { text: '101.21kPa', x0: 40, y0: 225, x1: 250, y1: 275 }, // Slot 3 (3ª riga kPa) -> P fumi controllo
+    { text: '0.05kP3',   x0: 40, y0: 325, x1: 230, y1: 375 }, // Slot 4 (4ª riga kPa) -> p_stat
+    { text: '22.9*0',    x0: 40, y0: 425, x1: 210, y1: 475 }, // Slot 5 (°C amb, ignorata)
+    { text: '101.16kP',  x0: 40, y0: 525, x1: 250, y1: 575 }  // Slot 6 (kPa barom.)  -> p_bar
+  ];
+  const pSheet6 = parseFlowtestSheetBoxes(simSheetBoxes);
+
+  // Verifica anche il generatore geometrico buildFlowtest6RowSheetAndGlass su un display sintetico in custodia scura
+  const synFtC = document.createElement('canvas');
+  synFtC.width = 360; synFtC.height = 420;
+  const sfCtx = synFtC.getContext('2d');
+  sfCtx.fillStyle = '#1C1E22'; sfCtx.fillRect(0, 0, 360, 420); // Custodia nera Cordura
+  sfCtx.fillStyle = '#9FB0A4'; sfCtx.fillRect(46, 84, 268, 178); // Vetrino grigio-verde LCD
+  sfCtx.fillStyle = '#26332B';
+  sfCtx.fillRect(46, 112, 268, 2);  // Linea sotto Continua
+  sfCtx.fillRect(46, 234, 268, 2);  // Linea sopra Stop
+  sfCtx.fillRect(152, 112, 2, 124); // Linea verticale divisoria '|'
+  for (let r = 0; r < 6; r++) sfCtx.fillRect(175, 120 + r * 19, 75, 8);
+  const synPrep = buildFlowtest6RowSheetAndGlass(synFtC);
+  const synHas6Sheet = !!(synPrep && synPrep.hasGrid && synPrep.sheetBridged && synPrep.sheetBridged.height === 600);
+  freeCanvasMemory(synFtC);
+  if (synPrep) {
+    freeCanvasMemory(synPrep.sheetBridged);
+    freeCanvasMemory(synPrep.sheetSoft);
+    freeCanvasMemory(synPrep.cleanGlassCanvas);
+  }
+
+  const pass5Row = near(p5Strict.found.dp_medio, 28.37, 1e-3)
+    && near(p5Strict.found.t_fumi, 38.4, 1e-3)
+    && near(p5Strict.found.p_stat, -0.01, 1e-4)
+    && near(p5Strict.found.p_bar, 99.52, 1e-3);
+  const passFuzzy = near(pFuzzyDm.found.dp_medio, 18.67, 1e-3)
+    && near(pFuzzyDm.found.t_fumi, -238.4, 1e-2)
+    && pFuzzyDm.meta.probeAlert === true
+    && near(pFuzzyDm.found.p_stat, -0.02, 1e-4)
+    && near(pFuzzyDm.found.p_bar, 102.40, 1e-3);
+  const passSheet = near(pSheet6.found.dp_medio, 15.84, 1e-3)
+    && near(pSheet6.found.t_fumi, 25.2, 1e-3)
+    && near(pSheet6.found.p_stat, 0.05, 1e-4)
+    && near(pSheet6.found.p_bar, 101.16, 1e-3);
+
+  results.push({
+    name: '17. Addestramento FlowTest per Riga & Unità (1ª Pa, 2ª °C, 4ª kPa, 5ª/6ª kPa + Foglio 6 Fasce)',
+    pass: pass5Row && passFuzzy && passSheet && synHas6Sheet,
+    detail: `5-righe→Pst=-0,01, Pb=99,52 • Fuzzy LCD(P3/*0/kP)→4/4 • Foglio 6 fasce(600px)→ΔP=15,84, Tf=25,2, Pst=0,05, Pb=101,16`
   });
 
   lastTestResults = results;
