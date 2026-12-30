@@ -10,10 +10,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EmiCheck">
 <title>EmiCheck — Calcolatore Emissioni in Atmosfera</title>
-<link rel="manifest" href="manifest.json?v=12">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=12">
-<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=12">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=12">
+<link rel="manifest" href="manifest.json?v=13">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=13">
+<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=13">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=13">
 <style>
   :root {
     --banner-bg: #0B2545;
@@ -1594,8 +1594,8 @@
     <button type="button" class="btn-tool danger" onclick="tapTwice(this, resetToDefaults)" title="Doppio tocco per azzerare i campi della sessione corrente">
       ↺ <span class="hide-xs">Azzera</span>
     </button>
-    <button type="button" id="btn-guida-top" class="btn-tool" onclick="openGuidaTab('ISTRUZIONI')" title="Istruzioni, Formule e Auto-Test (15/15)">
-      ℹ️ <span class="hide-xs">Guida</span> (<span id="test-badge-count">15/15</span>)
+    <button type="button" id="btn-guida-top" class="btn-tool" onclick="openGuidaTab('ISTRUZIONI')" title="Istruzioni, Formule e Auto-Test (16/16)">
+      ℹ️ <span class="hide-xs">Guida</span> (<span id="test-badge-count">16/16</span>)
     </button>
   </div>
 </header>
@@ -1670,6 +1670,7 @@
 <div id="toast" class="toast-banner" role="status" aria-live="polite"></div>
 <input type="file" id="json-import-input" accept=".json,application/json" style="display:none" onchange="handleImportSavedJSON(event)">
 <input type="file" id="horiba-img-upload" accept="image/*" style="display:none" onchange="handleHoribaImageUpload(event)">
+<input type="file" id="flowtest-img-upload" accept="image/*" style="display:none" onchange="handleFlowtestImageUpload(event)">
 <script>
 "use strict";
 
@@ -1844,10 +1845,16 @@ function updateSavePhotoTopBtn() {
 
 function toggleSavePhotoOption() {
   savePhotosEnabled = !savePhotosEnabled;
-  if (savePhotosEnabled && horibaPhotoState && horibaPhotoState.displayCanvas && !horibaPhotoState.capturedPhotoUrl) {
-    horibaPhotoState.capturedPhotoUrl = encodeArchivalPhotoWebP(horibaPhotoState.displayCanvas);
-  } else if (!savePhotosEnabled && horibaPhotoState) {
-    horibaPhotoState.capturedPhotoUrl = '';
+  if (savePhotosEnabled) {
+    if (horibaPhotoState && horibaPhotoState.displayCanvas && !horibaPhotoState.capturedPhotoUrl) {
+      horibaPhotoState.capturedPhotoUrl = encodeArchivalPhotoWebP(horibaPhotoState.displayCanvas);
+    }
+    if (typeof flowtestPhotoState !== 'undefined' && flowtestPhotoState.displayCanvas && !flowtestPhotoState.capturedPhotoUrl) {
+      flowtestPhotoState.capturedPhotoUrl = encodeArchivalPhotoWebP(flowtestPhotoState.displayCanvas);
+    }
+  } else {
+    if (horibaPhotoState) horibaPhotoState.capturedPhotoUrl = '';
+    if (typeof flowtestPhotoState !== 'undefined') flowtestPhotoState.capturedPhotoUrl = '';
   }
   try {
     if (getTotalLocalUsedBytes() + 64 <= MAX_LOCAL_BYTES) {
@@ -1856,7 +1863,7 @@ function toggleSavePhotoOption() {
   } catch (e) {}
   updateSavePhotoTopBtn();
   updateStorageHeaderLabel();
-  if (currentTab === 'HORIBA' || (currentTab === 'GUIDA' && guidaSubTab === 'ARCHIVIO')) {
+  if (currentTab === 'HORIBA' || currentTab === 'PORTATA' || (currentTab === 'GUIDA' && guidaSubTab === 'ARCHIVIO')) {
     renderSheet();
   }
   showToast(
@@ -2148,12 +2155,19 @@ function encodeArchivalPhotoWebP(srcCanvas, maxSide = 1080, quality = 0.76) {
 function buildPhotoRecord(name, photoDataUrl, horibaReadings = null, createdAtMs = Date.now()) {
   const parts = [];
   if (horibaReadings && typeof horibaReadings === 'object') {
-    if (horibaReadings.o2_mis !== '' && horibaReadings.o2_mis !== undefined) parts.push(`O2 ${fmtIt(numOrNull(horibaReadings.o2_mis), 2)}%`);
-    if (horibaReadings.co2_mis !== '' && horibaReadings.co2_mis !== undefined) parts.push(`CO2 ${fmtIt(numOrNull(horibaReadings.co2_mis), 2)}%`);
-    if (horibaReadings.ppm_co !== '' && horibaReadings.ppm_co !== undefined) parts.push(`CO ${fmtIt(numOrNull(horibaReadings.ppm_co), 1)}`);
-    const pNoLbl = (horibaReadings.param_no === 'NO') ? 'NO' : 'NOx';
-    if (horibaReadings.ppm_nox !== '' && horibaReadings.ppm_nox !== undefined) parts.push(`${pNoLbl} ${fmtIt(numOrNull(horibaReadings.ppm_nox), 1)}`);
-    if (horibaReadings.ppm_so2 !== '' && horibaReadings.ppm_so2 !== undefined) parts.push(`SO2 ${fmtIt(numOrNull(horibaReadings.ppm_so2), 1)}`);
+    if (horibaReadings.kind === 'flowtest' || horibaReadings.dp_medio !== undefined || horibaReadings.t_fumi !== undefined || horibaReadings.p_stat !== undefined) {
+      if (horibaReadings.dp_medio !== '' && horibaReadings.dp_medio !== undefined) parts.push(`ΔP ${fmtIt(numOrNull(horibaReadings.dp_medio), 2)} Pa`);
+      if (horibaReadings.t_fumi !== '' && horibaReadings.t_fumi !== undefined) parts.push(`Tfumi ${fmtIt(numOrNull(horibaReadings.t_fumi), 1)} °C`);
+      if (horibaReadings.p_stat !== '' && horibaReadings.p_stat !== undefined) parts.push(`Pstat ${fmtIt(numOrNull(horibaReadings.p_stat), 3)} kPa`);
+      if (horibaReadings.p_bar !== '' && horibaReadings.p_bar !== undefined) parts.push(`Pbar ${fmtIt(numOrNull(horibaReadings.p_bar), 2)} kPa`);
+    } else {
+      if (horibaReadings.o2_mis !== '' && horibaReadings.o2_mis !== undefined) parts.push(`O2 ${fmtIt(numOrNull(horibaReadings.o2_mis), 2)}%`);
+      if (horibaReadings.co2_mis !== '' && horibaReadings.co2_mis !== undefined) parts.push(`CO2 ${fmtIt(numOrNull(horibaReadings.co2_mis), 2)}%`);
+      if (horibaReadings.ppm_co !== '' && horibaReadings.ppm_co !== undefined) parts.push(`CO ${fmtIt(numOrNull(horibaReadings.ppm_co), 1)}`);
+      const pNoLbl = (horibaReadings.param_no === 'NO') ? 'NO' : 'NOx';
+      if (horibaReadings.ppm_nox !== '' && horibaReadings.ppm_nox !== undefined) parts.push(`${pNoLbl} ${fmtIt(numOrNull(horibaReadings.ppm_nox), 1)}`);
+      if (horibaReadings.ppm_so2 !== '' && horibaReadings.ppm_so2 !== undefined) parts.push(`SO2 ${fmtIt(numOrNull(horibaReadings.ppm_so2), 1)}`);
+    }
   }
   const fmtInfo = getPhotoFormatInfo(photoDataUrl);
   const rec = {
@@ -2265,6 +2279,19 @@ function loadSavedFileById(id) {
 function applySavedPhotoReadings(id) {
   const rec = savedFilesCache.find(r => r.id === id && r.kind === 'photo');
   if (!rec || !rec.readings) return;
+  if (rec.readings.kind === 'flowtest' || rec.readings.dp_medio !== undefined || rec.readings.t_fumi !== undefined || rec.readings.p_stat !== undefined) {
+    const cleanMap = {};
+    ['dp_medio', 't_fumi', 'p_stat', 'p_bar'].forEach(k => {
+      const v = numOrNull(rec.readings[k]);
+      if (v !== null) cleanMap[k] = v;
+    });
+    const appliedFt = commitFlowtestDirectReadings(cleanMap, {}, false);
+    if (appliedFt > 0) {
+      switchTab('PORTATA');
+      showToast('🌀 Letture applicate a Portata', `Ripristinati ${appliedFt} parametri FlowTest dalla foto "${rec.name}".`);
+    }
+    return;
+  }
   if (rec.readings.param_no === 'NO' || rec.readings.param_no === 'NOx') {
     appState.horiba.param_no = rec.readings.param_no;
   }
@@ -2304,6 +2331,7 @@ async function wipeAllLocalData() {
   timerForm = { idx: '', customName: '', flow: '', min: '' };
   resetTimer();
   resetHoribaPhotoState();
+  resetFlowtestPhotoState();
   closeFidAlertModal();
   updateStorageHeaderLabel();
   renderSheet();
@@ -5065,6 +5093,10 @@ document.addEventListener('visibilitychange', () => {
       stopHoribaCameraStream();
       if (currentTab === 'HORIBA') renderSheet();
     }
+    if (typeof flowtestLiveStream !== 'undefined' && flowtestLiveStream) {
+      stopFlowtestCameraStream();
+      if (currentTab === 'PORTATA') renderSheet();
+    }
     if (fieldPhotoStream) {
       stopFieldPhotoCamera();
       if (currentTab === 'GUIDA' && guidaSubTab === 'ARCHIVIO') renderSheet();
@@ -5073,6 +5105,991 @@ document.addEventListener('visibilitychange', () => {
     navigator.wakeLock?.request('screen').then(l => { timerLock = l; }).catch(() => {});
   }
 });
+
+
+// ============================================================================
+// 4D. LETTORE AUTOMATICO FLOWTEST TCR TECORA (IA LOCALE SENZA CHIAVI + INPUT MANUALE)
+//     - Riga 1 (P diff. Pa)  -> appState.portata.dp_medio (negativi -> 0, attiva ΔP MEDIO)
+//     - Riga 2 (t fumi °C)   -> appState.portata.t_fumi   (mantiene segno, avviso se < -50 °C)
+//     - Riga 3 (P fumi kPa)  -> controllo fisico incrociato P_fumi = P_amb + P_stat
+//     - Riga 4 (P stat. kPa) -> appState.portata.p_stat   (mantiene segno + / -)
+//     - Riga 5 (t amb. °C)   -> ignorata nei calcoli camino
+//     - Riga 6 (P amb. kPa)  -> appState.portata.p_bar
+//     - Tutte le caselle restano SEMPRE liberamente compilabili e modificabili a mano
+// ============================================================================
+let flowtestLiveStream = null;
+let flowtestTorchSupported = false;
+let flowtestTorchOn = false;
+let flowtestZoomCaps = null;
+let flowtestZoomLevel = 1;
+let flowtestFacingMode = 'environment';
+
+let flowtestPhotoState = {
+  open: false,
+  streaming: false,
+  busy: false,
+  cropToGuide: true,
+  photoSavedCurrent: false,
+  capturedPhotoUrl: '',
+  engineUsed: '',
+  rotation: 0,
+  lcdFilter: false,
+  baseFrameCanvas: null,
+  displayCanvas: null,
+  detectedNums: [],
+  activeTargetKey: 'dp_medio',
+  pasteText: '',
+  statusType: 'info',
+  statusMsg: 'IA Locale senza chiavi pronta: inquadra il vetrino LCD del FlowTest o carica una foto. Compila ΔP medio, T fumi, P statica e P barometrica (tutte le caselle restano sempre modificabili a mano).'
+};
+
+function stopFlowtestCameraStream() {
+  const vid = document.getElementById('flowtest-live-video');
+  if (vid) {
+    try { vid.pause(); vid.srcObject = null; } catch (_) {}
+  }
+  if (flowtestLiveStream) {
+    try { flowtestLiveStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+    flowtestLiveStream = null;
+  }
+  flowtestTorchSupported = false;
+  flowtestTorchOn = false;
+  flowtestZoomCaps = null;
+  flowtestZoomLevel = 1;
+  flowtestPhotoState.streaming = false;
+}
+
+function releaseFlowtestImageMemory() {
+  stopFlowtestCameraStream();
+  freeCanvasMemory(flowtestPhotoState.baseFrameCanvas);
+  freeCanvasMemory(flowtestPhotoState.displayCanvas);
+  freeCanvasMemory(document.getElementById('flowtest-preview-canvas'));
+  flowtestPhotoState.baseFrameCanvas = null;
+  flowtestPhotoState.displayCanvas = null;
+  flowtestPhotoState.capturedPhotoUrl = '';
+  flowtestPhotoState.photoSavedCurrent = false;
+}
+
+function resetFlowtestPhotoState() {
+  const keepCrop = flowtestPhotoState.cropToGuide;
+  releaseFlowtestImageMemory();
+  flowtestPhotoState = {
+    open: false,
+    streaming: false,
+    busy: false,
+    cropToGuide: keepCrop,
+    photoSavedCurrent: false,
+    capturedPhotoUrl: '',
+    engineUsed: '',
+    rotation: 0,
+    lcdFilter: false,
+    baseFrameCanvas: null,
+    displayCanvas: null,
+    detectedNums: [],
+    activeTargetKey: 'dp_medio',
+    pasteText: '',
+    statusType: 'info',
+    statusMsg: 'IA Locale senza chiavi pronta: inquadra il vetrino LCD del FlowTest o carica una foto. Compila ΔP medio, T fumi, P statica e P barometrica (tutte le caselle restano sempre modificabili a mano).'
+  };
+}
+
+function syncFlowtestDomVisuals() {
+  if (flowtestPhotoState.streaming && flowtestLiveStream) {
+    const vid = document.getElementById('flowtest-live-video');
+    if (vid && vid.srcObject !== flowtestLiveStream) {
+      vid.srcObject = flowtestLiveStream;
+      vid.play().catch(() => {});
+    }
+  } else if (flowtestPhotoState.displayCanvas) {
+    const prev = document.getElementById('flowtest-preview-canvas');
+    const srcC = flowtestPhotoState.displayCanvas;
+    if (prev && srcC.width > 0 && srcC.height > 0) {
+      prev.width = srcC.width;
+      prev.height = srcC.height;
+      prev.getContext('2d').drawImage(srcC, 0, 0);
+    }
+  }
+}
+
+function toggleFlowtestPhotoPanel() {
+  if (flowtestPhotoState.open) {
+    resetFlowtestPhotoState();
+    renderSheet();
+  } else {
+    flowtestPhotoState.open = true;
+    renderSheet();
+    startFlowtestLiveCamera();
+  }
+}
+
+function toggleFlowtestCropGuide() {
+  flowtestPhotoState.cropToGuide = !flowtestPhotoState.cropToGuide;
+  renderSheet();
+}
+
+async function startFlowtestLiveCamera() {
+  if (flowtestPhotoState.busy) return;
+  stopFlowtestCameraStream();
+  freeCanvasMemory(flowtestPhotoState.baseFrameCanvas);
+  freeCanvasMemory(flowtestPhotoState.displayCanvas);
+  flowtestPhotoState.baseFrameCanvas = null;
+  flowtestPhotoState.displayCanvas = null;
+  flowtestPhotoState.capturedPhotoUrl = '';
+  flowtestPhotoState.photoSavedCurrent = false;
+
+  if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+    flowtestPhotoState.statusType = 'warn';
+    flowtestPhotoState.statusMsg = '⚠️ Fotocamera live disponibile da app HTTPS / installata. Usa "🖼️ Carica Foto", "Scansiona testo" oppure inserisci i dati manualmente.';
+    renderSheet();
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: flowtestFacingMode },
+        width: { ideal: 1920 },
+        height: { ideal: 1440 }
+      },
+      audio: false
+    });
+    flowtestLiveStream = stream;
+    flowtestPhotoState.streaming = true;
+    const track = stream.getVideoTracks()[0];
+    if (track && typeof track.getCapabilities === 'function') {
+      const caps = track.getCapabilities();
+      flowtestTorchSupported = !!(caps && caps.torch);
+      if (caps && caps.zoom && caps.zoom.max > 1.2) {
+        flowtestZoomCaps = { min: caps.zoom.min || 1, max: Math.min(4, caps.zoom.max) };
+      }
+    }
+    flowtestPhotoState.statusType = 'info';
+    flowtestPhotoState.statusMsg = '🧠 Centra il vetrino LCD del FlowTest nel mirino verde (escludendo i tasti 1–9) e premi "📸 Cattura FlowTest".';
+    renderSheet();
+  } catch (_) {
+    flowtestPhotoState.streaming = false;
+    flowtestPhotoState.statusType = 'warn';
+    flowtestPhotoState.statusMsg = '⚠️ Permesso fotocamera non attivo: consenti la fotocamera, premi "🖼️ Carica Foto" o inserisci i dati manualmente.';
+    renderSheet();
+  }
+}
+
+function flipFlowtestCamera() {
+  flowtestFacingMode = (flowtestFacingMode === 'environment') ? 'user' : 'environment';
+  startFlowtestLiveCamera();
+}
+
+async function toggleFlowtestTorch() {
+  if (!flowtestLiveStream || !flowtestTorchSupported) return;
+  const track = flowtestLiveStream.getVideoTracks()[0];
+  if (!track) return;
+  try {
+    flowtestTorchOn = !flowtestTorchOn;
+    await track.applyConstraints({ advanced: [{ torch: flowtestTorchOn }] });
+    renderSheet();
+  } catch (_) { flowtestTorchOn = false; }
+}
+
+async function setFlowtestCameraZoom(z) {
+  if (!flowtestLiveStream || !flowtestZoomCaps) return;
+  const track = flowtestLiveStream.getVideoTracks()[0];
+  if (!track) return;
+  const target = Math.min(flowtestZoomCaps.max, Math.max(flowtestZoomCaps.min, z));
+  try {
+    await track.applyConstraints({ advanced: [{ zoom: target }] });
+    flowtestZoomLevel = target;
+    renderSheet();
+  } catch (_) {}
+}
+
+// Rileva automaticamente foto scattate in orizzontale (ruotate di 90° o 270°) confrontando l'energia delle 6 righe di testo
+// e la posizione dei tasti arancioni del tastierino FlowTest TCR Tecora
+function detectFlowtestAutoRotation(srcCanvas) {
+  const W = srcCanvas.width, H = srcCanvas.height;
+  if (W < 120 || H < 120) return 0;
+  const scale = Math.min(1, 420 / Math.max(W, H));
+  const sw = Math.max(48, Math.round(W * scale)), sh = Math.max(48, Math.round(H * scale));
+  const tmp = document.createElement('canvas');
+  tmp.width = sw; tmp.height = sh;
+  const ctx = tmp.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(srcCanvas, 0, 0, sw, sh);
+  const d = ctx.getImageData(0, 0, sw, sh).data;
+  freeCanvasMemory(tmp);
+
+  const lum = new Float32Array(sw * sh);
+  let orangeSumX = 0, orangeCnt = 0;
+  for (let y = 0, p = 0, i = 0; y < sh; y++) {
+    for (let x = 0; x < sw; x++, p++, i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      lum[p] = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (r > 110 && (r - b) > 62 && (r - g) > 24 && g > 42 && g < 185) {
+        orangeSumX += x;
+        orangeCnt++;
+      }
+    }
+  }
+
+  const x0 = (sw * 0.20) | 0, x1 = (sw * 0.80) | 0;
+  const y0 = (sh * 0.20) | 0, y1 = (sh * 0.80) | 0;
+  const rw = Math.max(1, x1 - x0), rh = Math.max(1, y1 - y0);
+  const rowProf = new Float32Array(rh);
+  const colProf = new Float32Array(rw);
+
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const c = lum[y * sw + x];
+      const bg = 0.25 * (
+        lum[Math.max(0, y - 6) * sw + x] +
+        lum[Math.min(sh - 1, y + 6) * sw + x] +
+        lum[y * sw + Math.max(0, x - 6)] +
+        lum[y * sw + Math.min(sw - 1, x + 6)]
+      );
+      const dot = Math.max(0, bg - c - 4.0);
+      rowProf[y - y0] += dot / rw;
+      colProf[x - x0] += dot / rh;
+    }
+  }
+
+  const hpEnergy = (arr) => {
+    let sum = 0;
+    for (let i = 0; i < arr.length; i++) {
+      let s = 0, c = 0;
+      for (let k = Math.max(0, i - 6); k <= Math.min(arr.length - 1, i + 6); k++) { s += arr[k]; c++; }
+      sum += Math.abs(arr[i] - s / c);
+    }
+    return sum / Math.max(1, arr.length);
+  };
+
+  const rowHp = hpEnergy(rowProf);
+  const colHp = hpEnergy(colProf);
+  if (colHp > rowHp * 1.25) {
+    const omx = orangeCnt >= 12 ? (orangeSumX / orangeCnt) / sw : 0.75;
+    return omx >= 0.5 ? 90 : 270;
+  }
+  return 0;
+}
+
+// Filtro specifico per display LCD passivo riflettente STN verde-grigio del FlowTest:
+// NON inverte mai la polarità anche in foto molto buie (i pixel dei caratteri sono sempre più scuri del fondo)
+// e rimuove riflessi obliqui del vetrino in plastica e ombre della custodia
+function buildFlowtestLcdVariant(srcCanvas, strength = 3.6) {
+  const w = srcCanvas.width, h = srcCanvas.height;
+  const out = document.createElement('canvas');
+  out.width = w; out.height = h;
+  const ctx = out.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(srcCanvas, 0, 0);
+  const imData = ctx.getImageData(0, 0, w, h);
+  const d = imData.data;
+  const nPx = w * h;
+  const lum = new Uint8Array(nPx);
+  const hist = new Uint32Array(256);
+
+  for (let p = 0, i = 0; p < nPx; p++, i += 4) {
+    const l = Math.min(255, Math.max(0, Math.round(0.22 * d[i] + 0.64 * d[i + 1] + 0.14 * d[i + 2])));
+    lum[p] = l;
+    hist[l]++;
+  }
+
+  let acc = 0, p05 = 0, p95 = 255;
+  for (let v = 0; v < 256; v++) {
+    acc += hist[v];
+    if (acc >= nPx * 0.05 && p05 === 0) p05 = v;
+    if (acc >= nPx * 0.95) { p95 = v; break; }
+  }
+  const span = Math.max(20, p95 - p05);
+  const norm = new Uint8Array(nPx);
+  for (let p = 0; p < nPx; p++) {
+    norm[p] = Math.max(0, Math.min(255, Math.round(((lum[p] - p05) * 255) / span)));
+  }
+
+  const iw = w + 1;
+  const integ = new Float64Array((w + 1) * (h + 1));
+  for (let y = 1; y <= h; y++) {
+    let rowSum = 0;
+    const sOff = (y - 1) * w, cOff = y * iw, pOff = (y - 1) * iw;
+    for (let x = 1; x <= w; x++) {
+      rowSum += norm[sOff + x - 1];
+      integ[cOff + x] = integ[pOff + x] + rowSum;
+    }
+  }
+
+  const rad = Math.max(14, Math.round(Math.min(w, h) / 20));
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - rad), y1 = Math.min(h, y + rad + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - rad), x1 = Math.min(w, x + rad + 1);
+      const localMean = (integ[y1 * iw + x1] - integ[y0 * iw + x1] - integ[y1 * iw + x0] + integ[y0 * iw + x0]) / ((x1 - x0) * (y1 - y0));
+      const idx = y * w + x;
+      const diff = Math.max(0, localMean - norm[idx] - 5.5);
+      const cVal = Math.max(0, Math.min(255, Math.round(255 - strength * diff)));
+      const di = idx * 4;
+      d[di] = d[di + 1] = d[di + 2] = cVal;
+      d[di + 3] = 255;
+    }
+  }
+  ctx.putImageData(imData, 0, 0);
+  return out;
+}
+
+// Isola il vetrino LCD superiore escludendo il tastierino numerico arancione/blu sottostante
+function cropFlowtestLcdRegion(workCanvas) {
+  const W = workCanvas.width, H = workCanvas.height;
+  if (W < 120 || H < 120) {
+    const copyC = document.createElement('canvas');
+    copyC.width = W; copyC.height = H;
+    copyC.getContext('2d').drawImage(workCanvas, 0, 0);
+    return copyC;
+  }
+  const scale = Math.min(1, 300 / Math.max(W, H));
+  const sw = Math.max(40, Math.round(W * scale)), sh = Math.max(40, Math.round(H * scale));
+  const tmp = document.createElement('canvas');
+  tmp.width = sw; tmp.height = sh;
+  const ctx = tmp.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(workCanvas, 0, 0, sw, sh);
+  const d = ctx.getImageData(0, 0, sw, sh).data;
+  freeCanvasMemory(tmp);
+
+  const orangeRows = [];
+  for (let y = Math.floor(sh * 0.48); y < sh; y++) {
+    for (let x = Math.floor(sw * 0.25); x < Math.floor(sw * 0.85); x++) {
+      const i = (y * sw + x) * 4;
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      if (r > 105 && (r - b) > 62 && (r - g) > 24 && g > 40) orangeRows.push(y);
+    }
+  }
+  orangeRows.sort((a, b) => a - b);
+  const maxYFrac = orangeRows.length >= 12
+    ? Math.min(0.76, Math.max(0.54, (orangeRows[Math.floor(orangeRows.length * 0.04)] / sh) - 0.01))
+    : (H > W * 1.15 ? 0.65 : 0.94);
+
+  const cx = Math.round(W * 0.07);
+  const cy = Math.round(H * (H > W * 1.15 ? 0.17 : 0.03));
+  const cw = Math.max(80, Math.round(W * 0.84));
+  const ch = Math.max(80, Math.round(H * maxYFrac) - cy);
+  const out = document.createElement('canvas');
+  out.width = cw; out.height = ch;
+  out.getContext('2d').drawImage(workCanvas, cx, cy, cw, ch, 0, 0, cw, ch);
+  return out;
+}
+
+function validFlowtestFieldVal(key, val) {
+  if (val === null || !Number.isFinite(val)) return false;
+  if (key === 'dp_medio') return val >= 0 && val <= 20000;
+  if (key === 't_fumi')   return val >= -300 && val <= 1600;
+  if (key === 'p_stat')   return val >= -30 && val <= 30;
+  if (key === 'p_bar')    return val >= 65 && val <= 135;
+  return false;
+}
+
+// Parser FlowTest TCR Tecora: funziona sia con etichette visibili sia con colonna sinistra coperta dal pollice,
+// sfruttando unità attaccate (Pa / °C / kPa), ordine delle 6 righe e vincolo fisico P_fumi = P_amb + P_stat
+function parseFlowtestText(rawText) {
+  if (!rawText) return { found: {}, nums: [], meta: {} };
+  const norm = String(rawText)
+    .replace(/[−–—﹣－]/g, '-')
+    .replace(/(^|\s)~\s*(?=\d)/g, '$1-')
+    .replace(/(^|\s)-\s+(\d)/g, '$1-$2')
+    .replace(/(\d)\s*([.,])\s*(\d)/g, '$1$2$3')
+    .replace(/(^|[\s+-])[OoQD]([.,]\d)/g, '$10$2')
+    .replace(/(\d[.,])[OoQD](?=\d|\s|[A-Za-z°]|$)/g, '$10')
+    .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
+    // Normalizza kPa (anche letto come kP, hPa, xPa, KPa, kFa, kPo) PRIMA di Pa
+    .replace(/(\d)\s*(?:[kKhHxX][pPfF][aAoO]?)\b/g, '$1 kPa ')
+    // Normalizza Pa (non preceduto da k/h/x)
+    .replace(/(\d)\s*(?:[pP][aAoO])\b/g, '$1 Pa ')
+    // Normalizza °C (anche letto come *C, °0, *0, 'C, oC, °c)
+    .replace(/(\d)\s*(?:[°*'`ºoO]\s*[cC0O]|°)\b/g, '$1 °C ');
+
+  const lines = norm.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  let dp_medio = null, t_fumi = null, p_fumi = null, p_stat = null, t_amb = null, p_bar = null;
+  let p_stat_explicit_sign = false;
+
+  const paList = [], tempList = [], kpaAbsList = [], kpaStatList = [], chipNums = [];
+  const pushChip = (v) => { if (v !== null && Number.isFinite(v) && !chipNums.includes(v)) chipNums.push(v); };
+
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+
+    // 1) Match diretto con etichetta se visibile
+    let m;
+    if (dp_medio === null && (m = ln.match(/(?:diff|d1ff|p\s*d)[^0-9+-]*([-+]?\d+(?:[.,]\d+)?)/i))) {
+      const v = numOrNull(m[1]);
+      if (v !== null && v >= -50 && v <= 20000) { dp_medio = v < 0 ? 0 : v; pushChip(dp_medio); }
+    }
+    if (t_fumi === null && (m = ln.match(/t\s*fum[i1l][^0-9+-]*([-+]?\d+(?:[.,]\d+)?)/i))) {
+      const v = numOrNull(m[1]);
+      if (v !== null && v >= -300 && v <= 1600) { t_fumi = v; pushChip(v); }
+    }
+    if (p_fumi === null && (m = ln.match(/p\s*fum[i1l][^0-9+-]*([-+]?\d+(?:[.,]\d+)?)/i))) {
+      const v = numOrNull(m[1]);
+      if (v !== null && v >= 65 && v <= 135) p_fumi = v;
+    }
+    if (p_stat === null && (m = ln.match(/stat[^0-9+-]*([-+]?\d+(?:[.,]\d+)?)/i))) {
+      const v = numOrNull(m[1]);
+      if (v !== null && Math.abs(v) <= 30) {
+        p_stat = v;
+        p_stat_explicit_sign = m[1].trim().startsWith('-');
+        pushChip(v);
+      }
+    }
+    if (t_amb === null && (m = ln.match(/t\s*amb[^0-9+-]*([-+]?\d+(?:[.,]\d+)?)/i))) {
+      const v = numOrNull(m[1]);
+      if (v !== null && v >= -40 && v <= 75) t_amb = v;
+    }
+    if (p_bar === null && (m = ln.match(/p\s*amb[^0-9+-]*([-+]?\d+(?:[.,]\d+)?)/i))) {
+      const v = numOrNull(m[1]);
+      if (v !== null && v >= 65 && v <= 135) { p_bar = v; pushChip(v); }
+    }
+
+    // 2) Raccolta per unità di misura sulla colonna destra (quando pollice/guanto copre le etichette a sinistra)
+    const reUnit = /([-+]?\d+(?:[.,]\d+)?)\s*(kPa|Pa|°C)\b/g;
+    let um;
+    while ((um = reUnit.exec(ln)) !== null) {
+      const rawTok = um[1].trim();
+      const val = numOrNull(rawTok);
+      const unit = um[2];
+      if (val === null) continue;
+      if (unit === 'Pa' && val >= -50 && val <= 20000) {
+        const cl = val < 0 ? 0 : val;
+        paList.push(cl);
+        pushChip(cl);
+      } else if (unit === '°C' && val >= -300 && val <= 1600) {
+        tempList.push(val);
+        pushChip(val);
+      } else if (unit === 'kPa') {
+        if (val >= 65 && val <= 135) {
+          kpaAbsList.push(val);
+          pushChip(val);
+        } else if (Math.abs(val) <= 30) {
+          kpaStatList.push({ val, hasMinus: rawTok.startsWith('-') });
+          pushChip(val);
+        }
+      }
+    }
+  }
+
+  if (dp_medio === null && paList.length >= 1) dp_medio = paList[0];
+  if (t_fumi === null && tempList.length >= 1) t_fumi = tempList[0];
+  if (t_amb === null && tempList.length >= 2)  t_amb = tempList[1];
+  if (p_fumi === null && kpaAbsList.length >= 1) p_fumi = kpaAbsList[0];
+  if (p_bar === null && kpaAbsList.length >= 2)  p_bar = kpaAbsList[kpaAbsList.length - 1];
+  if (p_stat === null && kpaStatList.length >= 1) {
+    p_stat = kpaStatList[0].val;
+    p_stat_explicit_sign = kpaStatList[0].hasMinus;
+  }
+
+  // 3) Controllo fisico incrociato del FlowTest: P_fumi = P_amb + P_stat
+  if (p_fumi !== null && p_bar !== null && p_stat !== null && !p_stat_explicit_sign && p_stat > 0) {
+    const errPlus  = Math.abs((p_bar + p_stat) - p_fumi);
+    const errMinus = Math.abs((p_bar - p_stat) - p_fumi);
+    if (errMinus + 0.015 < errPlus && errMinus <= 0.08) {
+      p_stat = -p_stat;
+      pushChip(p_stat);
+    }
+  } else if (p_fumi !== null && p_stat !== null && p_bar === null) {
+    const derivedBar = Number((p_fumi - p_stat).toFixed(2));
+    if (derivedBar >= 65 && derivedBar <= 135) { p_bar = derivedBar; pushChip(p_bar); }
+  } else if (p_fumi !== null && p_bar !== null && p_stat === null) {
+    const derivedStat = Number((p_fumi - p_bar).toFixed(2));
+    if (Math.abs(derivedStat) <= 30) { p_stat = derivedStat; pushChip(p_stat); }
+  }
+
+  const found = {};
+  if (dp_medio !== null && validFlowtestFieldVal('dp_medio', dp_medio)) found.dp_medio = dp_medio;
+  if (t_fumi !== null   && validFlowtestFieldVal('t_fumi', t_fumi))     found.t_fumi   = t_fumi;
+  if (p_stat !== null   && validFlowtestFieldVal('p_stat', p_stat))     found.p_stat   = p_stat;
+  if (p_bar !== null    && validFlowtestFieldVal('p_bar', p_bar))       found.p_bar    = p_bar;
+
+  return {
+    found,
+    nums: chipNums,
+    meta: { p_fumi, t_amb, probeAlert: (t_fumi !== null && t_fumi < -50) }
+  };
+}
+
+// Scrive direttamente i 4 valori estratti nelle caselle di PORTATA senza chiedere conferma,
+// mantenendo tutte le caselle liberamente editabili manualmente in qualsiasi momento
+function commitFlowtestDirectReadings(foundMap, meta = {}, notifyToast = false, targetPortataObj = null) {
+  if (!foundMap) return 0;
+  const dest = targetPortataObj || appState.portata;
+  const isLive = !targetPortataObj;
+  let applied = 0;
+
+  if (foundMap.dp_medio !== undefined && foundMap.dp_medio !== null && foundMap.dp_medio !== '') {
+    const v = Math.max(0, Number(foundMap.dp_medio));
+    if (validFlowtestFieldVal('dp_medio', v)) {
+      dest.modalita_dp = 'ΔP MEDIO';
+      dest.dp_medio = v;
+      applied++;
+    }
+  }
+  if (foundMap.t_fumi !== undefined && foundMap.t_fumi !== null && foundMap.t_fumi !== '') {
+    const v = Number(foundMap.t_fumi);
+    if (validFlowtestFieldVal('t_fumi', v)) {
+      dest.t_fumi = v;
+      applied++;
+    }
+  }
+  if (foundMap.p_stat !== undefined && foundMap.p_stat !== null && foundMap.p_stat !== '') {
+    const v = Number(foundMap.p_stat);
+    if (validFlowtestFieldVal('p_stat', v)) {
+      dest.p_stat = v;
+      applied++;
+    }
+  }
+  if (foundMap.p_bar !== undefined && foundMap.p_bar !== null && foundMap.p_bar !== '') {
+    const v = Number(foundMap.p_bar);
+    if (validFlowtestFieldVal('p_bar', v)) {
+      dest.p_bar = v;
+      applied++;
+    }
+  }
+
+  if (isLive && applied > 0) {
+    saveActiveSessionToLocal();
+    if (notifyToast) {
+      if (meta && meta.probeAlert) {
+        showToast('⚠️ Verifica T Fumi sul FlowTest', `Inseriti ${applied}/4 dati, ma T fumi (${fmtIt(dest.t_fumi, 1)} °C) indica possibile sonda scollegata: puoi correggerla a mano.`, true);
+      } else {
+        showToast('✅ Caselle Portata compilate da FlowTest', `Inseriti direttamente ${applied}/4 parametri (sempre modificabili manualmente).`);
+      }
+    }
+  }
+  return applied;
+}
+
+async function captureFlowtestLiveFrame() {
+  const vid = document.getElementById('flowtest-live-video');
+  if (!vid || !flowtestLiveStream || !(vid.videoWidth > 0 && vid.videoHeight > 0)) {
+    showToast('Fotocamera non pronta', 'Attendi un istante che il video sia attivo.', true);
+    return;
+  }
+  const vw = vid.videoWidth, vh = vid.videoHeight;
+  let sx = 0, sy = 0, sw = vw, sh = vh;
+  if (flowtestPhotoState.cropToGuide) {
+    sw = Math.round(vw * 0.86);
+    sh = Math.round(vh * 0.64);
+    sx = Math.round((vw - sw) / 2);
+    sy = Math.round((vh - sh) / 2);
+  }
+  const scale = Math.min(1.5, 1380 / Math.max(sw, sh, 1));
+  const baseC = document.createElement('canvas');
+  baseC.width = Math.max(1, Math.round(sw * scale));
+  baseC.height = Math.max(1, Math.round(sh * scale));
+  const bCtx = baseC.getContext('2d');
+  bCtx.imageSmoothingEnabled = true;
+  bCtx.imageSmoothingQuality = 'high';
+  bCtx.drawImage(vid, sx, sy, sw, sh, 0, 0, baseC.width, baseC.height);
+
+  stopFlowtestCameraStream();
+  freeCanvasMemory(flowtestPhotoState.baseFrameCanvas);
+  flowtestPhotoState.baseFrameCanvas = baseC;
+  flowtestPhotoState.rotation = detectFlowtestAutoRotation(baseC);
+  flowtestPhotoState.photoSavedCurrent = false;
+  await processFlowtestRamFrame();
+}
+
+function handleFlowtestImageUpload(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  stopFlowtestCameraStream();
+  const objUrl = URL.createObjectURL(file);
+  const im = new Image();
+  im.onload = async () => {
+    URL.revokeObjectURL(objUrl);
+    const sw = im.naturalWidth || im.width, sh = im.naturalHeight || im.height;
+    const scale = Math.min(1.4, 1440 / Math.max(sw, sh, 1));
+    const baseC = document.createElement('canvas');
+    baseC.width = Math.max(1, Math.round(sw * scale));
+    baseC.height = Math.max(1, Math.round(sh * scale));
+    const ctx = baseC.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(im, 0, 0, baseC.width, baseC.height);
+    im.src = '';
+    freeCanvasMemory(flowtestPhotoState.baseFrameCanvas);
+    flowtestPhotoState.open = true;
+    flowtestPhotoState.baseFrameCanvas = baseC;
+    flowtestPhotoState.rotation = detectFlowtestAutoRotation(baseC);
+    flowtestPhotoState.photoSavedCurrent = false;
+    await processFlowtestRamFrame();
+  };
+  im.onerror = () => {
+    URL.revokeObjectURL(objUrl);
+    showToast('Immagine non leggibile', 'Seleziona un file immagine valido.', true);
+  };
+  im.src = objUrl;
+}
+
+async function saveCurrentFlowtestPhotoManual() {
+  if (!flowtestPhotoState.capturedPhotoUrl && flowtestPhotoState.displayCanvas) {
+    flowtestPhotoState.capturedPhotoUrl = encodeArchivalPhotoWebP(flowtestPhotoState.displayCanvas);
+  }
+  if (!flowtestPhotoState.capturedPhotoUrl) return;
+  if (flowtestPhotoState.photoSavedCurrent) {
+    showToast('Foto già salvata', 'Questa foto è già presente in 💾 File.');
+    return;
+  }
+  const readingsObj = {
+    kind:     'flowtest',
+    dp_medio: appState.portata.dp_medio,
+    t_fumi:   appState.portata.t_fumi,
+    p_stat:   appState.portata.p_stat,
+    p_bar:    appState.portata.p_bar
+  };
+  const ok = await savePhotoDataUrlToArchive(
+    flowtestPhotoState.capturedPhotoUrl,
+    `FlowTest TCR ${new Date().toLocaleString('it-IT')}`,
+    readingsObj
+  );
+  if (ok) {
+    flowtestPhotoState.photoSavedCurrent = true;
+    renderSheet();
+  }
+}
+
+function clearFlowtestPhoto() {
+  resetFlowtestPhotoState();
+  flowtestPhotoState.open = true;
+  renderSheet();
+}
+
+function rotateFlowtestPhoto() {
+  if (!flowtestPhotoState.baseFrameCanvas || flowtestPhotoState.busy) return;
+  flowtestPhotoState.rotation = (flowtestPhotoState.rotation + 90) % 360;
+  flowtestPhotoState.photoSavedCurrent = false;
+  processFlowtestRamFrame();
+}
+
+function toggleFlowtestLcdFilter() {
+  if (!flowtestPhotoState.baseFrameCanvas || flowtestPhotoState.busy) return;
+  flowtestPhotoState.lcdFilter = !flowtestPhotoState.lcdFilter;
+  processFlowtestRamFrame();
+}
+
+function setFlowtestActiveTarget(key, rerenderChipBar = false) {
+  flowtestPhotoState.activeTargetKey = key;
+  if (rerenderChipBar) {
+    renderSheet();
+    return;
+  }
+  document.querySelectorAll('#sheet-root input.horiba-target-active').forEach(el => el.classList.remove('horiba-target-active'));
+  const activeInp = document.querySelector(`#sheet-root input[onchange*="updateField('portata','${key}'"]`);
+  if (activeInp) activeInp.classList.add('horiba-target-active');
+  document.querySelectorAll('#sheet-root .flowtest-target-pill').forEach(btn => {
+    btn.classList.toggle('test-ok', btn.dataset.ftkey === key);
+  });
+}
+
+function assignFlowtestChipNumber(numVal) {
+  const k = flowtestPhotoState.activeTargetKey || 'dp_medio';
+  const v = (k === 'dp_medio' && numVal < 0) ? 0 : numVal;
+  if (!validFlowtestFieldVal(k, v)) {
+    showToast('Valore fuori range per la casella selezionata', 'Seleziona la casella corretta (ΔP medio, T fumi, P statica o P barom.) o digita manualmente.', true);
+    return;
+  }
+  if (k === 'dp_medio') appState.portata.modalita_dp = 'ΔP MEDIO';
+  appState.portata[k] = v;
+  saveActiveSessionToLocal();
+  const order = ['dp_medio', 't_fumi', 'p_stat', 'p_bar'];
+  flowtestPhotoState.activeTargetKey = order[(order.indexOf(k) + 1) % order.length];
+  flowtestPhotoState.statusType = 'ok';
+  flowtestPhotoState.statusMsg = `✅ Valore ${fmtIt(v, 2).replace(/,00$/, '')} inserito direttamente nella casella di Portata (modificabile anche a mano)!`;
+  renderSheet();
+}
+
+function handleFlowtestLiveTextPaste(raw) {
+  flowtestPhotoState.pasteText = raw;
+  const parsed = parseFlowtestText(raw);
+  parsed.nums.forEach(n => { if (!flowtestPhotoState.detectedNums.includes(n)) flowtestPhotoState.detectedNums.push(n); });
+  const cnt = commitFlowtestDirectReadings(parsed.found, parsed.meta, false);
+  if (cnt > 0) {
+    const prevInp = document.getElementById('flowtest-paste-input');
+    const selStart = prevInp ? prevInp.selectionStart : null;
+    const selEnd   = prevInp ? prevInp.selectionEnd : null;
+    flowtestPhotoState.statusType = parsed.meta.probeAlert ? 'warn' : 'ok';
+    flowtestPhotoState.statusMsg = `✅ Inseriti direttamente ${cnt}/4 parametri FlowTest nelle caselle di Portata (modificabili anche manualmente)!`;
+    renderSheet();
+    const nextInp = document.getElementById('flowtest-paste-input');
+    if (nextInp) {
+      nextInp.focus();
+      try { if (selStart !== null) nextInp.setSelectionRange(selStart, selEnd); } catch (_) {}
+    }
+  }
+}
+
+async function processFlowtestRamFrame() {
+  if (!flowtestPhotoState.baseFrameCanvas) return;
+  flowtestPhotoState.busy = true;
+  flowtestPhotoState.statusType = 'info';
+  flowtestPhotoState.statusMsg = '🧠 Isolamento vetrino FlowTest + lettura IA Locale senza chiavi in corso...';
+
+  freeCanvasMemory(flowtestPhotoState.displayCanvas);
+  const workCanvas = buildRotatedCanvas(flowtestPhotoState.baseFrameCanvas, flowtestPhotoState.rotation, false);
+  if (flowtestPhotoState.lcdFilter) {
+    const fC = buildFlowtestLcdVariant(workCanvas, 3.6);
+    workCanvas.getContext('2d').drawImage(fC, 0, 0);
+    freeCanvasMemory(fC);
+  }
+  flowtestPhotoState.displayCanvas = workCanvas;
+  flowtestPhotoState.capturedPhotoUrl = '';
+  renderSheet();
+
+  const lcdCrop = cropFlowtestLcdRegion(workCanvas);
+  const upScale = (lcdCrop.width > 0 && lcdCrop.width < 1240) ? Math.min(2.6, 1340 / lcdCrop.width) : 1;
+  const ocrBase = document.createElement('canvas');
+  ocrBase.width = Math.max(1, Math.round(lcdCrop.width * upScale));
+  ocrBase.height = Math.max(1, Math.round(lcdCrop.height * upScale));
+  const uCtx = ocrBase.getContext('2d');
+  uCtx.imageSmoothingEnabled = true;
+  uCtx.imageSmoothingQuality = 'high';
+  uCtx.drawImage(lcdCrop, 0, 0, ocrBase.width, ocrBase.height);
+  freeCanvasMemory(lcdCrop);
+
+  const votes = { dp_medio: {}, t_fumi: {}, p_stat: {}, p_bar: {} };
+  const allNums = [];
+  const enginesHit = [];
+  let probeAlertAny = false;
+
+  const addVote = (k, val, w) => {
+    if (val === undefined || val === null || !validFlowtestFieldVal(k, val)) return;
+    const key = String(val);
+    votes[k][key] = (votes[k][key] || 0) + w;
+  };
+  const collectNums = (arr) => {
+    arr.forEach(n => { if (n !== null && Number.isFinite(n) && !allNums.includes(n)) allNums.push(n); });
+  };
+  const foundCount = () => ['dp_medio', 't_fumi', 'p_stat', 'p_bar'].filter(k => Object.keys(votes[k]).length > 0).length;
+
+  const vClean  = ocrBase;
+  const vSoft   = buildFlowtestLcdVariant(ocrBase, 3.5);
+  const vStrong = buildFlowtestLcdVariant(ocrBase, 4.4);
+  const variants = [vClean, vSoft, vStrong];
+
+  // LIVELLO 1: Motore Neurale Hardware (TextDetector)
+  if ('TextDetector' in window) {
+    for (let i = 0; i < variants.length; i++) {
+      try {
+        const detector = new window.TextDetector();
+        const blocks = await detector.detect(variants[i]);
+        if (Array.isArray(blocks) && blocks.length > 0) {
+          const boxes = blocks.map(b => ({
+            text: b.rawValue || '',
+            x0: b.boundingBox?.x || 0,
+            y0: b.boundingBox?.y || 0,
+            x1: (b.boundingBox?.x || 0) + (b.boundingBox?.width || 40),
+            y1: (b.boundingBox?.y || 0) + (b.boundingBox?.height || 20)
+          }));
+          const rowTxt = reconstructHorizontalRowsFromBoxes(boxes);
+          const p = parseFlowtestText(rowTxt + '\n' + blocks.map(b => b.rawValue || '').join('\n'));
+          let hit = false;
+          Object.entries(p.found).forEach(([k, v]) => { addVote(k, v, 4); hit = true; });
+          if (hit && !enginesHit.includes('Neurale Hardware')) enginesHit.push('Neurale Hardware');
+          if (p.meta.probeAlert) probeAlertAny = true;
+          collectNums(p.nums);
+        }
+      } catch (_) {}
+      if (foundCount() >= 4) break;
+    }
+  }
+
+  // LIVELLO 2: IA Neurale On-Device Senza Chiavi — PaddleOCR PP-OCRv6 ONNX
+  if (foundCount() < 4) {
+    try {
+      const stEl = document.getElementById('flowtest-ocr-status-el');
+      if (stEl) {
+        stEl.textContent = keylessPaddleInstance
+          ? '🧠 Lettura FlowTest con IA Neurale PaddleOCR (PP-OCRv6 locale, zero chiavi)...'
+          : '🧠 Caricamento IA Neurale PaddleOCR (~6 MB, senza chiavi • memorizzato offline)...';
+      }
+      const padTargets = [vClean, vSoft];
+      for (let i = 0; i < padTargets.length; i++) {
+        const padOut = await runKeylessPaddleOcrOnCanvas(padTargets[i]);
+        if (padOut && padOut.combinedText) {
+          const p = parseFlowtestText(padOut.combinedText);
+          let hit = false;
+          Object.entries(p.found).forEach(([k, v]) => { addVote(k, v, 5); hit = true; });
+          if (hit && !enginesHit.includes('IA PaddleOCR')) enginesHit.push('IA PaddleOCR');
+          if (p.meta.probeAlert) probeAlertAny = true;
+          collectNums(p.nums);
+        }
+        if (foundCount() >= 4) break;
+      }
+    } catch (_) {}
+  }
+
+  // LIVELLO 3: Fallback Multi-Filtro LSTM (Tesseract.js + Ricostruzione Geometrica Righe 2D)
+  if (foundCount() < 4) {
+    let worker = null;
+    try {
+      const Tesseract = await loadTesseractInMemory();
+      let passIdx = 0;
+      const tessTargets = [vSoft, vStrong, vClean];
+      worker = await Tesseract.createWorker('eng', 1, {
+        cacheMethod: 'none',
+        logger: (m) => {
+          if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
+            const pct = Math.round(((passIdx + m.progress) / tessTargets.length) * 100);
+            if (pct % 10 === 0) {
+              const el = document.getElementById('flowtest-ocr-status-el');
+              if (el) el.textContent = `🔬 Lettura Multi-Filtro FlowTest (${passIdx + 1}/${tessTargets.length})... ${Math.min(99, pct)}%`;
+            }
+          }
+        }
+      });
+      try { await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }); } catch (_) {}
+
+      for (passIdx = 0; passIdx < tessTargets.length; passIdx++) {
+        const ret = await worker.recognize(tessTargets[passIdx]);
+        if (ret && ret.data) {
+          const wList = (ret.data.words || []).map(w => ({
+            text: w.text,
+            x0: w.bbox?.x0 ?? 0,
+            y0: w.bbox?.y0 ?? 0,
+            x1: w.bbox?.x1 ?? 0,
+            y1: w.bbox?.y1 ?? 0
+          }));
+          const rowAligned = reconstructHorizontalRowsFromBoxes(wList);
+          const p = parseFlowtestText(rowAligned + '\n' + (ret.data.text || ''));
+          let hit = false;
+          Object.entries(p.found).forEach(([k, v]) => { addVote(k, v, 3); hit = true; });
+          if (hit && !enginesHit.includes('Multi-Filtro LCD')) enginesHit.push('Multi-Filtro LCD');
+          if (p.meta.probeAlert) probeAlertAny = true;
+          collectNums(p.nums);
+        }
+        if (foundCount() >= 4) break;
+      }
+      await worker.terminate();
+      worker = null;
+    } catch (_) {
+      if (worker) { try { await worker.terminate(); } catch (__) {} }
+    }
+  }
+
+  freeCanvasMemory(vClean);
+  freeCanvasMemory(vSoft);
+  freeCanvasMemory(vStrong);
+
+  // Compressione WebP post-OCR (solo se Salvataggio Foto è ON)
+  flowtestPhotoState.capturedPhotoUrl = savePhotosEnabled ? encodeArchivalPhotoWebP(workCanvas) : '';
+
+  const finalFound = {};
+  ['dp_medio', 't_fumi', 'p_stat', 'p_bar'].forEach(k => {
+    const entries = Object.entries(votes[k]);
+    if (entries.length > 0) {
+      entries.sort((a, b) => b[1] - a[1]);
+      finalFound[k] = Number(entries[0][0]);
+    }
+  });
+
+  flowtestPhotoState.detectedNums = allNums.slice(0, 18);
+  flowtestPhotoState.busy = false;
+  flowtestPhotoState.engineUsed = enginesHit.length ? enginesHit.join(' + ') : 'IA Locale';
+
+  const cnt = commitFlowtestDirectReadings(finalFound, { probeAlert: probeAlertAny }, true);
+  if (cnt > 0) {
+    flowtestPhotoState.statusType = probeAlertAny ? 'warn' : 'ok';
+    flowtestPhotoState.statusMsg = probeAlertAny
+      ? `⚠️ Inseriti direttamente ${cnt}/4 dati FlowTest [${flowtestPhotoState.engineUsed}], ma T fumi (${fmtIt(finalFound.t_fumi, 1)} °C) sembra fuori scala: puoi correggerla a mano nella casella sotto.`
+      : `✅ Inseriti direttamente ${cnt}/4 dati FlowTest [${flowtestPhotoState.engineUsed}] (ΔP medio, T fumi, P statica, P barom.) • Caselle sempre modificabili a mano!`;
+  } else {
+    flowtestPhotoState.statusType = 'warn';
+    flowtestPhotoState.statusMsg = '⚠️ Avvicina il vetrino LCD evitando riflessi forti, usa "↻ 90°" se ruotata oppure digita direttamente i valori nelle caselle sotto.';
+  }
+  renderSheet();
+}
+
+function renderFlowtestPhotoPanelRows() {
+  const fs = flowtestPhotoState;
+  if (!fs.open) return '';
+  const hasFrame = !!fs.displayCanvas;
+  const curPhotoFmt = getPhotoFormatInfo(fs.capturedPhotoUrl);
+  const targetPills = [
+    ['dp_medio', 'ΔP medio'],
+    ['t_fumi',   'T fumi'],
+    ['p_stat',   'P statica'],
+    ['p_bar',    'P barom.']
+  ];
+
+  const chipsHtml = fs.detectedNums.length ? `
+    <div class="horiba-chip-bar">
+      <span><strong>Correzione rapida diretta</strong> (scegli casella e tocca il numero):</span>
+      ${targetPills.map(([tk, tlbl]) => `<button type="button" data-ftkey="${tk}" class="btn-tool flowtest-target-pill ${fs.activeTargetKey === tk ? 'test-ok' : ''}" style="font-size:11px;padding:3px 7px;" onclick="setFlowtestActiveTarget('${tk}', true)">${escHtml(tlbl)}</button>`).join('')}
+      <span style="opacity:0.45;">|</span>
+      ${fs.detectedNums.map(n => `<button type="button" class="horiba-num-chip" onclick="assignFlowtestChipNumber(${n})">${escHtml(fmtIt(n, 2).replace(/,00$/, ''))}</button>`).join('')}
+    </div>` : '';
+
+  const zoomBtnsHtml = (fs.streaming && flowtestZoomCaps) ? [1, 2, 3]
+    .filter(z => z >= flowtestZoomCaps.min && z <= flowtestZoomCaps.max + 0.2)
+    .map(z => `<button type="button" class="btn-tool ${Math.abs(flowtestZoomLevel - z) < 0.3 ? 'test-ok' : ''}" onclick="setFlowtestCameraZoom(${z})">🔍 ${z}×</button>`)
+    .join('') : '';
+
+  const savePhotoBtnsHtml = (hasFrame && savePhotosEnabled && fs.capturedPhotoUrl) ? `
+      <button type="button" class="btn-tool ${fs.photoSavedCurrent ? 'test-ok' : 'primary'}" onclick="saveCurrentFlowtestPhotoManual()" ${fs.busy ? 'disabled' : ''}>
+        ${fs.photoSavedCurrent ? '✅ Foto WebP Salvata' : `💾 Salva Foto (${curPhotoFmt.label})`}
+      </button>
+      <button type="button" class="btn-tool" onclick="downloadPhotoDataUrl(flowtestPhotoState.capturedPhotoUrl, 'EmiCheck_FlowTest')" ${fs.busy ? 'disabled' : ''}>⬇ .${escHtml(curPhotoFmt.label)}</button>
+    ` : '';
+
+  const toolbarBtnsHtml = fs.streaming ? `
+      <button type="button" class="btn-tool primary" onclick="captureFlowtestLiveFrame()" ${fs.busy ? 'disabled' : ''}>📸 Cattura FlowTest</button>
+      <button type="button" class="btn-tool ${fs.cropToGuide ? 'test-ok' : ''}" onclick="toggleFlowtestCropGuide()">✂️ Mirino: ${fs.cropToGuide ? 'ON' : 'OFF'}</button>
+      ${zoomBtnsHtml}
+      ${flowtestTorchSupported ? `<button type="button" class="btn-tool ${flowtestTorchOn ? 'test-ok' : ''}" onclick="toggleFlowtestTorch()">🔦 ${flowtestTorchOn ? 'ON' : 'OFF'}</button>` : ''}
+      <button type="button" class="btn-tool" onclick="document.getElementById('flowtest-img-upload').click()" ${fs.busy ? 'disabled' : ''}>🖼️ Carica Foto</button>
+      <button type="button" class="btn-tool" onclick="flipFlowtestCamera()">🔄</button>
+      <button type="button" class="btn-tool danger" onclick="stopFlowtestCameraStream();renderSheet()">✕</button>
+    ` : `
+      <button type="button" class="btn-tool primary" onclick="startFlowtestLiveCamera()" ${fs.busy ? 'disabled' : ''}>📷 ${hasFrame ? 'Nuovo Scatto' : 'Fotocamera Live'}</button>
+      <button type="button" class="btn-tool" onclick="document.getElementById('flowtest-img-upload').click()" ${fs.busy ? 'disabled' : ''}>🖼️ Carica Foto</button>
+      ${hasFrame ? `
+        <button type="button" class="btn-tool" onclick="rotateFlowtestPhoto()" ${fs.busy ? 'disabled' : ''}>↻ 90°</button>
+        <button type="button" class="btn-tool ${fs.lcdFilter ? 'test-ok' : ''}" onclick="toggleFlowtestLcdFilter()" ${fs.busy ? 'disabled' : ''}>🔆 Anti-Riflesso: ${fs.lcdFilter ? 'ON' : 'OFF'}</button>
+        ${savePhotoBtnsHtml}
+        <button type="button" class="btn-tool danger" onclick="clearFlowtestPhoto()" ${fs.busy ? 'disabled' : ''}>🗑️ Scarta</button>
+      ` : ''}
+    `;
+
+  const photoStorageBadge = savePhotosEnabled
+    ? `📷 Salvataggio Foto ON — Compressione WebP post-OCR pronta (entro i 10,00 MB)`
+    : `🔒 Salvataggio Foto OFF — Elaborazione solo in RAM (inserimento manuale sempre attivo sotto)`;
+
+  const visualAreaHtml = fs.streaming ? `
+      <div class="horiba-cam-box">
+        <div class="horiba-video-stage">
+          <video id="flowtest-live-video" class="horiba-live-video" autoplay playsinline muted></video>
+          ${fs.cropToGuide ? '<div class="cam-roi-overlay"><div class="cam-roi-box"><span class="cam-roi-tag">Inquadra qui solo il vetrino LCD del FlowTest</span></div></div>' : ''}
+        </div>
+        <span class="cam-ram-badge">${escHtml(photoStorageBadge)}</span>
+      </div>
+    ` : (hasFrame ? `
+      <div class="horiba-cam-box">
+        <canvas id="flowtest-preview-canvas" class="horiba-preview-canvas"></canvas>
+        <span class="cam-ram-badge">${escHtml(photoStorageBadge)}</span>
+      </div>
+    ` : '');
+
+  return `
+    <tr>
+      <td colspan="3" style="padding:0;">
+        <div class="horiba-photo-workspace">
+          <div class="horiba-photo-toolbar">${toolbarBtnsHtml}</div>
+          ${visualAreaHtml}
+          <div id="flowtest-ocr-status-el" class="horiba-ocr-status st-${fs.statusType}">${escHtml(fs.statusMsg)}</div>
+          ${chipsHtml}
+        </div>
+      </td>
+    </tr>
+    <tr class="row-odd">
+      <td class="c-surface lbl-in">SCANSIONA / INCOLLA TESTO FLOWTEST</td>
+      <td class="cell-input">
+        <input type="text" id="flowtest-paste-input" value="${escHtml(fs.pasteText)}" placeholder="Incolla o Scansiona testo FlowTest..."
+          aria-label="Incolla o scansiona testo FlowTest" oninput="handleFlowtestLiveTextPaste(this.value)" />
+      </td>
+      <td class="c-surface note-cell">Compila direttamente ΔP medio, T fumi, P statica e P barometrica (oppure digita a mano sotto)</td>
+    </tr>`;
+}
 
 // ============================================================================
 // 5. RENDERERS DELLE 7 SCHEDE OPERATIVE + VISTA UNIFICATA FILE / GUIDA / TEST
@@ -5153,7 +6170,7 @@ function renderGuidaUnified(root, c) {
               <span class="saved-file-meta">${escHtml(ph.date)}<br>${escHtml(ph.summary)}</span>
               <div class="saved-photo-actions">
                 <button type="button" class="btn-tool" onclick="openSavedPhotoModal('${escHtml(ph.id)}')">🔍 Apri</button>
-                ${ph.readings ? `<button type="button" class="btn-tool primary" onclick="applySavedPhotoReadings('${escHtml(ph.id)}')" title="Applica valori gas a Horiba">🧪 Horiba</button>` : ''}
+                ${ph.readings ? `<button type="button" class="btn-tool primary" onclick="applySavedPhotoReadings('${escHtml(ph.id)}')" title="${ph.readings.kind === 'flowtest' || ph.readings.dp_medio !== undefined ? 'Applica valori FlowTest a Portata' : 'Applica valori gas a Horiba'}">${ph.readings.kind === 'flowtest' || ph.readings.dp_medio !== undefined ? '🌀 Portata' : '🧪 Horiba'}</button>` : ''}
                 <button type="button" class="btn-tool" onclick="downloadPhotoDataUrl('${ph.dataUrl}', '${escHtml(ph.name)}')">⬇ .${escHtml(fmtInfo.ext)}</button>
                 <button type="button" class="btn-tool danger" onclick="tapTwice(this, () => deleteSavedFileById('${escHtml(ph.id)}'))">✕</button>
               </div>
@@ -5281,7 +6298,7 @@ function renderGuidaUnified(root, c) {
         </div>
         <div class="panel-box">
           <h3>📦 Copia Offline &amp; Diagnostica</h3>
-          <p>Scarica il file autonomo <code>EmiCheck_offline.html</code> oppure riesegui i 15 test di verifica su formule, compilazione diretta Horiba senza conferma, IA senza chiavi, WebP e limite di 10 MB.</p>
+          <p>Scarica il file autonomo <code>EmiCheck_offline.html</code> oppure riesegui i 16 test di verifica su formule, lettura diretta FlowTest TCR Tecora & Horiba con IA senza chiavi, WebP e limite di 10 MB.</p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
             <button type="button" class="btn-tool primary" onclick="downloadStandaloneHTML()">⬇ Scarica EmiCheck_offline.html</button>
             <button type="button" class="btn-tool test-ok" onclick="runSelfTests(true)">▶ Riesegui Auto-Test (${passedCount}/${lastTestResults.length})</button>
@@ -5334,7 +6351,7 @@ function renderGuidaUnified(root, c) {
         ${rowSep()}
         ${rowSecHdr('2. FLUSSO OPERATIVO CONSIGLIATO (7 SCHEDE)')}
         <tr class="tbl-hdr tbl-hdr-card2"><td>SCHEDA</td><td>NORMA DI RIF.</td><td>FUNZIONI PRINCIPALI</td></tr>
-        <tr class="row-odd"><td class="c-surface lbl-calc">1. Portata</td><td class="c-surface lbl-calc">UNI EN ISO 16911-1</td><td class="c-surface lbl-in">Sezione circolare/rettangolare, punti (max 20), P statica con tasto <code>±</code>, velocità Pitot e inserimento rapido tabella ΔP con tasto Invio/Avanti.</td></tr>
+        <tr class="row-odd"><td class="c-surface lbl-calc">1. Portata</td><td class="c-surface lbl-calc">UNI EN ISO 16911-1</td><td class="c-surface lbl-in">Inserimento manuale oppure lettura foto <strong>🧠 FlowTest TCR Tecora</strong> (ΔP medio, T fumi, P statica, P barom.), punti (max 20) e tabella ΔP rapida.</td></tr>
         <tr class="row-even"><td class="c-surface lbl-calc">2. Umidità</td><td class="c-surface lbl-calc">UNI EN 14790</td><td class="c-surface lbl-in">Calcolo da condensazione (Torre Fresenius) con Tara iniziale e Peso finale manuali e sintesi a fine foglio.</td></tr>
         <tr class="row-odd"><td class="c-surface lbl-calc">3. Horiba</td><td class="c-surface lbl-calc">UNI EN 14789 / 15058 / 14792 / 14791</td><td class="c-surface lbl-in">Lettura tramite <strong>✨ IA Visione / Multi-Filtro LCD</strong> o manuale di O2, CO2, CO, NOx, SO2, correzione O2 rif. e flussi in kg/h (e g/h).</td></tr>
         <tr class="row-even"><td class="c-surface lbl-calc">4. Fid</td><td class="c-surface lbl-calc">UNI EN 12619 / ISO 25140</td><td class="c-surface lbl-in">Normalizzazione a secco TOC; inserimento soli Metanici con calcolo Non Metanici e CH4, O2 rif. nascosto se OFF e allerta immediata &gt; TOC.</td></tr>
@@ -5468,22 +6485,35 @@ function renderSheet() {
       : 'Inserimento diretto del ΔP medio unico';
 
     const pStatMissingOrBad = (numOrNull(p.p_stat) === null) || !(c.portata.p_camino > 0);
+    const fs = flowtestPhotoState;
+    const tFumiNum = numOrNull(p.t_fumi);
+    const tFumiProbeWarn = (tFumiNum !== null && tFumiNum < -50);
 
     root.innerHTML = `
       <div class="sheet-banner">EMICHECK — CAMPIONAMENTO, PUNTI, PITOT E PORTATA</div>
-      <div class="sheet-subtitle">Rif. UNI EN ISO 16911-1:2013 • Verde = Input attivo | Azzurro = Formula</div>
+      <div class="sheet-subtitle">Rif. UNI EN ISO 16911-1:2013 • Inserimento Manuale oppure Lettura Automatica FlowTest TCR Tecora</div>
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
         <tbody>
-          ${rowSecHdr('1. DATI CAMINO E COMPOSIZIONE GAS')}
+          ${rowSecHdr('1. DATI CAMINO, LETTURA FLOWTEST E COMPOSIZIONE GAS')}
+          <tr class="row-summary">
+            <td class="lbl-sum">LETTURA FLOWTEST TCR TECORA (OPZ.)</td>
+            <td class="cell-action">
+              <button type="button" class="btn-tool primary met-full-btn" onclick="toggleFlowtestPhotoPanel()">
+                ${fs.open ? '✕ Chiudi Lettore FlowTest' : '🧠 Leggi FlowTest da Foto (IA Senza Chiavi)'}
+              </button>
+            </td>
+            <td class="note-sum">Compila direttamente ΔP medio, T fumi, P statica e P barom. (inserimento manuale sempre attivo)</td>
+          </tr>
+          ${renderFlowtestPhotoPanelRows()}
           ${rowSelect(false, 'TIPO CAMINO', 'portata', 'tipo_camino', p.tipo_camino, ['CIRCOLARE', 'RETTANGOLARE'], isRect ? 'Condotto rettangolare (Lato A e Lato B)' : 'Condotto circolare (Diametro Ø)')}
           ${rowInputNum(true,  'DIAMETRO CAMINO Ø (m)', 'portata', 'diametro', p.diametro, 'Diametro condotto circolare (m)', { blocked: isRect, step: '0.001', warnIfEmpty: true, warnIfNonPos: true })}
           ${rowInputNum(false, 'LATO A l1 (m)', 'portata', 'lato_a', p.lato_a, 'Lato a condotto rettangolare (m)', { blocked: !isRect, step: '0.001', warnIfEmpty: true, warnIfNonPos: true })}
           ${rowInputNum(true,  'LATO B l2 (m)', 'portata', 'lato_b', p.lato_b, 'Lato b condotto rettangolare (m)', { blocked: !isRect, step: '0.001', warnIfEmpty: true, warnIfNonPos: true })}
           ${rowFormula(false, 'SEZIONE A (m2)', fmtIt(c.portata.area, 4), 'Area sezione piano misura (pt. 11.1.1)')}
-          ${rowInputNum(true,  'T FUMI (°C)', 'portata', 't_fumi', p.t_fumi, 'Termocoppia tipo K (pt. 9.3)', { step: '0.1', allowNeg: true })}
-          ${rowInputNum(false, 'PRESS. BAROMETRICA (kPa)', 'portata', 'p_bar', p.p_bar, 'Pressione atmosferica (kPa)', { step: '0.01', warnIfNonPos: true })}
-          ${rowInputNum(true,  'PRESS. STATICA CAMINO (kPa)', 'portata', 'p_stat', p.p_stat, 'Pressione statica condotto (+ sovrapressione / − depressione, kPa)', { step: '0.001', allowNeg: true, showSignBtn: true, forceWarn: pStatMissingOrBad })}
+          ${rowInputNum(true,  'T FUMI (°C)', 'portata', 't_fumi', p.t_fumi, tFumiProbeWarn ? 'ATTENZIONE: T fumi < −50 °C (verifica collegamento termocoppia o correggi a mano)' : 'Termocoppia tipo K (pt. 9.3 • manuale o da FlowTest)', { step: '0.1', allowNeg: true, showSignBtn: true, forceWarn: tFumiProbeWarn, onFocus: fs.open ? "setFlowtestActiveTarget('t_fumi')" : '', inputClass: (fs.open && fs.detectedNums.length > 0 && fs.activeTargetKey === 't_fumi') ? 'horiba-target-active' : '' })}
+          ${rowInputNum(false, 'PRESS. BAROMETRICA (kPa)', 'portata', 'p_bar', p.p_bar, 'Pressione atmosferica (kPa • manuale o da FlowTest P amb.)', { step: '0.01', warnIfNonPos: true, onFocus: fs.open ? "setFlowtestActiveTarget('p_bar')" : '', inputClass: (fs.open && fs.detectedNums.length > 0 && fs.activeTargetKey === 'p_bar') ? 'horiba-target-active' : '' })}
+          ${rowInputNum(true,  'PRESS. STATICA CAMINO (kPa)', 'portata', 'p_stat', p.p_stat, 'Pressione statica condotto (+ sovrapressione / − depressione, kPa • manuale o da FlowTest)', { step: '0.001', allowNeg: true, showSignBtn: true, forceWarn: pStatMissingOrBad, onFocus: fs.open ? "setFlowtestActiveTarget('p_stat')" : '', inputClass: (fs.open && fs.detectedNums.length > 0 && fs.activeTargetKey === 'p_stat') ? 'horiba-target-active' : '' })}
           ${rowSelect(false, 'COMPOSIZIONE GAS (ORIGINE)', 'portata', 'origine_gas', p.origine_gas, ['HORIBA', 'ARIA AMBIENTE', 'MANUALE'], noteOrigGas)}
           ${rowInputNum(true,  '% CO2 (SECCO) MANUALE', 'portata', 'co2_man', p.co2_man, 'Inserire % CO2 secca (0–100%)', { blocked: !isManGas, step: '0.01', warnIfEmpty: true })}
           ${rowInputNum(false, '% O2 (SECCO) MANUALE', 'portata', 'o2_man', p.o2_man, 'Inserire % O2 secco (0–20,99%)', { blocked: !isManGas, step: '0.01', warnIfEmpty: true })}
@@ -5514,7 +6544,7 @@ function renderSheet() {
           ${rowInputNum(false, 'k PITOT (da certificato)', 'portata', 'k_pitot', p.k_pitot, 'Tubo di Pitot tipo S tarato (pt. 9.2)', { step: '0.001', warnIfNonPos: true })}
           ${rowFormula(true,  'DENSITÀ FUMI ρM (kg/m3)', fmtIt(c.portata.rho_m, 4), 'Alle condizioni camino')}
           ${rowSelect(false, 'MODALITÀ INSERIMENTO ΔP', 'portata', 'modalita_dp', p.modalita_dp, ['GENERA TABELLA ΔP', 'ΔP MEDIO'], noteModDp, { noteId: 'pt-note-mod-dp' })}
-          ${rowInputNum(true, 'ΔP MEDIO (Pa)', 'portata', 'dp_medio', p.dp_medio, 'Inserire il ΔP medio misurato al camino (Pa)', { blocked: isTabDp, step: '0.1', warnIfEmpty: true, warnIfNonPos: true })}
+          ${rowInputNum(true, 'ΔP MEDIO (Pa)', 'portata', 'dp_medio', p.dp_medio, 'ΔP medio al camino (Pa • inserimento manuale o da FlowTest P diff.)', { blocked: isTabDp, step: '0.01', warnIfEmpty: true, warnIfNonPos: true, onFocus: fs.open ? "setFlowtestActiveTarget('dp_medio')" : '', inputClass: (fs.open && fs.detectedNums.length > 0 && fs.activeTargetKey === 'dp_medio') ? 'horiba-target-active' : '' })}
           ${rowInputNum(false, 'ANGOLO DI SWIRL (°)', 'portata', 'swirl', p.swirl, 'Angolo swirl (°); se >15° corregge v e portata', { step: '0.5', allowNeg: true, showSignBtn: true })}
           ${rowSummary('VELOCITÀ MEDIA vp (m/s)', fmtIt(c.portata.vp, 2), isTabDp ? 'Media velocità puntuali da tabella (swirl corr.)' : 'Calcolata da ΔP medio (swirl >15° corr.)', 'val-sum', false, { valId: 'pt-vp-val' })}
           ${rowFormula(true,  'N. PUNTI VALIDI', String(c.portata.n_validi), `Punti ΔP compilati su ${c.portata.p_tot} previsti`, !isTabDp, { valId: 'pt-n-validi' })}
@@ -5530,6 +6560,7 @@ function renderSheet() {
         </tbody>
       </table>`;
     normalizeZebraRows(root);
+    syncFlowtestDomVisuals();
     return;
   }
 
@@ -5904,6 +6935,9 @@ function switchTab(tabId) {
   if (currentTab === 'HORIBA' && tabId !== 'HORIBA' && (horibaLiveStream || horibaPhotoState.baseFrameCanvas || horibaPhotoState.displayCanvas)) {
     resetHoribaPhotoState();
   }
+  if (currentTab === 'PORTATA' && tabId !== 'PORTATA' && (flowtestLiveStream || flowtestPhotoState.baseFrameCanvas || flowtestPhotoState.displayCanvas)) {
+    resetFlowtestPhotoState();
+  }
   if (fieldPhotoStream && !(tabId === 'GUIDA' && guidaSubTab === 'ARCHIVIO')) {
     stopFieldPhotoCamera();
   }
@@ -6129,6 +7163,7 @@ function resetToDefaults() {
   timerForm = { idx: '', customName: '', flow: '', min: '' };
   resetTimer();
   resetHoribaPhotoState();
+  resetFlowtestPhotoState();
   closeFidAlertModal();
   renderSheet();
   showToast('Sessione corrente azzerata', 'Campi riportati a vuoto (i file salvati in 💾 File restano intatti).');
@@ -6421,6 +7456,52 @@ function runSelfTests(notifyUser = false) {
     name: '15. Compilazione Diretta Caselle Operatore Horiba (Zero Conferma)',
     pass: directCnt === 5 && directState.horiba.param_no === 'NO' && near(directState.horiba.o2_mis, 0.78, 1e-4) && near(directState.horiba.co2_mis, 0.32, 1e-4) && near(directState.horiba.ppm_co, 133.2, 1e-3) && near(directState.horiba.ppm_nox, 449.8, 1e-3) && near(directState.horiba.ppm_so2, 58.9, 1e-3) && near(rDirect.horiba.nox_raw, 449.8 * 30.01 / 22.414, 1e-2) && noConfirmFn,
     detail: `5/5 caselle compilate direttamente (O2=0,78% • CO2=0,32% • CO=133,2 • NO=449,8→${fmtIt(rDirect.horiba.nox_raw,1)} mg/Nm³ • SO2=58,9)`
+  });
+
+  // T16: FlowTest TCR Tecora (6 righe, etichette coperte dal pollice, recupero segno Pstat da Pfumi=Pamb+Pstat & piena compatibilità input manuale)
+  const ftThumbCoveredScreen = [
+    'Continua   10:05',
+    'diff.   516.46Pa',
+    'fumi    305.5*C',
+    'fumi    103.03kPa',
+    '        0.22kPa',
+    '        6.5°C',
+    '        102.81kPa'
+  ].join('\n');
+  // Caso riflesso sul segno meno di Pstat (-0,04 letto come 0.04, ma Pfumi=100.45 e Pamb=100.49 => Pstat = -0.04!)
+  const ftGlareMinusScreen = [
+    '1.71Pa',
+    '10.6°C',
+    '100.45kPa',
+    '0.04kPa',
+    '10.4°C',
+    '100.49kPa'
+  ].join('\n');
+  const ftP1 = parseFlowtestText(ftThumbCoveredScreen);
+  const ftP2 = parseFlowtestText(ftGlareMinusScreen);
+  const ftState = cloneObj(TEST_BASE_STATE);
+  ftState.portata.modalita_dp = 'GENERA TABELLA ΔP';
+  const ftCnt = commitFlowtestDirectReadings(ftP1.found, ftP1.meta, false, ftState.portata);
+  // Verifica che l'operatore possa subito dopo sovrascrivere manualmente qualsiasi valore (es. T fumi = 310,0 °C)
+  ftState.portata.t_fumi = 310.0;
+  const rFtManual = computeAll(ftState);
+
+  const passFt1 = ftCnt === 4
+    && ftState.portata.modalita_dp === 'ΔP MEDIO'
+    && near(ftState.portata.dp_medio, 516.46, 1e-3)
+    && near(ftP1.found.t_fumi, 305.5, 1e-3)
+    && near(ftState.portata.p_stat, 0.22, 1e-4)
+    && near(ftState.portata.p_bar, 102.81, 1e-3);
+  const passFt2 = near(ftP2.found.dp_medio, 1.71, 1e-3)
+    && near(ftP2.found.t_fumi, 10.6, 1e-3)
+    && near(ftP2.found.p_stat, -0.04, 1e-4)
+    && near(ftP2.found.p_bar, 100.49, 1e-3);
+  const passFtManual = near(ftState.portata.t_fumi, 310.0, 1e-3) && near(rFtManual.portata.p_camino, 103.03, 1e-3) && Number.isFinite(rFtManual.portata.qn_secca);
+
+  results.push({
+    name: '16. FlowTest TCR Tecora (4 Caselle Dirette, Segno Pstat da Pfumi & Input Manuale)',
+    pass: passFt1 && passFt2 && passFtManual,
+    detail: `Foto1→ΔP=516,46 Pa, Tf=305,5 °C, Pst=+0,22, Pb=102,81 • Foto2→Pst=${fmtIt(ftP2.found.p_stat,2)} kPa • Modifica manuale OK`
   });
 
   lastTestResults = results;
