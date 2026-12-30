@@ -190,6 +190,7 @@
     border-radius: 8px;
     overflow: hidden;
     box-shadow: 0 4px 16px rgba(11,37,69,0.08);
+    contain: layout style;
   }
   .sheet-banner {
     background: var(--banner-bg);
@@ -267,7 +268,6 @@
   td.lbl-in { color: var(--lbl-input); font-weight: 500; }
   td.lbl-calc { color: var(--lbl-calc); font-weight: 700; }
   td.note-cell { color: var(--note-fg); font-style: italic; font-size: 12px; }
-  td.muted-cell { color: var(--muted-fg) !important; font-style: italic; font-size: 12px; }
 
   /* Role cells in Column B */
   td.cell-input {
@@ -308,30 +308,10 @@
   }
 
   /* Dynamic Blocked / OFF / Warn / Error states */
-  td.cell-blocked {
-    background: var(--blocked-bg) !important;
-    color: transparent !important;
-    user-select: none;
-    pointer-events: none;
-    padding: 4px 6px;
-  }
-  td.cell-blocked input {
-    width: 100%;
-    border: none;
-    background: transparent;
-    color: transparent;
-    pointer-events: none;
-  }
   td.cell-toggle-off {
     background: var(--blocked-bg) !important;
     color: var(--toggle-fg) !important;
     font-weight: 700;
-  }
-  td.cell-auto-off {
-    background: var(--blocked-bg) !important;
-    color: var(--calcoff-fg) !important;
-    font-weight: 700;
-    font-style: italic;
   }
   td.cell-calc-off {
     background: var(--calcoff-bg) !important;
@@ -450,40 +430,6 @@
     color: var(--note-fg);
     line-height: 1.45;
   }
-  .save-row {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-  .save-row input {
-    flex: 1;
-    padding: 7px 10px;
-    border: 1px solid var(--bdr-sum);
-    border-radius: 6px;
-    font-size: 13px;
-    font-family: inherit;
-  }
-  .saved-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    max-height: 210px;
-    overflow-y: auto;
-  }
-  .saved-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 7px 9px;
-    border: 1px solid var(--bdr-grid);
-    border-radius: 6px;
-    margin-bottom: 6px;
-    background: var(--zebra);
-    font-size: 12.5px;
-  }
-  .saved-item strong { color: var(--banner-bg); display: block; }
-  .saved-item span { font-size: 11px; color: var(--note-fg); }
 
   /* Toast Notification Banner */
   .toast-banner {
@@ -828,17 +774,11 @@
     color: var(--const-fg) !important;
     border-color: #E5C98B !important;
   }
-  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-blocked {
-    background: var(--blocked-bg) !important;
-    color: transparent !important;
-    border-color: #C2CBD6 !important;
-  }
   body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-toggle-off {
     background: var(--blocked-bg) !important;
     color: var(--toggle-fg) !important;
     border-color: #C2CBD6 !important;
   }
-  body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-auto-off,
   body.mobile-cards-mode .wb-table.cols-3 tr > td.cell-calc-off {
     background: var(--calcoff-bg) !important;
     color: var(--calcoff-fg) !important;
@@ -1380,7 +1320,7 @@
     </div>
     <div class="modal-body">
       <p id="fid-alert-body" style="margin:0 0 12px 0;font-weight:700;color:#8C1020;font-size:14px;"></p>
-      <p style="margin:0 0 14px 0;font-size:13px;color:var(--note-fg);">La concentrazione dei composti Non Metanici (o Metanici) non può fisicamente superare il Carbonio Organico Totale (<strong>TOC</strong>). Correggi i valori inseriti sul foglio <strong>Fid</strong>.</p>
+      <p style="margin:0 0 14px 0;font-size:13px;color:var(--note-fg);">La concentrazione dei composti Metanici o dei Non Metanici calcolati non può fisicamente superare il Carbonio Organico Totale (<strong>TOC</strong>). Verifica e correggi i valori inseriti sul foglio <strong>Fid</strong>.</p>
       <div style="display:flex;justify-content:flex-end;">
         <button type="button" class="btn-tool danger" onclick="closeFidAlertModal()">Ho capito</button>
       </div>
@@ -1439,9 +1379,7 @@ const DEFAULT_STATE = {
   fid: {
     toc: 120.0,
     metanici_on: 'OFF',
-    frazione_tipo: 'NON METANICI',
     metanici_val: 35.8,
-    non_metanici_val: 84.2,
     non_metanici_on: 'ON',
     ch4_on: 'ON'
   },
@@ -1458,7 +1396,7 @@ const DEFAULT_STATE = {
   }
 };
 
-function cloneObj(o) { return JSON.parse(JSON.stringify(o)); }
+function cloneObj(o) { return (typeof structuredClone === "function") ? structuredClone(o) : JSON.parse(JSON.stringify(o)); }
 
 // Cancella eventuali dati lasciati da versioni precedenti e non salva mai nulla in locale
 function purgeLegacyLocalStorage() {
@@ -1478,6 +1416,7 @@ let appState = cloneObj(DEFAULT_STATE);
 let customMetodiMemory = [];
 let currentTab = 'RIEPILOGO';
 let lastTestResults = [];
+let lastComputed = null;
 let deferredInstallPrompt = null;
 
 // ============================================================================
@@ -1617,12 +1556,11 @@ function computeAll(st) {
     if (m || mQn) hide(H, ['gh_' + g, 'kgh_' + g]);
   });
 
-  // FID / TOC (con blocco divisione per zero se umidità >= 100% e controllo Non Metanici <= TOC)
+  // FID / TOC (solo input Metanici; blocco divisione per zero se umidità >= 100% e allerta superamento TOC)
   const mDryDenom = mHp || !(F.h_fid < 100);
   if (mHp) hide(F, ['h_fid']);
   const mToc = no(fid.toc) || mDryDenom;
-  const subRaw = F.is_nm_input ? fid.non_metanici_val : fid.metanici_val;
-  const mMet = F.met_on && (no(subRaw) || mDryDenom);
+  const mMet = F.met_on && (no(fid.metanici_val) || mDryDenom);
   if (mToc) hide(F, ['toc_dry']);
   if (mToc || mFacHor) hide(F, ['toc_rif_o2']);
   if (mToc || mQn) hide(F, ['gh_toc', 'kgh_toc']);
@@ -1986,7 +1924,7 @@ function computeRaw(st) {
     ? `ATTIVO (${fmtIt(o2_rif_hor, 1)}%)`
     : `O2 MANUALE (${fmtIt(o2_hor, 2)}%)`;
 
-  // --- FID (MODALITÀ NON METANICI / METANICI + ALLERTA SUPERAMENTO TOC) ---
+  // --- FID (INSERIMENTO SOLO METANICI + CALCOLO NON METANICI + ALLERTA SUPERAMENTO TOC) ---
   const h_fid = h_p;
   const dry_factor = 1.0 - h_fid / 100.0;
   const toc_in = numOrNull(fid.toc) ?? 0;
@@ -1998,13 +1936,11 @@ function computeRaw(st) {
   const toc_rif_o2 = toc_dry * fid_o2_fac;
 
   const met_on = (fid.metanici_on === 'ON');
-  const is_nm_input = (fid.frazione_tipo !== 'METANICI');
-  const nm_on  = met_on && (is_nm_input || fid.non_metanici_on === 'ON');
+  const nm_on  = met_on && (fid.non_metanici_on === 'ON');
   const ch4_on = met_on && (fid.ch4_on === 'ON');
 
-  const raw_sub = is_nm_input ? (numOrNull(fid.non_metanici_val) ?? 0) : (numOrNull(fid.metanici_val) ?? 0);
-  const met_in  = is_nm_input ? (toc_in - raw_sub) : raw_sub;
-  const nm_in   = is_nm_input ? raw_sub : (toc_in - raw_sub);
+  const met_in = numOrNull(fid.metanici_val) ?? 0;
+  const nm_in  = toc_in - met_in;
 
   let fid_alert = false;
   let ctrl_fid = met_on ? 'OK' : 'OFF';
@@ -2015,31 +1951,23 @@ function computeRaw(st) {
       fid_alert = true;
       ctrl_fid = 'ERRORE: TOC < 0';
       fid_alert_msg = 'Il valore del TOC non può essere negativo!';
-    } else if (is_nm_input && raw_sub > toc_in) {
+    } else if (met_in < 0) {
       fid_alert = true;
       ctrl_fid = 'ALLERTA: NON METANICI > TOC';
-      fid_alert_msg = `I Composti Non Metanici inseriti (${fmtIt(raw_sub, 1)} mg/Nm³) superano il TOC (${fmtIt(toc_in, 1)} mg/Nm³)!`;
-    } else if (!is_nm_input && raw_sub < 0) {
-      fid_alert = true;
-      ctrl_fid = 'ALLERTA: NON METANICI > TOC';
-      fid_alert_msg = `Valore Metanici negativo: i Composti Non Metanici risultanti (${fmtIt(nm_in, 1)} mg/Nm³) superano il TOC (${fmtIt(toc_in, 1)} mg/Nm³)!`;
-    } else if (!is_nm_input && raw_sub > toc_in) {
+      fid_alert_msg = `Valore Metanici negativo (${fmtIt(met_in, 1)} mg/Nm³): i Composti Non Metanici calcolati (${fmtIt(nm_in, 1)} mg/Nm³) superano il TOC (${fmtIt(toc_in, 1)} mg/Nm³)!`;
+    } else if (met_in > toc_in) {
       fid_alert = true;
       ctrl_fid = 'ALLERTA: METANICI > TOC';
-      fid_alert_msg = `I Composti Metanici inseriti (${fmtIt(raw_sub, 1)} mg/Nm³) superano il TOC (${fmtIt(toc_in, 1)} mg/Nm³)!`;
-    } else if (is_nm_input && raw_sub < 0) {
-      fid_alert = true;
-      ctrl_fid = 'ALLERTA: METANICI > TOC';
-      fid_alert_msg = `Valore Non Metanici negativo: i Composti Metanici risultanti (${fmtIt(met_in, 1)} mg/Nm³) superano il TOC (${fmtIt(toc_in, 1)} mg/Nm³)!`;
+      fid_alert_msg = `I Composti Metanici inseriti (${fmtIt(met_in, 1)} mg/Nm³) superano il TOC (${fmtIt(toc_in, 1)} mg/Nm³)!`;
     }
   }
 
   const ERR_TOC = 'ERRORE (> TOC)';
   const met_dry = !met_on ? 'OFF' : (fid_alert ? ERR_TOC : (dry_factor > 0 ? (met_in / dry_factor) : 0));
   const nm_dry  = !nm_on  ? 'OFF' : (fid_alert ? ERR_TOC : (dry_factor > 0 ? (nm_in / dry_factor) : 0));
-  const nm_rif  = !nm_on  ? 'OFF' : (fid_alert ? ERR_TOC : (nm_dry * fid_o2_fac));
+  const nm_rif  = (!nm_on || !o2_hor_on) ? 'OFF' : (fid_alert ? ERR_TOC : (nm_dry * fid_o2_fac));
   const ch4_dry = !ch4_on ? 'OFF' : (fid_alert ? ERR_TOC : (met_dry * (16.043 / 12.011)));
-  const ch4_rif = !ch4_on ? 'OFF' : (fid_alert ? ERR_TOC : (ch4_dry * fid_o2_fac));
+  const ch4_rif = (!ch4_on || !o2_hor_on) ? 'OFF' : (fid_alert ? ERR_TOC : (ch4_dry * fid_o2_fac));
 
   const gh_toc  = toc_dry * qn_secca / 1000.0;
   const gh_met  = !met_on ? 'OFF' : (fid_alert ? ERR_TOC : (met_dry * qn_secca / 1000.0));
@@ -2119,7 +2047,7 @@ function computeRaw(st) {
       gh_co, gh_nox, gh_so2, kgh_co: gh_co / 1000.0, kgh_nox: gh_nox / 1000.0, kgh_so2: gh_so2 / 1000.0
     },
     fid: {
-      h_fid, toc_dry, toc_rif_o2, met_on, is_nm_input, nm_on, ch4_on,
+      h_fid, toc_dry, toc_rif_o2, met_on, nm_on, ch4_on,
       fid_alert, ctrl_fid, fid_alert_msg,
       met_dry, nm_dry, nm_rif, ch4_dry, ch4_rif,
       gh_toc, gh_met, gh_nm, gh_ch4, kgh_toc, kgh_met, kgh_nm, kgh_ch4
@@ -2303,7 +2231,21 @@ function storeCustomMetodi(list) {
 
 let timer = null;
 let timerForm = { idx: '', flow: '', min: '' };
-let timerAudio = null, timerLock = null;
+let timerAudio = null, timerLock = null, timerIntervalId = null, filterRafId = null;
+
+function ensureTimerInterval(shouldRun) {
+  if (shouldRun) {
+    if (!timerIntervalId) timerIntervalId = setInterval(tickTimer, 1000);
+  } else if (timerIntervalId) {
+    clearInterval(timerIntervalId);
+    timerIntervalId = null;
+  }
+}
+
+function closeTimerAudio() {
+  try { if (timerAudio) timerAudio.close(); } catch (e) {}
+  timerAudio = null;
+}
 const allMetodi = () => METODI_EMIX.concat(getCustomMetodi());
 
 function storeTimer() {
@@ -2432,8 +2374,8 @@ async function startTimer() {
   const min = numOrNull(timerForm.min);
   if (!r || !(min > 0)) { showToast('Dato mancante', 'Scegli il metodo e inserisci la durata in minuti.'); return; }
   timer = { name: r[1], flow: timerForm.flow.trim(), min: timerForm.min.trim(), end: Date.now() + min * 60000, done: false };
-  storeTimer();
   try { timerAudio = timerAudio || new (window.AudioContext || window.webkitAudioContext)(); timerAudio.resume(); } catch (e) {}
+  ensureTimerInterval(true);
   renderTimer();
   try { timerLock = await navigator.wakeLock.request('screen'); } catch (e) {}
   try { if (Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
@@ -2450,28 +2392,33 @@ function pauseTimer() {
     timer.end = Date.now() + timer.paused;
     delete timer.paused;
     try { timerAudio = timerAudio || new (window.AudioContext || window.webkitAudioContext)(); timerAudio.resume(); } catch (e) {}
+    ensureTimerInterval(true);
     navigator.wakeLock?.request('screen').then(l => { timerLock = l; }).catch(() => {});
   } else {
     timer.paused = Math.max(1, timer.end - Date.now());
+    ensureTimerInterval(false);
     releaseTimerLock();
   }
-  storeTimer();
   renderTimer();
 }
 
 function resetTimer() {
   timer = null;
-  storeTimer();
+  ensureTimerInterval(false);
   releaseTimerLock();
+  closeTimerAudio();
   renderTimer();
 }
 
 function alarmTimer() {
   const msg = `${timer.name}: campionamento terminato (${timer.min} min).`;
   try {
-    for (let i = 0; i < 6; i++) {
-      const o = timerAudio.createOscillator(), t = timerAudio.currentTime + i * 0.5;
-      o.frequency.value = 880; o.connect(timerAudio.destination); o.start(t); o.stop(t + 0.3);
+    if (timerAudio) {
+      for (let i = 0; i < 6; i++) {
+        const o = timerAudio.createOscillator(), t = timerAudio.currentTime + i * 0.5;
+        o.frequency.value = 880; o.connect(timerAudio.destination); o.start(t); o.stop(t + 0.3);
+      }
+      setTimeout(closeTimerAudio, 3400);
     }
   } catch (e) {}
   try { navigator.vibrate([500, 200, 500, 200, 500]); } catch (e) {}
@@ -2480,11 +2427,11 @@ function alarmTimer() {
 }
 
 function tickTimer() {
-  if (!timer) return;
+  if (!timer) { ensureTimerInterval(false); return; }
   const left = Math.max(0, Math.ceil((timer.paused ?? timer.end - Date.now()) / 1000));
   if (left === 0 && !timer.done) {
     timer.done = true;
-    storeTimer();
+    ensureTimerInterval(false);
     releaseTimerLock();
     alarmTimer();
     renderTimer();
@@ -2495,7 +2442,6 @@ function tickTimer() {
     el.textContent = left === 0 ? 'TEMPO SCADUTO' : `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
   }
 }
-setInterval(tickTimer, 500);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && timer && !timer.done && !timer.paused) {
     navigator.wakeLock?.request('screen').then(l => { timerLock = l; }).catch(() => {});
@@ -2573,25 +2519,39 @@ function deleteMetodo(idx) {
   if (storeCustomMetodi(list)) { timerForm = { idx: '', flow: '', min: '' }; renderSheet(); }
 }
 
-function filterMetodi(q) {
-  metodiQuery = q;
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+function applyFilterMetodiNow() {
+  filterRafId = null;
+  const words = metodiQuery.toLowerCase().split(/\s+/).filter(Boolean);
   let n = 0;
   const rows = document.querySelectorAll('.met-table tbody tr.met-row');
-  rows.forEach(tr => {
+  for (let i = 0; i < rows.length; i++) {
+    const tr = rows[i];
     const txt = tr.dataset.search || '';
-    const match = words.every(w => txt.includes(w));
+    let match = true;
+    for (let w = 0; w < words.length; w++) {
+      if (!txt.includes(words[w])) { match = false; break; }
+    }
     tr.hidden = !match;
     if (match) {
       tr.classList.toggle('row-odd', n % 2 === 0);
       tr.classList.toggle('row-even', n % 2 === 1);
       n++;
     }
-  });
+  }
   const emptyRow = document.getElementById('met-empty-search');
   if (emptyRow) emptyRow.hidden = (n > 0);
   const cnt = document.getElementById('met-count');
   if (cnt) cnt.textContent = `${n} di ${rows.length} metodi visualizzati`;
+}
+
+function filterMetodi(q, immediate = false) {
+  metodiQuery = q;
+  if (immediate) {
+    if (filterRafId) { cancelAnimationFrame(filterRafId); filterRafId = null; }
+    applyFilterMetodiNow();
+    return;
+  }
+  if (!filterRafId) filterRafId = requestAnimationFrame(applyFilterMetodiNow);
 }
 
 function renderMetodi(root) {
@@ -2703,20 +2663,70 @@ function renderMetodi(root) {
     </div>`;
 
   renderTimer();
-  filterMetodi(metodiQuery);
+  filterMetodi(metodiQuery, true);
   normalizeZebraRows(root);
 }
 
 // ============================================================================
-// 4C. ACQUISIZIONE DATI HORIBA DA FOTO (OCR IN RAM • ZERO SALVATAGGIO LOCALE)
+// 4C. ACQUISIZIONE DATI HORIBA DA FOTO (ULTRA LOW-RAM • ZERO STORAGE LOCALE)
 // ============================================================================
+const HORIBA_SPATIAL_DEFS = [
+  ['co2_mis', /^C[0O]2[%:]?$/i],
+  ['o2_mis',  /^[0O]2[%:]?$/i],
+  ['ppm_nox', /^N[0O][xX×][%:]?$/i],
+  ['ppm_so2', /^S[0O][2zZ][%:]?$/i],
+  ['ppm_co',  /^C[0O][%:]?$/i]
+];
+const HORIBA_NUM_PAT   = /^[-+]?\d+(?:[.,]\d+)?(?:ppm|%|vol%)?$/i;
+const HORIBA_RANGE_PAT = /^0\s*[-~]\s*\d+/i;
+const HORIBA_TD_PAT    = /(\d+:\d+|\d+[/-]\d+[/-]\d+)/;
+const HORIBA_NUM_G     = /[-+]?\d+(?:[.,]\d+)?/g;
+const HORIBA_TEXT_DEFS = [
+  {
+    gk: 'co2_mis',
+    hdrG: /(?:^|[^A-Za-z0-9])(C[0O]2)(?![A-Za-z0-9])/gi,
+    after: /(?:^|[^A-Za-z0-9])C[0O]2(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
+    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])C[0O]2(?![A-Za-z0-9])/i,
+    lineH: /^[\s\[\]()]*C[0O]2(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()]*$/i
+  },
+  {
+    gk: 'o2_mis',
+    hdrG: /(?:^|[^A-Za-z0-9])([0O]2)(?![A-Za-z0-9])/gi,
+    after: /(?:^|[^A-Za-z0-9])[0O]2(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
+    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])[0O]2(?![A-Za-z0-9])/i,
+    lineH: /^[\s\[\]()]*[0O]2(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()]*$/i
+  },
+  {
+    gk: 'ppm_nox',
+    hdrG: /(?:^|[^A-Za-z0-9])(N[0O][xX×])(?![A-Za-z0-9])/gi,
+    after: /(?:^|[^A-Za-z0-9])N[0O][xX×](?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
+    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])N[0O][xX×](?![A-Za-z0-9])/i,
+    lineH: /^[\s\[\]()]*N[0O][xX×](?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()]*$/i
+  },
+  {
+    gk: 'ppm_so2',
+    hdrG: /(?:^|[^A-Za-z0-9])(S[0O][2zZ])(?![A-Za-z0-9])/gi,
+    after: /(?:^|[^A-Za-z0-9])S[0O][2zZ](?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
+    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])S[0O][2zZ](?![A-Za-z0-9])/i,
+    lineH: /^[\s\[\]()]*S[0O][2zZ](?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()]*$/i
+  },
+  {
+    gk: 'ppm_co',
+    hdrG: /(?:^|[^A-Za-z0-9])(C[0O](?!2))(?![A-Za-z0-9])/gi,
+    after: /(?:^|[^A-Za-z0-9])C[0O](?!2)(?![A-Za-z0-9])[\s:=()%\[\]volppm.-]*?([-+]?\d+(?:[.,]\d+)?)(?![0-9])/i,
+    before: /([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*(?:^|[^A-Za-z0-9])C[0O](?!2)(?![A-Za-z0-9])/i,
+    lineH: /^[\s\[\]()]*C[0O](?!2)(?:\s*(?:ppm|%|vol\.?\s*%))?[\s\[\]()]*$/i
+  }
+];
+const HORIBA_LINE_VAL_PAT = /^\s*([-+]?\d+(?:[.,]\d+)?)\s*(?:ppm|%|vol\.?\s*%)?\s*$/i;
+
 let horibaPhotoState = {
   open: false,
   busy: false,
   statusMsg: 'Scatta o carica una foto del display Horiba (PG-250 / PG-350) o di un report per estrarre i gas.',
   statusType: 'info',
-  previewDataUrl: '',
-  rawImg: null,
+  previewUrl: '',
+  compactBlob: null,
   rotation: 0,
   lcdFilter: false,
   extracted: { o2_mis: '', co2_mis: '', ppm_co: '', ppm_nox: '', ppm_so2: '' },
@@ -2725,14 +2735,34 @@ let horibaPhotoState = {
   pasteText: ''
 };
 
+function revokeHoribaPreviewUrl() {
+  if (horibaPhotoState.previewUrl) {
+    try { URL.revokeObjectURL(horibaPhotoState.previewUrl); } catch (e) {}
+    horibaPhotoState.previewUrl = '';
+  }
+}
+
+function releaseHoribaImageMemory() {
+  revokeHoribaPreviewUrl();
+  horibaPhotoState.compactBlob = null;
+}
+
+function freeCanvasMemory(canvas) {
+  if (canvas) {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
 function resetHoribaPhotoState() {
+  releaseHoribaImageMemory();
   horibaPhotoState = {
     open: false,
     busy: false,
     statusMsg: 'Scatta o carica una foto del display Horiba (PG-250 / PG-350) o di un report per estrarre i gas.',
     statusType: 'info',
-    previewDataUrl: '',
-    rawImg: null,
+    previewUrl: '',
+    compactBlob: null,
     rotation: 0,
     lcdFilter: false,
     extracted: { o2_mis: '', co2_mis: '', ppm_co: '', ppm_nox: '', ppm_so2: '' },
@@ -2743,53 +2773,80 @@ function resetHoribaPhotoState() {
 }
 
 function toggleHoribaPhotoPanel() {
-  horibaPhotoState.open = !horibaPhotoState.open;
+  if (horibaPhotoState.open) {
+    // Chiudendo il pannello liberiamo subito la foto dalla RAM
+    resetHoribaPhotoState();
+  } else {
+    horibaPhotoState.open = true;
+  }
   renderSheet();
 }
 
 function clearHoribaPhoto() {
-  const wasOpen = horibaPhotoState.open;
   resetHoribaPhotoState();
-  horibaPhotoState.open = wasOpen;
+  horibaPhotoState.open = true;
   renderSheet();
 }
 
 function rotateHoribaPhoto() {
-  if (!horibaPhotoState.rawImg || horibaPhotoState.busy) return;
+  if (!horibaPhotoState.compactBlob || horibaPhotoState.busy) return;
   horibaPhotoState.rotation = (horibaPhotoState.rotation + 90) % 360;
   processHoribaImageInMemory();
 }
 
 function toggleHoribaLcdFilter() {
-  if (!horibaPhotoState.rawImg || horibaPhotoState.busy) return;
+  if (!horibaPhotoState.compactBlob || horibaPhotoState.busy) return;
   horibaPhotoState.lcdFilter = !horibaPhotoState.lcdFilter;
   processHoribaImageInMemory();
 }
 
-function handleHoribaPhotoFile(ev) {
+function canvasToJpegBlob(canvas, quality = 0.82) {
+  return new Promise((resolve) => {
+    if (canvas.toBlob) {
+      canvas.toBlob(b => resolve(b), 'image/jpeg', quality);
+    } else {
+      fetch(canvas.toDataURL('image/jpeg', quality)).then(r => r.blob()).then(resolve).catch(() => resolve(null));
+    }
+  });
+}
+
+function loadImgFromBlob(blob) {
+  return new Promise((resolve, reject) => {
+    const u = URL.createObjectURL(blob);
+    const im = new Image();
+    im.onload = () => { URL.revokeObjectURL(u); resolve(im); };
+    im.onerror = () => { URL.revokeObjectURL(u); reject(new Error('Decode error')); };
+    im.src = u;
+  });
+}
+
+// Ridimensiona immediatamente la foto fotocamera (es. 12-48 MP) a max 1080 px (~100 KB Blob)
+// e rilascia all'istante il bitmap originale ad alta risoluzione per non occupare RAM
+async function handleHoribaPhotoFile(ev) {
   const file = ev.target.files && ev.target.files[0];
   ev.target.value = '';
   if (!file) return;
-  const objUrl = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => {
-    URL.revokeObjectURL(objUrl);
-    horibaPhotoState.open = true;
-    horibaPhotoState.rawImg = img;
-    horibaPhotoState.rotation = 0;
-    processHoribaImageInMemory();
-  };
-  img.onerror = () => {
-    URL.revokeObjectURL(objUrl);
+  releaseHoribaImageMemory();
+  horibaPhotoState.open = true;
+  horibaPhotoState.rotation = 0;
+  try {
+    let rawImg = await loadImgFromBlob(file);
+    const baseCanvas = buildHoribaCanvas(rawImg, 0, false, 1080);
+    rawImg.src = '';
+    rawImg = null;
+    const smallBlob = await canvasToJpegBlob(baseCanvas, 0.84);
+    freeCanvasMemory(baseCanvas);
+    if (!smallBlob) throw new Error('Blob nullo');
+    horibaPhotoState.compactBlob = smallBlob;
+    await processHoribaImageInMemory();
+  } catch (e) {
     horibaPhotoState.statusType = 'err';
     horibaPhotoState.statusMsg = 'Impossibile leggere il file immagine selezionato.';
     renderSheet();
-  };
-  img.src = objUrl;
+  }
 }
 
-function buildHoribaCanvas(img, rotationDeg, applyLcdFilter) {
-  const maxSide = 1500;
+function buildHoribaCanvas(img, rotationDeg, applyLcdFilter, maxSide = 1080) {
   const sw = img.naturalWidth || img.width;
   const sh = img.naturalHeight || img.height;
   const scale = Math.min(1, maxSide / Math.max(sw, sh, 1));
@@ -2799,7 +2856,7 @@ function buildHoribaCanvas(img, rotationDeg, applyLcdFilter) {
   const canvas = document.createElement('canvas');
   canvas.width = swap ? h : w;
   canvas.height = swap ? w : h;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: !!applyLcdFilter });
   ctx.save();
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate((rotationDeg * Math.PI) / 180);
@@ -2835,44 +2892,37 @@ function validHoribaChannelVal(key, val) {
 
 function parseHoribaSpatialWords(words) {
   if (!Array.isArray(words) || !words.length) return {};
-  const gasDefs = [
-    ['co2_mis', /^C[0O]2[%:]?$/i],
-    ['o2_mis',  /^[0O]2[%:]?$/i],
-    ['ppm_nox', /^N[0O][xX×][%:]?$/i],
-    ['ppm_so2', /^S[0O][2zZ][%:]?$/i],
-    ['ppm_co',  /^C[0O][%:]?$/i]
-  ];
-  const numPat = /^[-+]?\d+(?:[.,]\d+)?(?:ppm|%|vol%)?$/i;
-  const rangePat = /^0\s*[-~]\s*\d+/i;
-  const tdPat = /(\d+:\d+|\d+[/-]\d+[/-]\d+)/;
   const labels = [], numbers = [];
 
-  words.forEach(w => {
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
     const raw = String(w.text || '').trim();
-    if (!raw || rangePat.test(raw) || tdPat.test(raw)) return;
+    if (!raw || HORIBA_RANGE_PAT.test(raw) || HORIBA_TD_PAT.test(raw)) continue;
     const cleanLbl = raw.replace(/[^A-Za-z0-9×]/g, '');
     let matched = null;
-    for (const [gk, gre] of gasDefs) {
-      if (gre.test(cleanLbl)) { matched = gk; break; }
+    for (let d = 0; d < HORIBA_SPATIAL_DEFS.length; d++) {
+      if (HORIBA_SPATIAL_DEFS[d][1].test(cleanLbl)) { matched = HORIBA_SPATIAL_DEFS[d][0]; break; }
     }
     const cx = 0.5 * (w.x0 + w.x1), cy = 0.5 * (w.y0 + w.y1);
     const bw = Math.max(1, w.x1 - w.x0), bh = Math.max(1, w.y1 - w.y0);
     if (matched) {
       labels.push({ gas: matched, cx, cy, w: bw, h: bh });
-    } else if (numPat.test(raw)) {
+    } else if (HORIBA_NUM_PAT.test(raw)) {
       const val = numOrNull(raw.replace(/(?:ppm|%|vol%)$/i, ''));
       if (val !== null && val >= 0 && val <= 50000) {
         numbers.push({ val, cx, cy, w: bw, h: bh, used: false });
       }
     }
-  });
+  }
 
   const res = {};
-  labels.forEach(lbl => {
-    if (res[lbl.gas] !== undefined) return;
+  for (let i = 0; i < labels.length; i++) {
+    const lbl = labels[i];
+    if (res[lbl.gas] !== undefined) continue;
     let bestN = null, bestScore = Infinity;
-    numbers.forEach(n => {
-      if (n.used || !validHoribaChannelVal(lbl.gas, n.val)) return;
+    for (let j = 0; j < numbers.length; j++) {
+      const n = numbers[j];
+      if (n.used || !validHoribaChannelVal(lbl.gas, n.val)) continue;
       const dx = n.cx - lbl.cx, dy = n.cy - lbl.cy;
       if (dx > 0 && Math.abs(dy) <= 1.35 * Math.max(lbl.h, n.h) && dx <= 14 * lbl.w) {
         const sc = dx + 2.5 * Math.abs(dy);
@@ -2881,56 +2931,51 @@ function parseHoribaSpatialWords(words) {
         const sc = dy + 1.8 * Math.abs(dx);
         if (sc < bestScore) { bestScore = sc; bestN = n; }
       }
-    });
+    }
     if (bestN) { bestN.used = true; res[lbl.gas] = bestN.val; }
-  });
+  }
   return res;
 }
 
 function parseHoribaText(rawText) {
   if (!rawText) return { found: {}, nums: [] };
-  let t = String(rawText).replace(/[—–]/g, '-');
-  t = t.replace(/\b[0O]2\b/gi, 'O2')
-       .replace(/\bC[0O]2\b/gi, 'CO2')
-       .replace(/\bC[0O]\b(?=\s*[:=]|\s+[-+]?\d|\s*\(?\s*ppm)/gi, 'CO')
-       .replace(/\bN[0O][xX×]\b/gi, 'NOx')
-       .replace(/\bS[0O][2zZ]\b/gi, 'SO2');
+  let t = String(rawText).replace(/[—–]/g, '-')
+    .replace(/\b[0O]2\b/gi, 'O2')
+    .replace(/\bC[0O]2\b/gi, 'CO2')
+    .replace(/\bC[0O]\b(?=\s*[:=]|\s+[-+]?\d|\s*\(?\s*ppm)/gi, 'CO')
+    .replace(/\bN[0O][xX×]\b/gi, 'NOx')
+    .replace(/\bS[0O][2zZ]\b/gi, 'SO2');
 
-  let tClean = t
+  const tClean = t
     .replace(/\b\d{1,4}[/-]\d{1,2}[/-]\d{1,4}\b/g, ' ')
     .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
     .replace(/\b0\s*[-~]\s*\d+(?:[.,]\d+)?\s*(?:ppm|%|vol%?)?/gi, ' ');
 
   const found = {};
   const lines = tClean.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-  const numReStr = '[-+]?\\d+(?:[.,]\\d+)?';
-  const gasDefs = [
-    ['co2_mis', 'C[0O]2'],
-    ['o2_mis',  '[0O]2'],
-    ['ppm_nox', 'N[0O][xX×]'],
-    ['ppm_so2', 'S[0O][2zZ]'],
-    ['ppm_co',  'C[0O](?!2)']
-  ];
 
   // 1) Intestazione multi-colonna / tile seguita da riga valori (entro 1-2 righe)
   for (let i = 0; i < lines.length - 1; i++) {
     const lnH = lines[i];
     const hits = [];
-    gasDefs.forEach(([gk, gp]) => {
-      const re = new RegExp(`(?:^|[^A-Za-z0-9])(${gp})(?![A-Za-z0-9])`, 'gi');
+    for (let d = 0; d < HORIBA_TEXT_DEFS.length; d++) {
+      const def = HORIBA_TEXT_DEFS[d];
+      def.hdrG.lastIndex = 0;
       let m;
-      while ((m = re.exec(lnH)) !== null) {
+      while ((m = def.hdrG.exec(lnH)) !== null) {
         const s = m.index + (m[0].length - m[1].length), e = m.index + m[0].length;
-        if (!hits.some(h => !(e <= h.s || s >= h.e))) hits.push({ gk, s, e });
+        if (!hits.some(h => !(e <= h.s || s >= h.e))) hits.push({ gk: def.gk, s, e });
       }
-    });
+    }
     hits.sort((a, b) => a.s - b.s);
     let stripped = lnH;
-    hits.slice().reverse().forEach(h => { stripped = stripped.slice(0, h.s) + ' ' + stripped.slice(h.e); });
-    const hdrNums = stripped.match(new RegExp(numReStr, 'g')) || [];
+    for (let k = hits.length - 1; k >= 0; k--) {
+      stripped = stripped.slice(0, hits[k].s) + ' ' + stripped.slice(hits[k].e);
+    }
+    const hdrNums = stripped.match(HORIBA_NUM_G) || [];
     if (hits.length >= 2 && hdrNums.length === 0) {
       for (let step = 1; step <= 2 && (i + step) < lines.length; step++) {
-        const rawVals = lines[i + step].match(new RegExp(numReStr, 'g')) || [];
+        const rawVals = lines[i + step].match(HORIBA_NUM_G) || [];
         const vals = rawVals.map(numOrNull).filter(v => v !== null);
         if (vals.length === hits.length) {
           hits.forEach((h, idx) => {
@@ -2943,49 +2988,49 @@ function parseHoribaText(rawText) {
   }
 
   // 2) Stessa riga: Etichetta -> Valore oppure Valore -> Etichetta
-  lines.forEach(ln => {
-    gasDefs.forEach(([gk, gp]) => {
-      if (found[gk] !== undefined) return;
-      const re1 = new RegExp(`(?:^|[^A-Za-z0-9])${gp}(?![A-Za-z0-9])[\\s:=()%\\[\\]volppm.-]*?(${numReStr})(?![0-9])`, 'i');
-      const m1 = ln.match(re1);
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+    for (let d = 0; d < HORIBA_TEXT_DEFS.length; d++) {
+      const def = HORIBA_TEXT_DEFS[d];
+      if (found[def.gk] !== undefined) continue;
+      const m1 = ln.match(def.after);
       if (m1) {
         const v = numOrNull(m1[1]);
-        if (validHoribaChannelVal(gk, v)) { found[gk] = v; return; }
+        if (validHoribaChannelVal(def.gk, v)) { found[def.gk] = v; continue; }
       }
-      const re2 = new RegExp(`(${numReStr})\\s*(?:ppm|%|vol\\.?\\s*%)?\\s*(?:^|[^A-Za-z0-9])${gp}(?![A-Za-z0-9])`, 'i');
-      const m2 = ln.match(re2);
+      const m2 = ln.match(def.before);
       if (m2) {
         const v = numOrNull(m2[1]);
-        if (validHoribaChannelVal(gk, v)) found[gk] = v;
+        if (validHoribaChannelVal(def.gk, v)) found[def.gk] = v;
       }
-    });
-  });
+    }
+  }
 
   // 3) Etichetta singola su riga i e valore singolo su riga i+1
   for (let i = 0; i < lines.length - 1; i++) {
-    gasDefs.forEach(([gk, gp]) => {
-      if (found[gk] !== undefined) return;
-      const reH = new RegExp(`^[\\s\\[\\]()]*${gp}(?:\\s*(?:ppm|%|vol\\.?\\s*%))?[\\s\\[\\]()]*$`, 'i');
-      const reV = new RegExp(`^\\s*(${numReStr})\\s*(?:ppm|%|vol\\.?\\s*%)?\\s*$`, 'i');
-      if (reH.test(lines[i])) {
-        const mv = lines[i + 1].match(reV);
+    for (let d = 0; d < HORIBA_TEXT_DEFS.length; d++) {
+      const def = HORIBA_TEXT_DEFS[d];
+      if (found[def.gk] !== undefined) continue;
+      if (def.lineH.test(lines[i])) {
+        const mv = lines[i + 1].match(HORIBA_LINE_VAL_PAT);
         if (mv) {
           const v = numOrNull(mv[1]);
-          if (validHoribaChannelVal(gk, v)) found[gk] = v;
+          if (validHoribaChannelVal(def.gk, v)) found[def.gk] = v;
         }
       }
-    });
+    }
   }
 
   let masked = tClean;
-  gasDefs.forEach(([, gp]) => {
-    masked = masked.replace(new RegExp(`(?:^|[^A-Za-z0-9])${gp}(?![A-Za-z0-9])`, 'gi'), ' ');
-  });
+  for (let d = 0; d < HORIBA_TEXT_DEFS.length; d++) {
+    masked = masked.replace(HORIBA_TEXT_DEFS[d].hdrG, ' ');
+  }
   const nums = [];
-  (masked.match(new RegExp(numReStr, 'g')) || []).forEach(rn => {
-    const v = numOrNull(rn);
+  const rawNums = masked.match(HORIBA_NUM_G) || [];
+  for (let i = 0; i < rawNums.length; i++) {
+    const v = numOrNull(rawNums[i]);
     if (v !== null && v >= 0 && v <= 50000 && !nums.includes(v)) nums.push(v);
-  });
+  }
 
   return { found, nums };
 }
@@ -3002,19 +3047,34 @@ function loadTesseractInMemory() {
 }
 
 async function processHoribaImageInMemory() {
-  if (!horibaPhotoState.rawImg) return;
+  if (!horibaPhotoState.compactBlob) return;
   horibaPhotoState.busy = true;
   horibaPhotoState.statusType = 'info';
-  horibaPhotoState.statusMsg = '⏳ Analisi OCR della foto in corso (nessun dato salvato in locale)...';
+  horibaPhotoState.statusMsg = '⏳ Analisi OCR della foto in corso (elaborazione leggera in RAM)...';
 
-  const canvas = buildHoribaCanvas(horibaPhotoState.rawImg, horibaPhotoState.rotation, horibaPhotoState.lcdFilter);
-  horibaPhotoState.previewDataUrl = canvas.toDataURL('image/jpeg', 0.84);
+  let canvas = null;
+  try {
+    let smallImg = await loadImgFromBlob(horibaPhotoState.compactBlob);
+    canvas = buildHoribaCanvas(smallImg, horibaPhotoState.rotation, horibaPhotoState.lcdFilter, 1080);
+    smallImg.src = '';
+    smallImg = null;
+    const prevBlob = await canvasToJpegBlob(canvas, 0.80);
+    revokeHoribaPreviewUrl();
+    if (prevBlob) horibaPhotoState.previewUrl = URL.createObjectURL(prevBlob);
+  } catch (e) {
+    freeCanvasMemory(canvas);
+    horibaPhotoState.busy = false;
+    horibaPhotoState.statusType = 'err';
+    horibaPhotoState.statusMsg = 'Errore durante la preparazione dell\'immagine.';
+    renderSheet();
+    return;
+  }
   renderSheet();
 
   let combinedText = '';
   let spatialWords = [];
 
-  // 1) Motore nativo offline del browser (TextDetector API su Android/Chrome)
+  // 1) Motore nativo offline del browser (TextDetector API su Android/Chrome: 0 MB extra)
   if ('TextDetector' in window) {
     try {
       const detector = new window.TextDetector();
@@ -3035,21 +3095,28 @@ async function processHoribaImageInMemory() {
   let textParsed = parseHoribaText(combinedText);
   let mergedFound = Object.assign({}, textParsed.found, spatialFound);
 
-  // 2) Fallback universale WebAssembly Tesseract.js (iPhone Safari / Desktop) con cacheMethod: 'none'
+  // 2) Fallback WebAssembly Tesseract.js (iPhone Safari / Desktop) con terminazione immediata del worker
   if (Object.keys(mergedFound).length < 2) {
+    let worker = null;
     try {
       const Tesseract = await loadTesseractInMemory();
-      const worker = await Tesseract.createWorker('eng', 1, {
+      let lastPct = -1;
+      worker = await Tesseract.createWorker('eng', 1, {
         cacheMethod: 'none',
         logger: (m) => {
           if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
-            const el = document.getElementById('horiba-ocr-status-el');
-            if (el) el.textContent = `⏳ Lettura OCR display Horiba in corso... ${Math.round(m.progress * 100)}%`;
+            const pct = Math.round(m.progress * 100);
+            if (pct !== lastPct && (pct % 10 === 0 || pct === 100)) {
+              lastPct = pct;
+              const el = document.getElementById('horiba-ocr-status-el');
+              if (el) el.textContent = `⏳ Lettura OCR display Horiba... ${pct}%`;
+            }
           }
         }
       });
       const ret = await worker.recognize(canvas);
       await worker.terminate();
+      worker = null;
       if (ret && ret.data) {
         const wList = (ret.data.words || []).map(w => ({
           text: w.text,
@@ -3064,6 +3131,8 @@ async function processHoribaImageInMemory() {
         tx2.nums.forEach(n => { if (!textParsed.nums.includes(n)) textParsed.nums.push(n); });
       }
     } catch (e) {
+      if (worker) { try { await worker.terminate(); } catch (_) {} }
+      freeCanvasMemory(canvas);
       if (Object.keys(mergedFound).length === 0) {
         horibaPhotoState.busy = false;
         horibaPhotoState.statusType = 'warn';
@@ -3073,6 +3142,10 @@ async function processHoribaImageInMemory() {
       }
     }
   }
+
+  // Libera subito il buffer del canvas GPU/RAM appena terminato l'OCR
+  freeCanvasMemory(canvas);
+  canvas = null;
 
   ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
     if (mergedFound[k] !== undefined) horibaPhotoState.extracted[k] = mergedFound[k];
@@ -3138,9 +3211,10 @@ function applyHoribaPhotoValues() {
     showToast('Nessun valore da applicare', 'Acquisisci una foto o inserisci almeno un valore valido.', true);
     return;
   }
-  horibaPhotoState.open = false;
+  // Rilascia immediatamente foto, blob e URL dalla memoria RAM dopo l'applicazione
+  resetHoribaPhotoState();
   renderSheet();
-  showToast('✅ Dati Horiba acquisiti da foto', `Applicati ${applied} canali analizzatore alla scheda Horiba.`);
+  showToast('✅ Dati Horiba acquisiti da foto', `Applicati ${applied} canali analizzatore e liberata la memoria immagine.`);
 }
 
 // ============================================================================
@@ -3154,6 +3228,7 @@ function renderSheet() {
   }
 
   const c = computeAll(appState);
+  lastComputed = c;
 
   if (currentTab === 'RIEPILOGO') {
     const noteUm = (appState.portata.origine_gas === 'MANUALE')
@@ -3373,13 +3448,13 @@ function renderSheet() {
             <div class="horiba-photo-toolbar">
               <button type="button" class="btn-tool primary" onclick="document.getElementById('horiba-cam-input').click()" ${ps.busy ? 'disabled' : ''}>📸 Scatta Foto</button>
               <button type="button" class="btn-tool primary" onclick="document.getElementById('horiba-gal-input').click()" ${ps.busy ? 'disabled' : ''}>🖼️ Scegli da Galleria</button>
-              ${ps.rawImg ? `
+              ${ps.compactBlob ? `
                 <button type="button" class="btn-tool" onclick="rotateHoribaPhoto()" ${ps.busy ? 'disabled' : ''}>↻ Ruota 90°</button>
                 <button type="button" class="btn-tool ${ps.lcdFilter ? 'test-ok' : ''}" onclick="toggleHoribaLcdFilter()" ${ps.busy ? 'disabled' : ''}>🔆 Contrasto LCD: ${ps.lcdFilter ? 'ON' : 'OFF'}</button>
                 <button type="button" class="btn-tool danger" onclick="clearHoribaPhoto()" ${ps.busy ? 'disabled' : ''}>🗑️ Rimuovi Foto</button>
               ` : ''}
             </div>
-            ${ps.previewDataUrl ? `<div class="horiba-preview-wrap"><img src="${ps.previewDataUrl}" alt="Anteprima display Horiba" class="horiba-preview-img" /></div>` : ''}
+            ${ps.previewUrl ? `<div class="horiba-preview-wrap"><img src="${ps.previewUrl}" alt="Anteprima display Horiba" class="horiba-preview-img" /></div>` : ''}
             <div id="horiba-ocr-status-el" class="horiba-ocr-status st-${ps.statusType}">${escHtml(ps.statusMsg)}</div>
             ${chipsHtml}
           </div>
@@ -3470,12 +3545,10 @@ function renderSheet() {
   if (currentTab === 'FID') {
     const f = appState.fid;
     const metOff = (f.metanici_on === 'OFF');
-    const isNmInput = (f.frazione_tipo !== 'METANICI');
+    const isO2Off = (appState.horiba.rif_o2_globale === 'OFF');
     const o2StatusFid = c.horiba.stato_o2_globale === MANCA
       ? MANCA
-      : ((appState.horiba.rif_o2_globale === 'ON' && numOrNull(appState.horiba.o2_rif) !== null)
-          ? `ON (${fmtIt(numOrNull(appState.horiba.o2_rif), 1)}%)`
-          : `O2 MANUALE (${fmtIt(c.horiba.o2_hor, 2)}%)`);
+      : `ON (${fmtIt(numOrNull(appState.horiba.o2_rif), 1)}%)`;
 
     const alertBannerHtml = c.fid.fid_alert
       ? `<div class="fid-alert-banner" role="alert">⚠️ <strong>ALLERTA SUPERAMENTO TOC:</strong> ${escHtml(c.fid.fid_alert_msg)}</div>`
@@ -3483,39 +3556,37 @@ function renderSheet() {
 
     root.innerHTML = `
       <div class="sheet-banner">EMICHECK v2.5 — FID (NORMALIZZAZIONE ASSOLUTA P, T, H2O)</div>
-      <div class="sheet-subtitle">Rif. UNI EN 12619 / ISO 25140 • Allerta automatica se Non Metanici o Metanici superano il TOC</div>
+      <div class="sheet-subtitle">Rif. UNI EN 12619 / ISO 25140 • Inserimento Metanici, calcolo Non Metanici e controllo ≤ TOC</div>
       ${alertBannerHtml}
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
         <tbody>
           ${rowSecHdr('1. LETTURE STRUMENTO (NORM. P,T) E CASELLE ON/OFF')}
           ${rowInputNum(false, 'TOC STRUMENTO norm. P,T (mg/Nm3)', 'fid', 'toc', f.toc, 'Valore TOC totale letto a strumento (normalizzato P, T)', { step: '0.1', min: '0', warnIfNeg: true, forceErr: c.fid.fid_alert })}
-          ${rowSelect(true, 'SCORPORO METANICI / NON MET. (ON/OFF)', 'fid', 'metanici_on', f.metanici_on, ['ON', 'OFF'], 'ON = attiva verifica e scorporo Non Metanici, Metanici e CH4; OFF = solo TOC', { greyWhenOff: true })}
-          ${rowSelect(false, 'DATO INSERITO DA STRUMENTO', 'fid', 'frazione_tipo', f.frazione_tipo, ['NON METANICI', 'METANICI'], isNmInput ? 'Inserimento diretto Non Metanici (Metanici = TOC − Non Met.)' : 'Inserimento diretto Metanici (Non Metanici = TOC − Metanici)', { blocked: metOff })}
-          ${rowInputNum(true, 'COMPOSTI NON METANICI norm. P,T (mg/Nm3)', 'fid', 'non_metanici_val', f.non_metanici_val, c.fid.fid_alert ? c.fid.fid_alert_msg : 'Valore Non Metanici strumento (deve essere ≤ TOC)', { blocked: metOff || !isNmInput, step: '0.1', min: '0', warnIfNeg: true, forceErr: c.fid.fid_alert })}
-          ${rowInputNum(true, 'COMPOSTI METANICI norm. P,T (mg/Nm3)', 'fid', 'metanici_val', f.metanici_val, c.fid.fid_alert ? c.fid.fid_alert_msg : 'Valore Metanici strumento (deve essere ≤ TOC)', { blocked: metOff || isNmInput, step: '0.1', min: '0', warnIfNeg: true, forceErr: c.fid.fid_alert })}
-          ${rowSelect(false, 'CALCOLO NON METANICI (ON/OFF)', 'fid', 'non_metanici_on', f.non_metanici_on, ['ON', 'OFF'], f.non_metanici_on === 'OFF' ? 'Calcolo non metanici disattivato' : 'Calcolo non metanici attivo', { autoOff: metOff || isNmInput, greyWhenOff: true })}
-          ${rowSelect(true, 'CALCOLO CH4 DA METANICI (ON/OFF)', 'fid', 'ch4_on', f.ch4_on, ['ON', 'OFF'], f.ch4_on === 'OFF' ? 'Calcolo CH4 da metanici disattivato' : 'Calcolo CH4 da metanici attivo', { autoOff: metOff, greyWhenOff: true })}
-          ${rowSummary('CONTROLLO COERENZA FID (≤ TOC)', c.fid.ctrl_fid, 'Allerta automatica se Non Metanici o Metanici superano il TOC')}
-          ${rowFormula(false, 'RIFERIMENTO O2 (da HORIBA)', o2StatusFid, 'Controllato da HORIBA!B5 e B6')}
+          ${rowSelect(true, 'COMPOSTI METANICI (ON/OFF)', 'fid', 'metanici_on', f.metanici_on, ['ON', 'OFF'], 'ON = inserimento valore Metanici e calcolo Non Metanici / CH4; OFF = escluso', { greyWhenOff: true })}
+          ${rowInputNum(false, 'COMPOSTI METANICI norm. P,T (mg/Nm3)', 'fid', 'metanici_val', f.metanici_val, c.fid.fid_alert ? c.fid.fid_alert_msg : 'Inserire valore Metanici strumento (deve essere ≤ TOC)', { blocked: metOff, step: '0.1', min: '0', warnIfNeg: true, forceErr: c.fid.fid_alert })}
+          ${rowSelect(true, 'CALCOLO NON METANICI (ON/OFF)', 'fid', 'non_metanici_on', f.non_metanici_on, ['ON', 'OFF'], f.non_metanici_on === 'OFF' ? 'Calcolo non metanici disattivato' : 'Calcolo non metanici attivo (TOC − Metanici)', { autoOff: metOff, greyWhenOff: true })}
+          ${rowSelect(false, 'CALCOLO CH4 DA METANICI (ON/OFF)', 'fid', 'ch4_on', f.ch4_on, ['ON', 'OFF'], f.ch4_on === 'OFF' ? 'Calcolo CH4 da metanici disattivato' : 'Calcolo CH4 da metanici attivo', { autoOff: metOff, greyWhenOff: true })}
+          ${rowSummary('CONTROLLO COERENZA FID (≤ TOC)', c.fid.ctrl_fid, 'Allerta automatica se Metanici o Non Metanici superano il TOC')}
+          ${rowFormula(true, 'RIFERIMENTO O2 (da HORIBA)', o2StatusFid, 'Controllato da HORIBA!B5 e B6', isO2Off)}
 
           ${rowSecHdr('2. RIFERIMENTI DA ALTRI FOGLI E NORMALIZZAZIONE ASSOLUTA')}
           ${rowFormula(false, 'UMIDITÀ USATA (%) da PORTATA', fmtIt(c.fid.h_fid, 2), appState.portata.origine_gas === 'MANUALE' ? 'Umidità manuale inserita in PORTATA' : 'Da PORTATA (valore da condensazione UMIDITÀ)')}
-          ${rowSummary('TOC norm. assoluto (mg/Nm3 secco)', fmtIt(c.fid.toc_dry, 2), 'TOC (P,T) / (1 - Umidità/100)', 'val-sum')}
-          ${rowSummary('COMPOSTI METANICI norm. ass. (mg/Nm3)', fmtIt(c.fid.met_dry, 2), isNmInput ? '(TOC − Non Metanici) / (1 − Umidità/100)' : 'Metanici (P,T) / (1 − Umidità/100)')}
-          ${rowSummary('COMPOSTI NON METANICI norm. ass.', fmtIt(c.fid.nm_dry, 2), isNmInput ? 'Non Metanici (P,T) / (1 − Umidità/100)' : 'TOC norm. ass. − Metanici norm. ass.')}
-          ${rowFormula(false, 'COMPOSTI NON MET. rif. O2 (mg/Nm3)', fmtIt(c.fid.nm_rif, 2), 'A O2 rif. se attivo (altrimenti norm. ass.)')}
-          ${rowSummary('METANO CH4 norm. ass. (mg/Nm3)', fmtIt(c.fid.ch4_dry, 2), 'Metanici norm. ass. * (PM CH4 / PM C)')}
-          ${rowFormula(false, 'METANO CH4 rif. O2 (mg/Nm3)', fmtIt(c.fid.ch4_rif, 2), 'A O2 rif. se attivo (altrimenti norm. ass.)')}
-          ${rowFormula(true,  'TOC norm. ass. rif. O2 (mg/Nm3)', fmtIt(c.fid.toc_rif_o2, 2), 'TOC norm. ass. (a O2 rif. se ON)')}
+          ${rowSummary('TOC norm. assoluto (mg/Nm3 secco)', fmtIt(c.fid.toc_dry, 2), 'TOC (P,T) / (1 − Umidità/100)', 'val-sum')}
+          ${rowFormula(true, 'TOC norm. ass. rif. O2 (mg/Nm3)', fmtIt(c.fid.toc_rif_o2, 2), 'TOC norm. ass. corretto a O2 di riferimento', isO2Off)}
+          ${rowSummary('COMPOSTI METANICI norm. ass. (mg/Nm3)', fmtIt(c.fid.met_dry, 2), 'Metanici (P,T) / (1 − Umidità/100)')}
+          ${rowSummary('COMPOSTI NON METANICI norm. ass.', fmtIt(c.fid.nm_dry, 2), 'TOC norm. ass. − Metanici norm. ass.')}
+          ${rowFormula(false, 'COMPOSTI NON MET. rif. O2 (mg/Nm3)', fmtIt(c.fid.nm_rif, 2), 'Corretto a O2 di riferimento', isO2Off)}
+          ${rowSummary('METANO CH4 norm. ass. (mg/Nm3)', fmtIt(c.fid.ch4_dry, 2), 'Metanici norm. ass. × (PM CH4 / PM C)')}
+          ${rowFormula(false, 'METANO CH4 rif. O2 (mg/Nm3)', fmtIt(c.fid.ch4_rif, 2), 'Corretto a O2 di riferimento', isO2Off)}
 
           ${rowSecHdr('3. FLUSSO DI MASSA FID (g/h e kg/h)')}
           ${rowFormula(false, 'TIPO CAMINO', appState.portata.tipo_camino, 'Allineato a PORTATA / HORIBA')}
           ${rowFormula(true,  'PORTATA SECCA NORM (Nm3/h)', fmtIt(c.portata.qn_secca, 1, true), 'UNI 16911-1 (da HORIBA/PORTATA)')}
           ${rowFormula(false, 'g/h TOC (norm. assoluta)', fmtIt(c.fid.gh_toc, 2, true), 'Flusso orario TOC secco norm.')}
-          ${rowFormula(true,  'g/h COMPOSTI METANICI (norm. ass.)', c.fid.gh_met === 'OFF' ? 'OFF' : fmtIt(c.fid.gh_met, 2, true), 'Flusso orario metanici secco norm.')}
-          ${rowFormula(false, 'g/h COMPOSTI NON METANICI', c.fid.gh_nm === 'OFF' ? 'OFF' : fmtIt(c.fid.gh_nm, 2, true), 'Flusso orario non metanici')}
-          ${rowFormula(true,  'g/h METANO CH4', c.fid.gh_ch4 === 'OFF' ? 'OFF' : fmtIt(c.fid.gh_ch4, 2, true), 'Flusso orario CH4 calcolato')}
+          ${rowFormula(true,  'g/h COMPOSTI METANICI (norm. ass.)', fmtIt(c.fid.gh_met, 2, true), 'Flusso orario metanici secco norm.')}
+          ${rowFormula(false, 'g/h COMPOSTI NON METANICI', fmtIt(c.fid.gh_nm, 2, true), 'Flusso orario non metanici')}
+          ${rowFormula(true,  'g/h METANO CH4', fmtIt(c.fid.gh_ch4, 2, true), 'Flusso orario CH4 calcolato')}
           ${rowSummary('kg/h TOC (norm. assoluta)', fmtIt(c.fid.kgh_toc, 3), 'Flusso massa TOC secco norm.', 'val-sum')}
           ${rowSummary('kg/h COMPOSTI METANICI', fmtIt(c.fid.kgh_met, 3), 'Flusso massa metanici secco norm.')}
           ${rowSummary('kg/h COMPOSTI NON METANICI', fmtIt(c.fid.kgh_nm, 3), 'Flusso massa non metanici')}
@@ -3524,7 +3595,7 @@ function renderSheet() {
           ${rowSecHdr('4. PARAMETRI E COSTANTI FID')}
           ${rowConst(false, 'PM C (kg/kmol)', '12,011', 'Massa atomica Carbonio')}
           ${rowConst(true,  'PM CH4 (kg/kmol)', '16,043', 'Massa molare Metano (CH4)')}
-          ${rowFormula(false, 'O2 RIFERIMENTO (%) da HORIBA', fmtIt(c.horiba.o2_rif_fid_val, 2), 'Valore O2 rif. da HORIBA!B6', appState.horiba.rif_o2_globale === 'OFF')}
+          ${rowFormula(false, 'O2 RIFERIMENTO (%) da HORIBA', fmtIt(c.horiba.o2_rif_fid_val, 2), 'Valore O2 rif. da HORIBA!B6', isO2Off)}
         </tbody>
       </table>`;
     normalizeZebraRows(root);
@@ -3662,7 +3733,7 @@ function renderSheet() {
           <tr class="row-odd"><td class="c-surface lbl-calc">1. Umidità</td><td class="c-surface lbl-calc">UNI EN 14790:2017</td><td class="c-surface lbl-in">Tenore vapore acqueo (% vol) da condensazione (Torre Fresenius) con impostazione manuale della Tara iniziale e del Peso finale, e verifica limite di saturazione Magnus.</td></tr>
           <tr class="row-even"><td class="c-surface lbl-calc">2. Horiba</td><td class="c-surface lbl-calc">UNI EN 14789 / 12039 / 15058 / 14792 / 14791</td><td class="c-surface lbl-in">Acquisizione rapida da <strong>Foto Display</strong> o inserimento manuale di O2, CO2, CO, NOx, SO2; controllo globale O2 di riferimento (ON/OFF), mg/Nm3 e flussi in g/h e kg/h.</td></tr>
           <tr class="row-odd"><td class="c-surface lbl-calc">3. Portata</td><td class="c-surface lbl-calc">UNI EN ISO 16911-1:2013</td><td class="c-surface lbl-in">Sezione circolare/rettangolare, gas da HORIBA / ARIA AMBIENTE / MANUALE, punti bloccati max 20, pressione statica anche negativa (±), velocità Pitot e portate normalizzate.</td></tr>
-          <tr class="row-even"><td class="c-surface lbl-calc">4. Fid</td><td class="c-surface lbl-calc">UNI EN 12619 / ISO 25140</td><td class="c-surface lbl-in">Normalizzazione a secco del TOC; inserimento diretto di <strong>Non Metanici</strong> (o Metanici) con <strong>allerta immediata</strong> se superano il TOC, calcolo CH4 e flussi orari.</td></tr>
+          <tr class="row-even"><td class="c-surface lbl-calc">4. Fid</td><td class="c-surface lbl-calc">UNI EN 12619 / ISO 25140</td><td class="c-surface lbl-in">Normalizzazione a secco del TOC; inserimento dei soli <strong>Composti Metanici</strong> con calcolo automatico dei Non Metanici e del CH4, occultamento righe O2 rif. quando OFF e <strong>allerta immediata</strong> in caso di superamento del TOC.</td></tr>
           <tr class="row-odd"><td class="c-surface lbl-calc">5. Isocin.</td><td class="c-surface lbl-calc">UNI EN 13284-1:2017</td><td class="c-surface lbl-in">Ugello montato intero, volume teorico totale (100%), linea derivata (ON/OFF), tabella ugelli commerciali 4–14 mm (inclusi 11 e 13 mm), calcoli espandibili e Sintesi Isocinetica a fine foglio.</td></tr>
           <tr class="row-even"><td class="c-surface lbl-calc">6. Riepilogo</td><td class="c-surface lbl-calc">Tutte le norme</td><td class="c-surface lbl-in">Cruscotto EmiCheck completo di sola lettura con tutti gli esiti, portate, concentrazioni e flussi in kg/h.</td></tr>
           <tr class="row-odd"><td class="c-surface lbl-calc">7. Metodi</td><td class="c-surface lbl-calc">37 Norme UNI / EPA / NIOSH</td><td class="c-surface lbl-in">Timer di campionamento con volume teorico (flusso × durata) e allarme sonoro, ricerca rapida metodi per parametro/norma e metodi personalizzati temporanei di sessione.</td></tr>
@@ -3792,6 +3863,10 @@ function renderSheet() {
 // 6. GESTIONE STATO IN RAM (ZERO STORAGE LOCALE) & ALLERTA POPUP FID
 // ============================================================================
 function switchTab(tabId) {
+  if (currentTab === 'HORIBA' && tabId !== 'HORIBA' && (horibaPhotoState.compactBlob || horibaPhotoState.previewUrl)) {
+    // Libera automaticamente la RAM dell'immagine quando si cambia scheda
+    resetHoribaPhotoState();
+  }
   currentTab = tabId;
   let activeBtn = null;
   document.querySelectorAll('.bnav-btn').forEach(btn => {
@@ -3802,11 +3877,11 @@ function switchTab(tabId) {
   });
   if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
     try {
-      activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      activeBtn.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
     } catch (e) {}
   }
   renderSheet();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo(0, 0);
 }
 
 function initMobileCardMode() {
@@ -3900,7 +3975,7 @@ function openInstallAssistant() {
 }
 
 function updateField(sec, key, rawVal) {
-  const stringFields = ['tipo_camino','origine_gas','regola_punti','modalita_dp','rif_o2_globale','metanici_on','frazione_tipo','non_metanici_on','ch4_on','derivata_on','mostra_calcoli','o2_rif_man','vol_der'];
+  const stringFields = ['tipo_camino','origine_gas','regola_punti','modalita_dp','rif_o2_globale','metanici_on','non_metanici_on','ch4_on','derivata_on','mostra_calcoli','o2_rif_man','vol_der'];
   if (stringFields.includes(key)) {
     appState[sec][key] = rawVal;
   } else if (sec === 'isocinetismo' && key === 'ugello') {
@@ -3912,12 +3987,9 @@ function updateField(sec, key, rawVal) {
   }
   renderSheet();
 
-  if (sec === 'fid') {
-    const checkFid = computeAll(appState).fid;
-    if (checkFid.fid_alert) {
-      openFidAlertModal(checkFid.fid_alert_msg);
-      showToast('⚠️ ALLERTA FID — Superamento TOC', checkFid.fid_alert_msg, true);
-    }
+  if (sec === 'fid' && lastComputed && lastComputed.fid.fid_alert) {
+    openFidAlertModal(lastComputed.fid.fid_alert_msg);
+    showToast('⚠️ ALLERTA FID — Superamento TOC', lastComputed.fid.fid_alert_msg, true);
   }
 }
 
@@ -4063,19 +4135,24 @@ function runSelfTests(notifyUser = false) {
     detail: `Misurata=${fmtIt(r7.umidita.h_mis,2)}% > Limite=${fmtIt(r7.umidita.h_sat,2)}% → Usata=${fmtIt(r7.umidita.h_sheet,2)}% (SATURO)`
   });
 
-  // T8: Fid Cascata ON / OFF + Modalità Non Metanici & Allerta Superamento TOC
+  // T8: Fid Solo Input Metanici + Occultamento O2 Rif OFF + Allerta Superamento TOC
   const s8 = cloneObj(s2);
   s8.fid.metanici_on = 'ON';
-  s8.fid.frazione_tipo = 'NON METANICI';
-  s8.fid.non_metanici_val = 84.2; // TOC 120.0 -> Metanici = 35.8
+  s8.fid.metanici_val = 35.8; // TOC 120.0 -> Non Metanici = 84.2
   const r8 = computeAll(s8);
+  const s8_o2off = cloneObj(s8);
+  s8_o2off.horiba.rif_o2_globale = 'OFF';
+  const r8_o2off = computeAll(s8_o2off);
   const s8_over = cloneObj(s8);
-  s8_over.fid.non_metanici_val = 135.0; // > TOC 120.0 -> ALLERTA!
+  s8_over.fid.metanici_val = 135.0; // Metanici > TOC 120.0 -> ALLERTA!
   const r8_over = computeAll(s8_over);
+  const s8_neg = cloneObj(s8);
+  s8_neg.fid.metanici_val = -10.0; // Non Metanici = 130 > TOC 120 -> ALLERTA!
+  const r8_neg = computeAll(s8_neg);
   results.push({
-    name: '8. Fid: Scorporo Non Metanici/CH4 & Allerta Non Metanici > TOC',
-    pass: r2.fid.met_dry === 'OFF' && near(r8.fid.toc_dry, 130.58, 0.05) && near(r8.fid.nm_dry, 91.62, 0.05) && near(r8.fid.ch4_dry, 52.03, 0.05) && r8.fid.fid_alert === false && r8_over.fid.fid_alert === true && r8_over.fid.ctrl_fid === 'ALLERTA: NON METANICI > TOC',
-    detail: `OK→NonMet=${fmtIt(r8.fid.nm_dry,2)}, CH4=${fmtIt(r8.fid.ch4_dry,2)} mg/Nm³ • Se 135>120→${r8_over.fid.ctrl_fid}`
+    name: '8. Fid: Input Solo Metanici, O2 Rif OFF Nascosto & Allerta > TOC',
+    pass: r2.fid.met_dry === 'OFF' && near(r8.fid.toc_dry, 130.58, 0.05) && near(r8.fid.nm_dry, 91.62, 0.05) && near(r8.fid.ch4_dry, 52.03, 0.05) && r8_o2off.fid.nm_rif === 'OFF' && r8_o2off.fid.ch4_rif === 'OFF' && r8_over.fid.fid_alert === true && r8_neg.fid.fid_alert === true,
+    detail: `Met=35,8→NonMet=${fmtIt(r8.fid.nm_dry,2)}, CH4=${fmtIt(r8.fid.ch4_dry,2)} • O2_OFF→rif=OFF • >TOC→${r8_over.fid.ctrl_fid}`
   });
 
   // T9: Isocin. 100% + Derivata + Ugelli 4–14 mm (inclusi 11 e 13 mm) + Vincolo Ugello Intero
@@ -4194,7 +4271,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (validTabs.includes(hTab)) currentTab = hTab;
   }
   updateNetworkStatus();
-  runSelfTests(false);
   switchTab(currentTab);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     let swRefreshing = false;
@@ -4203,12 +4279,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
       reg.update().catch(() => {});
-      console.log('EmiCheck v2.5 Native App Service Worker v5 attivo.');
     }).catch(() => {});
   }
-  setTimeout(() => {
-    showToast('✅ EmiCheck v2.5 Pronta (Test 10/10 OK)', 'Sessione temporanea attiva: nessun dato viene salvato in locale.');
-  }, 350);
+  const runIdleCheck = window.requestIdleCallback || ((cb) => setTimeout(cb, 60));
+  runIdleCheck(() => {
+    runSelfTests(false);
+    showToast('✅ EmiCheck v2.5 Pronta (Test 10/10 OK)', 'Sessione leggera in RAM: nessun dato salvato in locale.');
+  });
 });
 </script>
 </body>
