@@ -10,10 +10,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EmiCheck">
 <title>EmiCheck — Calcolatore Emissioni in Atmosfera</title>
-<link rel="manifest" href="manifest.json?v=11">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=11">
-<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=11">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=11">
+<link rel="manifest" href="manifest.json?v=12">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=12">
+<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=12">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=12">
 <style>
   :root {
     --banner-bg: #0B2545;
@@ -1594,8 +1594,8 @@
     <button type="button" class="btn-tool danger" onclick="tapTwice(this, resetToDefaults)" title="Doppio tocco per azzerare i campi della sessione corrente">
       ↺ <span class="hide-xs">Azzera</span>
     </button>
-    <button type="button" id="btn-guida-top" class="btn-tool" onclick="openGuidaTab('ISTRUZIONI')" title="Istruzioni, Formule e Auto-Test (14/14)">
-      ℹ️ <span class="hide-xs">Guida</span> (<span id="test-badge-count">14/14</span>)
+    <button type="button" id="btn-guida-top" class="btn-tool" onclick="openGuidaTab('ISTRUZIONI')" title="Istruzioni, Formule e Auto-Test (15/15)">
+      ℹ️ <span class="hide-xs">Guida</span> (<span id="test-badge-count">15/15</span>)
     </button>
   </div>
 </header>
@@ -1844,6 +1844,11 @@ function updateSavePhotoTopBtn() {
 
 function toggleSavePhotoOption() {
   savePhotosEnabled = !savePhotosEnabled;
+  if (savePhotosEnabled && horibaPhotoState && horibaPhotoState.displayCanvas && !horibaPhotoState.capturedPhotoUrl) {
+    horibaPhotoState.capturedPhotoUrl = encodeArchivalPhotoWebP(horibaPhotoState.displayCanvas);
+  } else if (!savePhotosEnabled && horibaPhotoState) {
+    horibaPhotoState.capturedPhotoUrl = '';
+  }
   try {
     if (getTotalLocalUsedBytes() + 64 <= MAX_LOCAL_BYTES) {
       localStorage.setItem(KEY_PHOTO_SAVE_OPT, savePhotosEnabled ? 'ON' : 'OFF');
@@ -3124,8 +3129,10 @@ function rowInputNum(even, lbl, sec, key, val, note, opts = {}) {
     ? ` pattern="[0-9]*" onkeydown="if(['.',',','-','+','e','E'].includes(event.key))event.preventDefault()" oninput="if(/[^0-9]/.test(this.value))this.value=this.value.replace(/[^0-9]/g,'')"`
     : '';
   const placeholder = opts.placeholder || '';
-  const inputHtml = `<input type="${inputType}"${inputModeAttr} step="${step}"${minAttr}${intAttrs} value="${escHtml(val ?? '')}" placeholder="${escHtml(placeholder)}"
-        aria-label="${escHtml(lbl)}" onchange="updateField('${sec}','${key}',this.value)" />`;
+  const clsAttr = opts.inputClass ? ` class="${escHtml(opts.inputClass)}"` : '';
+  const focusAttr = opts.onFocus ? ` onfocus="${opts.onFocus}"` : '';
+  const inputHtml = `<input type="${inputType}"${inputModeAttr}${clsAttr} step="${step}"${minAttr}${intAttrs} value="${escHtml(val ?? '')}" placeholder="${escHtml(placeholder)}"
+        aria-label="${escHtml(lbl)}"${focusAttr} onchange="updateField('${sec}','${key}',this.value)" />`;
   const cellInner = opts.showSignBtn
     ? `<div class="signed-input-wrap">${inputHtml}<button type="button" class="btn-sign" title="Inverti segno (+ / −)" aria-label="Inverti segno + o −" onmousedown="event.preventDefault()" onclick="toggleFieldSign('${sec}','${key}',this)">±</button></div>`
     : inputHtml;
@@ -3987,9 +3994,14 @@ async function saveCurrentHoribaPhotoManual() {
     showToast('Foto già salvata', 'Questa foto è già presente in 💾 File.');
     return;
   }
-  const readingsObj = Object.assign({}, horibaPhotoState.extracted, {
-    param_no: horibaPhotoState.detectedNoMode || appState.horiba.param_no || 'NOx'
-  });
+  const readingsObj = {
+    o2_mis:   appState.horiba.o2_mis,
+    co2_mis:  appState.horiba.co2_mis,
+    ppm_co:   appState.horiba.ppm_co,
+    ppm_nox:  appState.horiba.ppm_nox,
+    ppm_so2:  appState.horiba.ppm_so2,
+    param_no: appState.horiba.param_no || 'NOx'
+  };
   const ok = await savePhotoDataUrlToArchive(
     horibaPhotoState.capturedPhotoUrl,
     `Display Horiba ${new Date().toLocaleString('it-IT')}`,
@@ -4872,8 +4884,8 @@ async function processHoribaRamFrame() {
   freeCanvasMemory(tempUpscaled);
   freeCanvasMemory(lcdCropCanvas);
 
-  // SOLO DOPO LA LETTURA IA/OCR: comprime in formato WebP la foto per eventuale salvataggio operatore!
-  horibaPhotoState.capturedPhotoUrl = encodeArchivalPhotoWebP(workCanvas);
+  // SOLO DOPO LA LETTURA IA/OCR: comprime in formato WebP la foto se il salvataggio foto è attivo
+  horibaPhotoState.capturedPhotoUrl = savePhotosEnabled ? encodeArchivalPhotoWebP(workCanvas) : '';
 
   const finalFound = {};
   ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
@@ -4881,7 +4893,6 @@ async function processHoribaRamFrame() {
     if (entries.length > 0) {
       entries.sort((a, b) => b[1] - a[1]);
       finalFound[k] = clampHoribaPhotoVal(Number(entries[0][0]));
-      horibaPhotoState.extracted[k] = finalFound[k];
     }
   });
 
@@ -4892,13 +4903,14 @@ async function processHoribaRamFrame() {
   horibaPhotoState.busy = false;
   horibaPhotoState.engineUsed = enginesHit.length ? enginesHit.join(' + ') : 'IA Locale';
 
-  const cnt = Object.keys(finalFound).length;
+  // INSERIMENTO DIRETTO NELLE CASELLE DELL'OPERATORE SENZA RICHIESTA DI CONFERMA
+  const cnt = commitHoribaDirectReadings(finalFound, horibaPhotoState.detectedNoMode, true);
   if (cnt > 0) {
     horibaPhotoState.statusType = 'ok';
     const noInfo = horibaPhotoState.detectedNoMode === 'NO'
-      ? ' • Rilevato "NO" (PM 30,01)'
-      : (horibaPhotoState.detectedNoMode === 'NOx' ? ' • Rilevato "NOx" (PM 46,00)' : '');
-    horibaPhotoState.statusMsg = `✅ Estratti ${cnt}/5 canali [${horibaPhotoState.engineUsed}] tra analita e unità (negativi → 0${noInfo})!`;
+      ? ' • Casella impostata su NO (PM 30,01)'
+      : (horibaPhotoState.detectedNoMode === 'NOx' ? ' • Casella impostata su NOx (PM 46,00)' : '');
+    horibaPhotoState.statusMsg = `✅ Inseriti direttamente ${cnt}/5 canali nelle caselle Horiba [${horibaPhotoState.engineUsed}] (negativi → 0${noInfo})!`;
   } else {
     horibaPhotoState.statusType = 'warn';
     horibaPhotoState.statusMsg = '⚠️ Avvicina lo schermo nel mirino verde, tocca i numeri rilevati sotto o usa "Scansiona testo" dalla tastiera.';
@@ -4906,81 +4918,105 @@ async function processHoribaRamFrame() {
   renderSheet();
 }
 
+// Scrive direttamente i valori estratti nelle caselle operative di Horiba (e commuta NO/NOx) senza chiedere conferma
+function commitHoribaDirectReadings(foundMap, detectedNoMode = null, notifyToast = false, targetHoribaObj = null) {
+  const dest = targetHoribaObj || appState.horiba;
+  const isLive = !targetHoribaObj;
+  if (detectedNoMode === 'NO' || detectedNoMode === 'NOx') {
+    dest.param_no = detectedNoMode;
+  }
+  let applied = 0;
+  ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
+    if (!foundMap || foundMap[k] === undefined || foundMap[k] === null || foundMap[k] === '') return;
+    const v = clampHoribaPhotoVal(numOrNull(foundMap[k]));
+    if (v !== null && validHoribaChannelVal(k, v)) {
+      dest[k] = v;
+      if (isLive) horibaPhotoState.extracted[k] = v;
+      applied++;
+    }
+  });
+  if (isLive && (applied > 0 || detectedNoMode === 'NO' || detectedNoMode === 'NOx')) {
+    saveActiveSessionToLocal();
+  }
+  if (isLive && notifyToast && applied > 0) {
+    const modeTxt = (dest.param_no === 'NO') ? ' • NO (PM 30,01)' : ' • NOx (PM 46,00)';
+    showToast('✅ Caselle Horiba compilate', `Inseriti direttamente ${applied} canali${modeTxt}.`);
+  }
+  return applied;
+}
+
 function handleHoribaLiveTextPaste(raw) {
   horibaPhotoState.pasteText = raw;
   const parsed = parseHoribaText(raw);
-  let cnt = 0;
-  ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
-    if (parsed.found[k] !== undefined) { horibaPhotoState.extracted[k] = parsed.found[k]; cnt++; }
-  });
   if (parsed.noMode) horibaPhotoState.detectedNoMode = parsed.noMode;
   parsed.nums.forEach(n => { if (!horibaPhotoState.detectedNums.includes(n)) horibaPhotoState.detectedNums.push(n); });
+  const cnt = commitHoribaDirectReadings(parsed.found, parsed.noMode, false);
   if (cnt > 0) {
+    const prevInp = document.getElementById('horiba-paste-input');
+    const selStart = prevInp ? prevInp.selectionStart : null;
+    const selEnd   = prevInp ? prevInp.selectionEnd : null;
     horibaPhotoState.statusType = 'ok';
-    const noInfo = horibaPhotoState.detectedNoMode === 'NO' ? ' (rilevato NO → PM 30,01)' : '';
-    horibaPhotoState.statusMsg = `✅ Estratti ${cnt} canali tra analita e unità (negativi → 0)${noInfo}! Premi "✓ Applica a Horiba".`;
+    const noInfo = horibaPhotoState.detectedNoMode === 'NO' ? ' (casella NO → PM 30,01)' : '';
+    horibaPhotoState.statusMsg = `✅ Inseriti direttamente ${cnt} canali nelle caselle Horiba (negativi → 0)${noInfo}!`;
     renderSheet();
+    const nextInp = document.getElementById('horiba-paste-input');
+    if (nextInp) {
+      nextInp.focus();
+      try { if (selStart !== null) nextInp.setSelectionRange(selStart, selEnd); } catch (_) {}
+    }
   }
 }
 
-function setHoribaActiveTarget(key) {
+function setHoribaActiveTarget(key, rerenderChipBar = false) {
   horibaPhotoState.activeTargetKey = key;
-}
-
-function updateHoribaExtractedField(key, val) {
-  const n = numOrNull(val);
-  horibaPhotoState.extracted[key] = (val === '') ? '' : (n !== null ? clampHoribaPhotoVal(n) : val);
+  if (rerenderChipBar) {
+    renderSheet();
+    return;
+  }
+  document.querySelectorAll('#sheet-root input.horiba-target-active').forEach(el => el.classList.remove('horiba-target-active'));
+  const activeInp = document.querySelector(`#sheet-root input[onchange*="updateField('horiba','${key}'"]`);
+  if (activeInp) activeInp.classList.add('horiba-target-active');
+  document.querySelectorAll('#sheet-root .horiba-target-pill').forEach(btn => {
+    btn.classList.toggle('test-ok', btn.dataset.tkey === key);
+  });
 }
 
 function assignHoribaChipNumber(numVal) {
   const k = horibaPhotoState.activeTargetKey || 'o2_mis';
-  horibaPhotoState.extracted[k] = clampHoribaPhotoVal(numVal);
+  const v = clampHoribaPhotoVal(numVal);
+  if (v === null || !validHoribaChannelVal(k, v)) {
+    showToast('Valore fuori scala per la casella selezionata', 'Tocca prima la casella Horiba desiderata sotto e poi il numero.', true);
+    return;
+  }
+  appState.horiba[k] = v;
+  horibaPhotoState.extracted[k] = v;
+  saveActiveSessionToLocal();
   const order = ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'];
   const nextIdx = (order.indexOf(k) + 1) % order.length;
   horibaPhotoState.activeTargetKey = order[nextIdx];
+  horibaPhotoState.statusType = 'ok';
+  horibaPhotoState.statusMsg = `✅ Valore ${fmtIt(v, 2).replace(/,00$/, '')} inserito direttamente nella casella Horiba!`;
   renderSheet();
 }
 
 function assignDetectedInPg350Order() {
   const nums = horibaPhotoState.detectedNums;
   const order = ['ppm_nox', 'ppm_so2', 'ppm_co', 'co2_mis', 'o2_mis'];
+  const mapped = {};
   let k = 0;
   for (let i = 0; i < nums.length && k < order.length; i++) {
     const v = clampHoribaPhotoVal(nums[i]);
     if (validHoribaChannelVal(order[k], v)) {
-      horibaPhotoState.extracted[order[k]] = v;
+      mapped[order[k]] = v;
       k++;
     }
   }
-  renderSheet();
-}
-
-function applyHoribaPhotoValues() {
-  const keys = ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'];
-  if (horibaPhotoState.detectedNoMode === 'NO' || horibaPhotoState.detectedNoMode === 'NOx') {
-    appState.horiba.param_no = horibaPhotoState.detectedNoMode;
+  const cnt = commitHoribaDirectReadings(mapped, horibaPhotoState.detectedNoMode, true);
+  if (cnt > 0) {
+    horibaPhotoState.statusType = 'ok';
+    horibaPhotoState.statusMsg = `✅ Inseriti direttamente ${cnt} canali nell'ordine PG-350 nelle caselle Horiba!`;
   }
-  let applied = 0;
-  keys.forEach(k => {
-    const rawExt = horibaPhotoState.extracted[k];
-    if (rawExt === '' || rawExt === null || rawExt === undefined) return;
-    const v = clampHoribaPhotoVal(numOrNull(rawExt));
-    if (v !== null && validHoribaChannelVal(k, v)) {
-      appState.horiba[k] = v;
-      applied++;
-    }
-  });
-  if (applied === 0) {
-    showToast('Nessun valore da applicare', 'Cattura il display o inserisci almeno un valore valido.', true);
-    return;
-  }
-  saveActiveSessionToLocal();
-  const modeMsg = (appState.horiba.param_no === 'NO')
-    ? ' • Modalità NO (PM 30,01) attiva'
-    : ' • Modalità NOx (PM 46,00) attiva';
-  resetHoribaPhotoState();
   renderSheet();
-  showToast('✅ Dati Horiba applicati', `Trasferiti ${applied} canali${modeMsg}.`);
 }
 
 async function startFieldPhotoCamera() {
@@ -5245,7 +5281,7 @@ function renderGuidaUnified(root, c) {
         </div>
         <div class="panel-box">
           <h3>📦 Copia Offline &amp; Diagnostica</h3>
-          <p>Scarica il file autonomo <code>EmiCheck_offline.html</code> oppure riesegui i 14 test di verifica su formule, IA senza chiavi, compressione foto WebP post-OCR e limite di 10 MB.</p>
+          <p>Scarica il file autonomo <code>EmiCheck_offline.html</code> oppure riesegui i 15 test di verifica su formule, compilazione diretta Horiba senza conferma, IA senza chiavi, WebP e limite di 10 MB.</p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
             <button type="button" class="btn-tool primary" onclick="downloadStandaloneHTML()">⬇ Scarica EmiCheck_offline.html</button>
             <button type="button" class="btn-tool test-ok" onclick="runSelfTests(true)">▶ Riesegui Auto-Test (${passedCount}/${lastTestResults.length})</button>
@@ -5284,7 +5320,7 @@ function renderGuidaUnified(root, c) {
         <tr class="row-odd">
           <td class="c-surface lbl-calc">IA Locale Senza Chiavi &amp; NO/NOx</td>
           <td class="cell-input">🧠 Zero Chiavi</td>
-          <td class="c-surface lbl-in">Combina <strong>PaddleOCR PP-OCRv6 ONNX</strong> + Motore Neurale Hardware senza alcuna chiave API: preleva <strong>solo il numero tra analita e unità</strong> (<code>ppm</code> / <code>vol%</code>), imposta i <strong>negativi a 0</strong> e commuta in automatico <strong>NO (PM 30,01) / NOx (PM 46,00)</strong>.</td>
+          <td class="c-surface lbl-in">Combina <strong>PaddleOCR PP-OCRv6 ONNX</strong> + Motore Neurale Hardware senza alcuna chiave API: inserisce <strong>direttamente i valori nelle caselle dell'operatore senza chiedere conferma</strong>, prelevando solo il numero tra analita e unità (<code>ppm</code> / <code>vol%</code>), azzerando i negativi e commutando <strong>NO (PM 30,01) / NOx (PM 46,00)</strong>.</td>
         </tr>
 
         ${rowSep()}
@@ -5540,23 +5576,23 @@ function renderSheet() {
     const isO2Off = (h.rif_o2_globale === 'OFF');
     const ps = horibaPhotoState;
 
-    const chipsHtml = ps.detectedNums.length ? `
-      <div class="horiba-chip-bar">
-        <span><strong>Numeri rilevati</strong> (tocca una casella sotto e poi il numero):</span>
-        ${ps.detectedNums.map(n => `<button type="button" class="horiba-num-chip" onclick="assignHoribaChipNumber(${n})">${escHtml(fmtIt(n, 2).replace(/,00$/, ''))}</button>`).join('')}
-        ${ps.detectedNums.length >= 3 ? `<button type="button" class="btn-tool test-ok" style="font-size:11px;padding:3px 8px;" onclick="assignDetectedInPg350Order()" title="Assegna i numeri nell'ordine NO/NOx, SO2, CO, CO2, O2">⚡ Ordine PG-350</button>` : ''}
-      </div>` : '';
-
     const isNoMode = c.horiba.is_no_mode;
     const noLbl    = c.horiba.no_lbl;
-    const previewNoLbl = ps.detectedNoMode || noLbl;
-    const exFields = [
-      ['o2_mis',  '% O2 estratto',                '0.01'],
-      ['co2_mis', '% CO2 estratto',               '0.01'],
-      ['ppm_co',  'ppm CO estratto',              '0.1'],
-      ['ppm_nox', `ppm ${previewNoLbl} estratto`, '0.1'],
-      ['ppm_so2', 'ppm SO2 estratto',             '0.1']
+    const targetPills = [
+      ['o2_mis', '% O2'],
+      ['co2_mis', '% CO2'],
+      ['ppm_co', 'CO'],
+      ['ppm_nox', noLbl],
+      ['ppm_so2', 'SO2']
     ];
+    const chipsHtml = ps.detectedNums.length ? `
+      <div class="horiba-chip-bar">
+        <span><strong>Correzione rapida diretta</strong> (scegli casella e tocca il numero):</span>
+        ${targetPills.map(([tk, tlbl]) => `<button type="button" data-tkey="${tk}" class="btn-tool horiba-target-pill ${ps.activeTargetKey === tk ? 'test-ok' : ''}" style="font-size:11px;padding:3px 7px;" onclick="setHoribaActiveTarget('${tk}', true)">${escHtml(tlbl)}</button>`).join('')}
+        <span style="opacity:0.45;">|</span>
+        ${ps.detectedNums.map(n => `<button type="button" class="horiba-num-chip" onclick="assignHoribaChipNumber(${n})">${escHtml(fmtIt(n, 2).replace(/,00$/, ''))}</button>`).join('')}
+        ${ps.detectedNums.length >= 3 ? `<button type="button" class="btn-tool test-ok" style="font-size:11px;padding:3px 8px;" onclick="assignDetectedInPg350Order()" title="Inserisce direttamente i numeri nell'ordine NO/NOx, SO2, CO, CO2, O2">⚡ Ordine PG-350</button>` : ''}
+      </div>` : '';
 
     const hasFrame = !!ps.displayCanvas;
     const curPhotoFmt = getPhotoFormatInfo(ps.capturedPhotoUrl);
@@ -5626,32 +5662,13 @@ function renderSheet() {
           </div>
         </td>
       </tr>
-      ${exFields.map(([k, lbl, stp], idx) => `
-      <tr class="${idx % 2 === 0 ? 'row-odd' : 'row-even'}">
-        <td class="c-surface lbl-in">${escHtml(lbl)}</td>
-        <td class="cell-input">
-          <input type="number" inputmode="decimal" step="${stp}" value="${escHtml(ps.extracted[k] ?? '')}"
-            class="${ps.activeTargetKey === k ? 'horiba-target-active' : ''}"
-            placeholder="Non rilevato" aria-label="${escHtml(lbl)}"
-            onfocus="setHoribaActiveTarget('${k}')"
-            onchange="updateHoribaExtractedField('${k}', this.value)" />
-        </td>
-        <td class="c-surface note-cell">${ps.extracted[k] !== '' ? (k === 'ppm_nox' && ps.detectedNoMode === 'NO' ? 'Rilevato NO a schermo → imposta casella ppm NO (PM 30,01)' : 'Tra analita e unità (negativi → 0) • Pronto da applicare') : 'Vuoto = mantiene il valore attuale'}</td>
-      </tr>`).join('')}
       <tr class="row-odd">
-        <td class="c-surface lbl-in">SCANSIONA / INCOLLA TESTO (OFFLINE)</td>
+        <td class="c-surface lbl-in">SCANSIONA / INCOLLA TESTO (DIRETTO)</td>
         <td class="cell-input">
-          <input type="text" value="${escHtml(ps.pasteText)}" placeholder="Incolla o Scansiona testo..."
+          <input type="text" id="horiba-paste-input" value="${escHtml(ps.pasteText)}" placeholder="Incolla o Scansiona testo..."
             aria-label="Incolla o scansiona testo Horiba" oninput="handleHoribaLiveTextPaste(this.value)" />
         </td>
-        <td class="c-surface note-cell">Compatibile offline con "Scansiona testo" nativo della tastiera smartphone</td>
-      </tr>
-      <tr class="row-summary">
-        <td class="lbl-sum">CONFERMA LETTURE</td>
-        <td class="cell-action">
-          <button type="button" class="btn-tool primary met-full-btn" onclick="applyHoribaPhotoValues()" ${ps.busy ? 'disabled' : ''}>✓ Applica a Horiba</button>
-        </td>
-        <td class="note-sum">Compila i canali Horiba e chiude il lettore liberando la RAM</td>
+        <td class="c-surface note-cell">Inserisce direttamente i dati nelle caselle sotto (compatibile con "Scansiona testo" tastiera)</td>
       </tr>`;
 
     const noteNoRif = isNoMode
@@ -5673,17 +5690,17 @@ function renderSheet() {
                 ${ps.open ? '✕ Chiudi Lettore Foto' : '🧠 Leggi da Foto / Display (IA Senza Chiavi)'}
               </button>
             </td>
-            <td class="note-sum">Preleva solo il valore tra analita e unità, azzera i negativi e riconosce NO / NOx</td>
+            <td class="note-sum">Compila direttamente le caselle sotto senza conferma (tra analita e unità, negativi → 0, auto NO/NOx)</td>
           </tr>
           ${photoPanelHtml}
           ${rowSelect(false, 'RIFERIMENTO O2 GLOBALE (ON/OFF)', 'horiba', 'rif_o2_globale', h.rif_o2_globale, ['ON', 'OFF'], isO2Off ? 'OFF = usa tenore di O2 misurato' : 'ON = normalizza concentrazioni a O2 rif.', { greyWhenOff: true })}
           ${rowInputNum(true,  'VALORE O2 RIFERIMENTO (%)', 'horiba', 'o2_rif', h.o2_rif, 'Tenore O2 di riferimento normativo (0–20,9%)', { blocked: isO2Off, step: '0.1', warnIfEmpty: true })}
-          ${rowInputNum(false, '% O2 (secco) manuale/misurato', 'horiba', 'o2_mis', h.o2_mis, 'UNI EN 14789:2017 (% vol. secco misurato)', { step: '0.01' })}
-          ${rowInputNum(true,  '% CO2 (secco)', 'horiba', 'co2_mis', h.co2_mis, 'UNI ISO 12039:2019 (% vol. secco)', { step: '0.01' })}
-          ${rowInputNum(false, 'ppm CO', 'horiba', 'ppm_co', h.ppm_co, 'UNI EN 15058:2017 (lettura secca)', { step: '0.1' })}
+          ${rowInputNum(false, '% O2 (secco) manuale/misurato', 'horiba', 'o2_mis', h.o2_mis, 'UNI EN 14789:2017 (% vol. secco misurato)', { step: '0.01', onFocus: ps.open ? "setHoribaActiveTarget('o2_mis')" : '', inputClass: (ps.open && ps.detectedNums.length > 0 && ps.activeTargetKey === 'o2_mis') ? 'horiba-target-active' : '' })}
+          ${rowInputNum(true,  '% CO2 (secco)', 'horiba', 'co2_mis', h.co2_mis, 'UNI ISO 12039:2019 (% vol. secco)', { step: '0.01', onFocus: ps.open ? "setHoribaActiveTarget('co2_mis')" : '', inputClass: (ps.open && ps.detectedNums.length > 0 && ps.activeTargetKey === 'co2_mis') ? 'horiba-target-active' : '' })}
+          ${rowInputNum(false, 'ppm CO', 'horiba', 'ppm_co', h.ppm_co, 'UNI EN 15058:2017 (lettura secca)', { step: '0.1', onFocus: ps.open ? "setHoribaActiveTarget('ppm_co')" : '', inputClass: (ps.open && ps.detectedNums.length > 0 && ps.activeTargetKey === 'ppm_co') ? 'horiba-target-active' : '' })}
           ${rowSelect(true,  'PARAMETRO OSSIDI DI AZOTO', 'horiba', 'param_no', h.param_no, ['NOx', 'NO'], isNoMode ? 'NO a schermo: calcoli adeguati a Monossido di Azoto (PM 30,01 g/mol)' : 'NOx a schermo: calcoli espressi come NO2 (PM 46,00 g/mol)')}
-          ${rowInputNum(false, `ppm ${noLbl}`, 'horiba', 'ppm_nox', h.ppm_nox, isNoMode ? 'UNI EN 14792:2017 — Monossido di azoto NO (PM 30,01 • lettura secca)' : 'UNI EN 14792:2017 — Ossidi di azoto NOx (PM 46,00 come NO2 • lettura secca)', { step: '0.1' })}
-          ${rowInputNum(true,  'ppm SO2', 'horiba', 'ppm_so2', h.ppm_so2, 'UNI EN 14791:2017 / UNI 10393', { step: '0.1' })}
+          ${rowInputNum(false, `ppm ${noLbl}`, 'horiba', 'ppm_nox', h.ppm_nox, isNoMode ? 'UNI EN 14792:2017 — Monossido di azoto NO (PM 30,01 • lettura secca)' : 'UNI EN 14792:2017 — Ossidi di azoto NOx (PM 46,00 come NO2 • lettura secca)', { step: '0.1', onFocus: ps.open ? "setHoribaActiveTarget('ppm_nox')" : '', inputClass: (ps.open && ps.detectedNums.length > 0 && ps.activeTargetKey === 'ppm_nox') ? 'horiba-target-active' : '' })}
+          ${rowInputNum(true,  'ppm SO2', 'horiba', 'ppm_so2', h.ppm_so2, 'UNI EN 14791:2017 / UNI 10393', { step: '0.1', onFocus: ps.open ? "setHoribaActiveTarget('ppm_so2')" : '', inputClass: (ps.open && ps.detectedNums.length > 0 && ps.activeTargetKey === 'ppm_so2') ? 'horiba-target-active' : '' })}
 
           ${rowSecHdr('2. CONCENTRAZIONI HORIBA (mg/Nm3 SECCO)')}
           ${rowSummary('mg/Nm3 CO rif./corr. O2', fmtIt(c.horiba.co_rif, 1), isO2Off ? 'A O2 misurato (Rif. O2 OFF)' : 'Corretto a O2 di riferimento', 'val-sum')}
@@ -6391,6 +6408,19 @@ function runSelfTests(notifyUser = false) {
     name: '14. IA Senza Chiavi (Riallineamento 2D) + Foto WebP Post-OCR & JSON Puro',
     pass: near(pRebuilt.found.o2_mis, 1.21, 1e-4) && near(pRebuilt.found.ppm_so2, 0.0, 1e-4) && encodedArchUrl.startsWith('data:image/') && (archFmt.label === 'WEBP' || archFmt.label === 'JPG') && sessionIsPlainJson && !document.getElementById('gemini-api-key-input'),
     detail: `2D→O2=1,21%, SO2=0 • Foto=${archFmt.label} (${fmtBytesIt(encodedArchUrl.length)} vs JPG ${fmtBytesIt(jpegRefLen)}) • JSON sessione=${fmtBytesIt(utf8ByteLength(sessionJsonSample))}`
+  });
+
+  // T15: Inserimento Diretto nelle Caselle Operatore Horiba Senza Conferma Intermedia
+  const directState = cloneObj(TEST_BASE_STATE);
+  directState.horiba = cloneObj(DEFAULT_STATE.horiba);
+  const directParsed = parseHoribaText(pg350MeasScreen);
+  const directCnt = commitHoribaDirectReadings(directParsed.found, directParsed.noMode, false, directState.horiba);
+  const rDirect = computeAll(directState);
+  const noConfirmFn = (typeof window.applyHoribaPhotoValues === 'undefined');
+  results.push({
+    name: '15. Compilazione Diretta Caselle Operatore Horiba (Zero Conferma)',
+    pass: directCnt === 5 && directState.horiba.param_no === 'NO' && near(directState.horiba.o2_mis, 0.78, 1e-4) && near(directState.horiba.co2_mis, 0.32, 1e-4) && near(directState.horiba.ppm_co, 133.2, 1e-3) && near(directState.horiba.ppm_nox, 449.8, 1e-3) && near(directState.horiba.ppm_so2, 58.9, 1e-3) && near(rDirect.horiba.nox_raw, 449.8 * 30.01 / 22.414, 1e-2) && noConfirmFn,
+    detail: `5/5 caselle compilate direttamente (O2=0,78% • CO2=0,32% • CO=133,2 • NO=449,8→${fmtIt(rDirect.horiba.nox_raw,1)} mg/Nm³ • SO2=58,9)`
   });
 
   lastTestResults = results;
