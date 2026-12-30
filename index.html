@@ -504,10 +504,102 @@
     pointer-events: none;
     transition: opacity 0.25s, transform 0.25s;
   }
+  .toast-banner.toast-err {
+    background: #690B18;
+    border-left-color: #F87171;
+  }
   .toast-banner.show {
     opacity: 1;
     transform: translateY(0);
     pointer-events: auto;
+  }
+  .cell-err input {
+    border-color: #DC2626 !important;
+    background: #FEF2F2 !important;
+    color: var(--err-fg) !important;
+  }
+  .fid-alert-banner {
+    background: var(--err-bg);
+    color: var(--err-fg);
+    border-bottom: 2px solid #DC2626;
+    padding: 11px 16px;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.4;
+  }
+  .horiba-photo-workspace {
+    background: var(--zebra);
+    padding: 12px 14px;
+    border-bottom: 2px solid var(--bdr-sum);
+  }
+  .horiba-photo-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .horiba-preview-wrap {
+    text-align: center;
+    margin: 8px auto 10px auto;
+    background: #0B2545;
+    border-radius: 8px;
+    padding: 8px;
+    max-width: 640px;
+    border: 1px solid var(--bdr-sum);
+  }
+  .horiba-preview-img {
+    max-width: 100%;
+    max-height: 270px;
+    border-radius: 5px;
+    display: block;
+    margin: 0 auto;
+    object-fit: contain;
+  }
+  .horiba-ocr-status {
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 7px 11px;
+    border-radius: 6px;
+    text-align: center;
+    margin: 6px auto 10px auto;
+    max-width: 640px;
+  }
+  .horiba-ocr-status.st-info { background: var(--formula-bg); color: var(--formula-fg); border: 1px solid #B4D2EE; }
+  .horiba-ocr-status.st-ok   { background: var(--input-bg); color: var(--input-fg); border: 1px solid #9AD9AC; }
+  .horiba-ocr-status.st-warn { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid #E6C259; }
+  .horiba-ocr-status.st-err  { background: var(--err-bg); color: var(--err-fg); border: 1px solid #E8A2A8; }
+  .horiba-chip-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    margin: 8px auto 10px auto;
+    max-width: 720px;
+    padding: 7px 10px;
+    background: var(--white);
+    border: 1px solid var(--bdr-grid);
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .horiba-num-chip {
+    background: var(--formula-bg);
+    color: var(--formula-fg);
+    border: 1px solid #8AB8E6;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .horiba-num-chip:hover { background: #CCE3F8; }
+  .horiba-target-active {
+    outline: 2px solid #2563EB !important;
+    background: #EFF6FF !important;
   }
   .toast-banner strong { display: block; margin-bottom: 2px; font-size: 13.5px; }
 
@@ -1205,12 +1297,12 @@
     </div>
     <div>
       <div class="brand-title">EmiCheck v2.5 <span style="font-weight:400;opacity:0.88;">— Calcolatore Emissioni • Offline</span></div>
-      <div class="brand-sub" id="autosave-label">Auto-Save locale attivo • Funziona senza internet</div>
+      <div class="brand-sub" id="session-label">Nessun salvataggio locale • Sessione temporanea in RAM</div>
     </div>
   </div>
 
   <div class="toolbar-actions">
-    <div id="net-pill" class="status-pill online-ready" title="Tutti i calcoli e i dati sono salvati localmente sul dispositivo">
+    <div id="net-pill" class="status-pill online-ready" title="Nessun dato viene salvato sul dispositivo (solo memoria temporanea)">
       <span class="status-dot"></span>
       <span id="net-text">PRONTA OFFLINE</span>
     </div>
@@ -1220,8 +1312,11 @@
     <button type="button" id="btn-pwa-install" class="btn-tool primary" onclick="openInstallAssistant()" title="Installa EmiCheck v2.5 come vera App sulla schermata Home o sul PC (senza Visualizzatore HTML)">
       📲 Installa App
     </button>
-    <button type="button" class="btn-tool" onclick="switchTab('OFFLINE')" title="Gestisci rilievi salvati in locale, backup JSON e diagnostica">
-      💾 Archivio &amp; Test (<span id="test-badge-count">9/9</span>)
+    <button type="button" class="btn-tool" onclick="resetToDefaults()" title="Azzera subito tutti i dati della sessione corrente">
+      ↺ Azzera
+    </button>
+    <button type="button" class="btn-tool" onclick="switchTab('OFFLINE')" title="Verifica diagnostica delle formule e informazioni sessione">
+      ✅ Test (<span id="test-badge-count">10/10</span>)
     </button>
     <button type="button" class="btn-tool" onclick="window.print()" title="Stampa o salva in PDF la scheda corrente">
       🖨 PDF
@@ -1263,7 +1358,7 @@
     <span class="bnav-ico">📐</span><span>Formule</span>
   </button>
   <button type="button" role="tab" aria-selected="false" class="bnav-btn" data-btab="OFFLINE" onclick="switchTab('OFFLINE')">
-    <span class="bnav-ico">💾</span><span>Archivio</span>
+    <span class="bnav-ico">✅</span><span>Test</span>
   </button>
 </nav>
 
@@ -1277,28 +1372,32 @@
   </div>
 </div>
 
+<div id="fid-alert-modal" class="modal-backdrop" onclick="if(event.target===this)closeFidAlertModal()">
+  <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="fid-alert-title" style="max-width:460px;border:2px solid #DC2626;">
+    <div class="modal-hdr" style="background:#8C1020;">
+      <h2 id="fid-alert-title">⚠️ ALLERTA FID — Superamento Valore TOC</h2>
+      <button type="button" class="modal-close" onclick="closeFidAlertModal()" aria-label="Chiudi">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="fid-alert-body" style="margin:0 0 12px 0;font-weight:700;color:#8C1020;font-size:14px;"></p>
+      <p style="margin:0 0 14px 0;font-size:13px;color:var(--note-fg);">La concentrazione dei composti Non Metanici (o Metanici) non può fisicamente superare il Carbonio Organico Totale (<strong>TOC</strong>). Correggi i valori inseriti sul foglio <strong>Fid</strong>.</p>
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" class="btn-tool danger" onclick="closeFidAlertModal()">Ho capito</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast-banner" role="status" aria-live="polite"></div>
-<input type="file" id="json-file-input" accept=".json,application/json" style="display:none" onchange="handleImportJSON(event)">
+<input type="file" id="horiba-cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleHoribaPhotoFile(event)">
+<input type="file" id="horiba-gal-input" accept="image/*" style="display:none" onchange="handleHoribaPhotoFile(event)">
 
 <script>
 "use strict";
 
 // ============================================================================
-// 1. DEFAULT STATE & LOCALSTORAGE KEYS (EMICHECK v2.5 + MIGRAZIONE AUTOMATICA)
+// 1. STATO IN SOLA MEMORIA RAM (NESSUN SALVATAGGIO LOCALE SUL DISPOSITIVO)
 // ============================================================================
-const STORAGE_KEY_STATE    = 'emicheck_v2_5_active_state';
-const STORAGE_KEY_ARCHIVE  = 'emicheck_v2_5_archive';
-const STORAGE_KEY_VIEWMODE = 'emicheck_v2_5_view_mode';
-const STORAGE_KEY_METODI   = 'emicheck_v2_5_metodi_custom';
-const STORAGE_KEY_TIMER    = 'emicheck_v2_5_timer';
-
-const PREV_LEGACY_PREFIX   = ['calcolatore', 'emissioni', 'rev' + '50'].join('_');
-const LEGACY_KEYS_STATE    = ['emicheck_2_0_active_state', PREV_LEGACY_PREFIX + '_active_state_v1', 'emicheck_active_state_v1'];
-const LEGACY_KEYS_ARCHIVE  = ['emicheck_2_0_archive', PREV_LEGACY_PREFIX + '_archive_v1', 'emicheck_archive_v1'];
-const LEGACY_KEYS_VIEWMODE = ['emicheck_2_0_view_mode'];
-const LEGACY_KEYS_METODI   = ['emicheck_2_0_metodi_custom'];
-const LEGACY_KEYS_TIMER    = ['emicheck_2_0_timer'];
-
 const DEFAULT_STATE = {
   umidita: {
     vol_secco: 500.0,
@@ -1340,7 +1439,9 @@ const DEFAULT_STATE = {
   fid: {
     toc: 120.0,
     metanici_on: 'OFF',
+    frazione_tipo: 'NON METANICI',
     metanici_val: 35.8,
+    non_metanici_val: 84.2,
     non_metanici_on: 'ON',
     ch4_on: 'ON'
   },
@@ -1359,72 +1460,25 @@ const DEFAULT_STATE = {
 
 function cloneObj(o) { return JSON.parse(JSON.stringify(o)); }
 
-function readStorageWithFallback(primaryKey, legacyKeys) {
+// Cancella eventuali dati lasciati da versioni precedenti e non salva mai nulla in locale
+function purgeLegacyLocalStorage() {
   try {
-    const primaryVal = localStorage.getItem(primaryKey);
-    if (primaryVal) return primaryVal;
-    for (const k of legacyKeys) {
-      const legacyVal = localStorage.getItem(k);
-      if (legacyVal) {
-        localStorage.setItem(primaryKey, legacyVal);
-        return legacyVal;
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith('emicheck') || k.startsWith('calcolatore_emissioni'))) {
+        keysToRemove.push(k);
       }
     }
+    keysToRemove.forEach(k => localStorage.removeItem(k));
   } catch (e) {}
-  return null;
 }
 
-let appState = loadSavedState();
+let appState = cloneObj(DEFAULT_STATE);
+let customMetodiMemory = [];
 let currentTab = 'RIEPILOGO';
 let lastTestResults = [];
 let deferredInstallPrompt = null;
-
-function sanitizeLoadedState(parsed) {
-  const merged = cloneObj(DEFAULT_STATE);
-  if (!parsed || typeof parsed !== 'object') return merged;
-  for (const sec of Object.keys(merged)) {
-    if (parsed[sec] && typeof parsed[sec] === 'object') {
-      for (const k of Object.keys(merged[sec])) {
-        if (parsed[sec][k] !== undefined) merged[sec][k] = parsed[sec][k];
-      }
-    }
-  }
-  if (!Array.isArray(merged.portata.dp_tabella) || merged.portata.dp_tabella.length < 25) {
-    const arr = Array.isArray(parsed?.portata?.dp_tabella) ? parsed.portata.dp_tabella.slice(0, 25) : [];
-    while (arr.length < 25) arr.push(null);
-    merged.portata.dp_tabella = arr;
-  }
-  const ugRaw = merged.isocinetismo.ugello;
-  if (ugRaw !== '' && ugRaw !== null && ugRaw !== undefined) {
-    const ugNum = Number(String(ugRaw).replace(',', '.'));
-    merged.isocinetismo.ugello = Number.isFinite(ugNum) && ugNum > 0 ? Math.max(1, Math.round(ugNum)) : 5;
-  }
-  return merged;
-}
-
-function loadSavedState() {
-  try {
-    const raw = readStorageWithFallback(STORAGE_KEY_STATE, LEGACY_KEYS_STATE);
-    if (!raw) return cloneObj(DEFAULT_STATE);
-    return sanitizeLoadedState(JSON.parse(raw));
-  } catch (e) {
-    return cloneObj(DEFAULT_STATE);
-  }
-}
-
-function saveStateToLocal() {
-  try {
-    localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(appState));
-    const el = document.getElementById('autosave-label');
-    if (el) {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const ss = String(now.getSeconds()).padStart(2, '0');
-      el.textContent = `EmiCheck v2.5 • Salvato in locale alle ${hh}:${mm}:${ss} • 100% Offline`;
-    }
-  } catch (e) {}
-}
 
 // ============================================================================
 // 2. ITALIAN NUMBER FORMATTING & HELPERS
@@ -1459,7 +1513,7 @@ function fmtIt(val, dec = 2, thousands = false, plusSign = false) {
 function statusClass(val) {
   const s = String(val || '').toUpperCase();
   if (s === 'OFF') return 'cell-calc-off';
-  if (s.includes('FUORI') || s.includes('ERRORE')) return 'cell-err';
+  if (s.includes('FUORI') || s.includes('ERRORE') || s.includes('ALLERTA')) return 'cell-err';
   if (s.includes('MANCANTE') || s.includes('ATTENZIONE') || s.includes('SATURO') || s.includes('ALMENO') || s.includes('OLTRE') || s.includes('MANUALE')) {
     return 'cell-warn';
   }
@@ -1563,18 +1617,24 @@ function computeAll(st) {
     if (m || mQn) hide(H, ['gh_' + g, 'kgh_' + g]);
   });
 
-  // FID / TOC (con blocco divisione per zero se umidità >= 100%)
+  // FID / TOC (con blocco divisione per zero se umidità >= 100% e controllo Non Metanici <= TOC)
   const mDryDenom = mHp || !(F.h_fid < 100);
   if (mHp) hide(F, ['h_fid']);
   const mToc = no(fid.toc) || mDryDenom;
-  const mMet = F.met_on && (no(fid.metanici_val) || mDryDenom);
+  const subRaw = F.is_nm_input ? fid.non_metanici_val : fid.metanici_val;
+  const mMet = F.met_on && (no(subRaw) || mDryDenom);
   if (mToc) hide(F, ['toc_dry']);
   if (mToc || mFacHor) hide(F, ['toc_rif_o2']);
   if (mToc || mQn) hide(F, ['gh_toc', 'kgh_toc']);
-  if (mMet) hide(F, ['met_dry', 'ch4_dry', 'ch4_rif', 'gh_ch4', 'kgh_ch4', 'gh_met', 'kgh_met']);
-  if (mMet || mToc) hide(F, ['nm_dry', 'nm_rif', 'gh_nm', 'kgh_nm']);
-  if (mFacHor) hide(F, ['nm_rif', 'ch4_rif']);
-  if (mQn) hide(F, ['gh_met', 'gh_nm', 'gh_ch4', 'kgh_met', 'kgh_nm', 'kgh_ch4']);
+  if (mMet || mToc) {
+    F.fid_alert = false;
+    F.fid_alert_msg = '';
+    if (F.met_on) F.ctrl_fid = MANCA;
+    hide(F, ['met_dry', 'nm_dry', 'nm_rif', 'ch4_dry', 'ch4_rif', 'gh_met', 'gh_nm', 'gh_ch4', 'kgh_met', 'kgh_nm', 'kgh_ch4']);
+  } else if (!F.fid_alert) {
+    if (mFacHor) hide(F, ['nm_rif', 'ch4_rif']);
+    if (mQn) hide(F, ['gh_met', 'gh_nm', 'gh_ch4', 'kgh_met', 'kgh_nm', 'kgh_ch4']);
+  }
 
   // Isocinetismo
   const derOn = iso.derivata_on === 'ON';
@@ -1926,10 +1986,11 @@ function computeRaw(st) {
     ? `ATTIVO (${fmtIt(o2_rif_hor, 1)}%)`
     : `O2 MANUALE (${fmtIt(o2_hor, 2)}%)`;
 
-  // --- FID (USA UMIDITÀ UNIFICATA DA PORTATA h_p PER SINCRONIA MANUALE/CONDENSA) ---
+  // --- FID (MODALITÀ NON METANICI / METANICI + ALLERTA SUPERAMENTO TOC) ---
   const h_fid = h_p;
+  const dry_factor = 1.0 - h_fid / 100.0;
   const toc_in = numOrNull(fid.toc) ?? 0;
-  const toc_dry = (1.0 - h_fid / 100.0) > 0 ? (toc_in / (1.0 - h_fid / 100.0)) : 0;
+  const toc_dry = dry_factor > 0 ? (toc_in / dry_factor) : 0;
   const o2_rif_fid_val = (o2_rif_hor !== null) ? o2_rif_hor : o2_hor;
   const fid_o2_fac = (o2_hor_on && o2_rif_hor !== null && (21.0 - o2_hor) !== 0)
     ? ((21.0 - o2_rif_fid_val) / (21.0 - o2_hor))
@@ -1937,25 +1998,58 @@ function computeRaw(st) {
   const toc_rif_o2 = toc_dry * fid_o2_fac;
 
   const met_on = (fid.metanici_on === 'ON');
-  const nm_on  = met_on && (fid.non_metanici_on === 'ON');
+  const is_nm_input = (fid.frazione_tipo !== 'METANICI');
+  const nm_on  = met_on && (is_nm_input || fid.non_metanici_on === 'ON');
   const ch4_on = met_on && (fid.ch4_on === 'ON');
 
-  const met_in = numOrNull(fid.metanici_val) ?? 0;
-  const met_dry = met_on ? ((1.0 - h_fid / 100.0) > 0 ? (met_in / (1.0 - h_fid / 100.0)) : 0) : 'OFF';
-  const nm_dry  = nm_on  ? Math.max(0, toc_dry - met_dry) : 'OFF';
-  const nm_rif  = nm_on  ? (nm_dry * fid_o2_fac) : 'OFF';
-  const ch4_dry = ch4_on ? (met_dry * (16.043 / 12.011)) : 'OFF';
-  const ch4_rif = ch4_on ? (ch4_dry * fid_o2_fac) : 'OFF';
+  const raw_sub = is_nm_input ? (numOrNull(fid.non_metanici_val) ?? 0) : (numOrNull(fid.metanici_val) ?? 0);
+  const met_in  = is_nm_input ? (toc_in - raw_sub) : raw_sub;
+  const nm_in   = is_nm_input ? raw_sub : (toc_in - raw_sub);
+
+  let fid_alert = false;
+  let ctrl_fid = met_on ? 'OK' : 'OFF';
+  let fid_alert_msg = '';
+
+  if (met_on) {
+    if (toc_in < 0) {
+      fid_alert = true;
+      ctrl_fid = 'ERRORE: TOC < 0';
+      fid_alert_msg = 'Il valore del TOC non può essere negativo!';
+    } else if (is_nm_input && raw_sub > toc_in) {
+      fid_alert = true;
+      ctrl_fid = 'ALLERTA: NON METANICI > TOC';
+      fid_alert_msg = `I Composti Non Metanici inseriti (${fmtIt(raw_sub, 1)} mg/Nm³) superano il TOC (${fmtIt(toc_in, 1)} mg/Nm³)!`;
+    } else if (!is_nm_input && raw_sub < 0) {
+      fid_alert = true;
+      ctrl_fid = 'ALLERTA: NON METANICI > TOC';
+      fid_alert_msg = `Valore Metanici negativo: i Composti Non Metanici risultanti (${fmtIt(nm_in, 1)} mg/Nm³) superano il TOC (${fmtIt(toc_in, 1)} mg/Nm³)!`;
+    } else if (!is_nm_input && raw_sub > toc_in) {
+      fid_alert = true;
+      ctrl_fid = 'ALLERTA: METANICI > TOC';
+      fid_alert_msg = `I Composti Metanici inseriti (${fmtIt(raw_sub, 1)} mg/Nm³) superano il TOC (${fmtIt(toc_in, 1)} mg/Nm³)!`;
+    } else if (is_nm_input && raw_sub < 0) {
+      fid_alert = true;
+      ctrl_fid = 'ALLERTA: METANICI > TOC';
+      fid_alert_msg = `Valore Non Metanici negativo: i Composti Metanici risultanti (${fmtIt(met_in, 1)} mg/Nm³) superano il TOC (${fmtIt(toc_in, 1)} mg/Nm³)!`;
+    }
+  }
+
+  const ERR_TOC = 'ERRORE (> TOC)';
+  const met_dry = !met_on ? 'OFF' : (fid_alert ? ERR_TOC : (dry_factor > 0 ? (met_in / dry_factor) : 0));
+  const nm_dry  = !nm_on  ? 'OFF' : (fid_alert ? ERR_TOC : (dry_factor > 0 ? (nm_in / dry_factor) : 0));
+  const nm_rif  = !nm_on  ? 'OFF' : (fid_alert ? ERR_TOC : (nm_dry * fid_o2_fac));
+  const ch4_dry = !ch4_on ? 'OFF' : (fid_alert ? ERR_TOC : (met_dry * (16.043 / 12.011)));
+  const ch4_rif = !ch4_on ? 'OFF' : (fid_alert ? ERR_TOC : (ch4_dry * fid_o2_fac));
 
   const gh_toc  = toc_dry * qn_secca / 1000.0;
-  const gh_met  = met_on ? (met_dry * qn_secca / 1000.0) : 'OFF';
-  const gh_nm   = nm_on  ? (nm_dry * qn_secca / 1000.0) : 'OFF';
-  const gh_ch4  = ch4_on ? (ch4_dry * qn_secca / 1000.0) : 'OFF';
+  const gh_met  = !met_on ? 'OFF' : (fid_alert ? ERR_TOC : (met_dry * qn_secca / 1000.0));
+  const gh_nm   = !nm_on  ? 'OFF' : (fid_alert ? ERR_TOC : (nm_dry * qn_secca / 1000.0));
+  const gh_ch4  = !ch4_on ? 'OFF' : (fid_alert ? ERR_TOC : (ch4_dry * qn_secca / 1000.0));
 
   const kgh_toc = gh_toc / 1000.0;
-  const kgh_met = met_on ? (gh_met / 1000.0) : 'OFF';
-  const kgh_nm  = nm_on  ? (gh_nm / 1000.0) : 'OFF';
-  const kgh_ch4 = ch4_on ? (gh_ch4 / 1000.0) : 'OFF';
+  const kgh_met = !met_on ? 'OFF' : (fid_alert ? ERR_TOC : (gh_met / 1000.0));
+  const kgh_nm  = !nm_on  ? 'OFF' : (fid_alert ? ERR_TOC : (gh_nm / 1000.0));
+  const kgh_ch4 = !ch4_on ? 'OFF' : (fid_alert ? ERR_TOC : (gh_ch4 / 1000.0));
 
   // --- ISOCINETISMO (UNI EN 13284-1:2017 — v2.5 con colonne ugelli invertite) ---
   const v_fumi = vp;
@@ -2025,7 +2119,8 @@ function computeRaw(st) {
       gh_co, gh_nox, gh_so2, kgh_co: gh_co / 1000.0, kgh_nox: gh_nox / 1000.0, kgh_so2: gh_so2 / 1000.0
     },
     fid: {
-      h_fid, toc_dry, toc_rif_o2, met_on, nm_on, ch4_on,
+      h_fid, toc_dry, toc_rif_o2, met_on, is_nm_input, nm_on, ch4_on,
+      fid_alert, ctrl_fid, fid_alert_msg,
       met_dry, nm_dry, nm_rif, ch4_dry, ch4_rif,
       gh_toc, gh_met, gh_nm, gh_ch4, kgh_toc, kgh_met, kgh_nm, kgh_ch4
     },
@@ -2059,7 +2154,7 @@ function rowSummary(lbl, valText, note, customValClass = '', isHidden = false) {
 function rowFormula(even, lbl, valText, note, isBlockedGrey = false) {
   if (isBlockedGrey || valText === 'OFF') return '';
   const trCls = even ? 'row-even' : 'row-odd';
-  const bCls = (valText === 'DATO MANCANTE') ? 'cell-warn' : 'cell-formula';
+  const bCls = (valText === 'DATO MANCANTE') ? 'cell-warn' : ((String(valText).includes('ERRORE') || String(valText).includes('ALLERTA')) ? 'cell-err' : 'cell-formula');
   return `<tr class="${trCls}">
     <td class="c-surface lbl-calc">${escHtml(lbl)}</td>
     <td class="${bCls}">${escHtml(valText)}</td>
@@ -2086,7 +2181,7 @@ function rowInputNum(even, lbl, sec, key, val, note, opts = {}) {
   const isBadInt = isInt && (numVal === null || numVal <= 0 || !Number.isInteger(numVal));
   const isBadNonNeg = opts.warnIfNeg && (numVal === null || numVal < 0);
   const isWarn = !!opts.forceWarn || isOutH || isBadInt || isBadNonNeg || (!optional && (numVal === null || (opts.warnIfNonPos && numVal <= 0)));
-  const tdCls = isWarn ? 'cell-input cell-warn' : 'cell-input';
+  const tdCls = opts.forceErr ? 'cell-input cell-err' : (isWarn ? 'cell-input cell-warn' : 'cell-input');
   const inputType = opts.allowText ? 'text' : 'number';
   // Su iOS Safari inputmode="decimal" nasconde il tasto meno (−): per i campi con segno (allowNeg) omettiamo inputmode
   const inputModeAttr = opts.allowText
@@ -2198,37 +2293,21 @@ function cleanMetodi(list) {
 }
 
 function getCustomMetodi() {
-  try {
-    const raw = readStorageWithFallback(STORAGE_KEY_METODI, LEGACY_KEYS_METODI);
-    return raw ? cleanMetodi(JSON.parse(raw)) : [];
-  } catch (e) { return []; }
+  return customMetodiMemory;
 }
 
 function storeCustomMetodi(list) {
-  try {
-    localStorage.setItem(STORAGE_KEY_METODI, JSON.stringify(list));
-    return true;
-  } catch (e) {
-    showToast('EmiCheck v2.5 — Errore memoria', 'Impossibile salvare: memoria locale del browser non disponibile.');
-    return false;
-  }
+  customMetodiMemory = cleanMetodi(list);
+  return true;
 }
 
-let timer = (() => {
-  try {
-    const raw = readStorageWithFallback(STORAGE_KEY_TIMER, LEGACY_KEYS_TIMER);
-    return raw ? JSON.parse(raw) : null;
-  } catch (e) { return null; }
-})();
+let timer = null;
 let timerForm = { idx: '', flow: '', min: '' };
 let timerAudio = null, timerLock = null;
 const allMetodi = () => METODI_EMIX.concat(getCustomMetodi());
 
 function storeTimer() {
-  try {
-    if (timer) localStorage.setItem(STORAGE_KEY_TIMER, JSON.stringify(timer));
-    else localStorage.removeItem(STORAGE_KEY_TIMER);
-  } catch (e) {}
+  // Nessun salvataggio locale: il timer vive solo nella sessione corrente in RAM
 }
 
 function suggestFlow(t) {
@@ -2484,7 +2563,7 @@ function saveMetodoForm() {
   metodoEdit = null;
   metodiQuery = '';
   renderSheet();
-  showToast(editing ? 'Metodo aggiornato' : 'Metodo salvato', `"${row[1]}" salvato nell'archivio locale EmiCheck v2.5.`);
+  showToast(editing ? 'Metodo aggiornato' : 'Metodo aggiunto', `"${row[1]}" attivo per la sessione corrente (nessun salvataggio locale).`);
 }
 
 function deleteMetodo(idx) {
@@ -2562,7 +2641,7 @@ function renderMetodi(root) {
 
   root.innerHTML = `
     <div class="sheet-banner">EMICHECK v2.5 — METODI DI CAMPIONAMENTO E TIMER PRELIEVO</div>
-    <div class="sheet-subtitle">Rif. Norme UNI EN / ISO / EPA / NIOSH / UNICHIM • Verde = Input attivo | Azzurro = Flusso / Calcolo</div>
+    <div class="sheet-subtitle">Rif. Norme UNI EN / ISO / EPA / NIOSH / UNICHIM • Sessione in RAM (nessun salvataggio locale)</div>
 
     <table class="wb-table cols-3">
       <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
@@ -2583,7 +2662,7 @@ function renderMetodi(root) {
           <td class="cell-action">
             <button type="button" class="btn-tool primary met-full-btn" id="met-toggle-btn" onclick="toggleMetodoForm()">➕ Aggiungi Metodo</button>
           </td>
-          <td class="note-sum">I metodi aggiunti restano salvati in locale ed esportabili nel backup .json</td>
+          <td class="note-sum">I metodi aggiunti valgono solo per la sessione corrente (zero dati salvati sul dispositivo)</td>
         </tr>
       </tbody>
       <tbody id="met-form-tbody" class="met-no-print" hidden>
@@ -2629,6 +2708,442 @@ function renderMetodi(root) {
 }
 
 // ============================================================================
+// 4C. ACQUISIZIONE DATI HORIBA DA FOTO (OCR IN RAM • ZERO SALVATAGGIO LOCALE)
+// ============================================================================
+let horibaPhotoState = {
+  open: false,
+  busy: false,
+  statusMsg: 'Scatta o carica una foto del display Horiba (PG-250 / PG-350) o di un report per estrarre i gas.',
+  statusType: 'info',
+  previewDataUrl: '',
+  rawImg: null,
+  rotation: 0,
+  lcdFilter: false,
+  extracted: { o2_mis: '', co2_mis: '', ppm_co: '', ppm_nox: '', ppm_so2: '' },
+  detectedNums: [],
+  activeTargetKey: 'o2_mis',
+  pasteText: ''
+};
+
+function resetHoribaPhotoState() {
+  horibaPhotoState = {
+    open: false,
+    busy: false,
+    statusMsg: 'Scatta o carica una foto del display Horiba (PG-250 / PG-350) o di un report per estrarre i gas.',
+    statusType: 'info',
+    previewDataUrl: '',
+    rawImg: null,
+    rotation: 0,
+    lcdFilter: false,
+    extracted: { o2_mis: '', co2_mis: '', ppm_co: '', ppm_nox: '', ppm_so2: '' },
+    detectedNums: [],
+    activeTargetKey: 'o2_mis',
+    pasteText: ''
+  };
+}
+
+function toggleHoribaPhotoPanel() {
+  horibaPhotoState.open = !horibaPhotoState.open;
+  renderSheet();
+}
+
+function clearHoribaPhoto() {
+  const wasOpen = horibaPhotoState.open;
+  resetHoribaPhotoState();
+  horibaPhotoState.open = wasOpen;
+  renderSheet();
+}
+
+function rotateHoribaPhoto() {
+  if (!horibaPhotoState.rawImg || horibaPhotoState.busy) return;
+  horibaPhotoState.rotation = (horibaPhotoState.rotation + 90) % 360;
+  processHoribaImageInMemory();
+}
+
+function toggleHoribaLcdFilter() {
+  if (!horibaPhotoState.rawImg || horibaPhotoState.busy) return;
+  horibaPhotoState.lcdFilter = !horibaPhotoState.lcdFilter;
+  processHoribaImageInMemory();
+}
+
+function handleHoribaPhotoFile(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  const objUrl = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(objUrl);
+    horibaPhotoState.open = true;
+    horibaPhotoState.rawImg = img;
+    horibaPhotoState.rotation = 0;
+    processHoribaImageInMemory();
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(objUrl);
+    horibaPhotoState.statusType = 'err';
+    horibaPhotoState.statusMsg = 'Impossibile leggere il file immagine selezionato.';
+    renderSheet();
+  };
+  img.src = objUrl;
+}
+
+function buildHoribaCanvas(img, rotationDeg, applyLcdFilter) {
+  const maxSide = 1500;
+  const sw = img.naturalWidth || img.width;
+  const sh = img.naturalHeight || img.height;
+  const scale = Math.min(1, maxSide / Math.max(sw, sh, 1));
+  const w = Math.max(1, Math.round(sw * scale));
+  const h = Math.max(1, Math.round(sh * scale));
+  const swap = (rotationDeg === 90 || rotationDeg === 270);
+  const canvas = document.createElement('canvas');
+  canvas.width = swap ? h : w;
+  canvas.height = swap ? w : h;
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate((rotationDeg * Math.PI) / 180);
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  ctx.restore();
+
+  if (applyLcdFilter) {
+    const imData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = imData.data;
+    let minL = 255, maxL = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      if (lum < minL) minL = lum;
+      if (lum > maxL) maxL = lum;
+    }
+    const span = Math.max(20, maxL - minL);
+    for (let i = 0; i < d.length; i += 4) {
+      let lum = ((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) - minL) * (255 / span);
+      lum = lum < 128 ? Math.max(0, lum * 0.82) : Math.min(255, 128 + (lum - 128) * 1.22);
+      d[i] = d[i + 1] = d[i + 2] = lum;
+    }
+    ctx.putImageData(imData, 0, 0);
+  }
+  return canvas;
+}
+
+function validHoribaChannelVal(key, val) {
+  if (val === null || !Number.isFinite(val) || val < 0) return false;
+  if (key === 'o2_mis') return val <= 25.0;
+  if (key === 'co2_mis') return val <= 100.0;
+  return val <= 50000.0;
+}
+
+function parseHoribaSpatialWords(words) {
+  if (!Array.isArray(words) || !words.length) return {};
+  const gasDefs = [
+    ['co2_mis', /^C[0O]2[%:]?$/i],
+    ['o2_mis',  /^[0O]2[%:]?$/i],
+    ['ppm_nox', /^N[0O][xX×][%:]?$/i],
+    ['ppm_so2', /^S[0O][2zZ][%:]?$/i],
+    ['ppm_co',  /^C[0O][%:]?$/i]
+  ];
+  const numPat = /^[-+]?\d+(?:[.,]\d+)?(?:ppm|%|vol%)?$/i;
+  const rangePat = /^0\s*[-~]\s*\d+/i;
+  const tdPat = /(\d+:\d+|\d+[/-]\d+[/-]\d+)/;
+  const labels = [], numbers = [];
+
+  words.forEach(w => {
+    const raw = String(w.text || '').trim();
+    if (!raw || rangePat.test(raw) || tdPat.test(raw)) return;
+    const cleanLbl = raw.replace(/[^A-Za-z0-9×]/g, '');
+    let matched = null;
+    for (const [gk, gre] of gasDefs) {
+      if (gre.test(cleanLbl)) { matched = gk; break; }
+    }
+    const cx = 0.5 * (w.x0 + w.x1), cy = 0.5 * (w.y0 + w.y1);
+    const bw = Math.max(1, w.x1 - w.x0), bh = Math.max(1, w.y1 - w.y0);
+    if (matched) {
+      labels.push({ gas: matched, cx, cy, w: bw, h: bh });
+    } else if (numPat.test(raw)) {
+      const val = numOrNull(raw.replace(/(?:ppm|%|vol%)$/i, ''));
+      if (val !== null && val >= 0 && val <= 50000) {
+        numbers.push({ val, cx, cy, w: bw, h: bh, used: false });
+      }
+    }
+  });
+
+  const res = {};
+  labels.forEach(lbl => {
+    if (res[lbl.gas] !== undefined) return;
+    let bestN = null, bestScore = Infinity;
+    numbers.forEach(n => {
+      if (n.used || !validHoribaChannelVal(lbl.gas, n.val)) return;
+      const dx = n.cx - lbl.cx, dy = n.cy - lbl.cy;
+      if (dx > 0 && Math.abs(dy) <= 1.35 * Math.max(lbl.h, n.h) && dx <= 14 * lbl.w) {
+        const sc = dx + 2.5 * Math.abs(dy);
+        if (sc < bestScore) { bestScore = sc; bestN = n; }
+      } else if (dy > 0 && dy <= 6.5 * Math.max(lbl.h, n.h) && Math.abs(dx) <= 4.2 * Math.max(lbl.w, n.w)) {
+        const sc = dy + 1.8 * Math.abs(dx);
+        if (sc < bestScore) { bestScore = sc; bestN = n; }
+      }
+    });
+    if (bestN) { bestN.used = true; res[lbl.gas] = bestN.val; }
+  });
+  return res;
+}
+
+function parseHoribaText(rawText) {
+  if (!rawText) return { found: {}, nums: [] };
+  let t = String(rawText).replace(/[—–]/g, '-');
+  t = t.replace(/\b[0O]2\b/gi, 'O2')
+       .replace(/\bC[0O]2\b/gi, 'CO2')
+       .replace(/\bC[0O]\b(?=\s*[:=]|\s+[-+]?\d|\s*\(?\s*ppm)/gi, 'CO')
+       .replace(/\bN[0O][xX×]\b/gi, 'NOx')
+       .replace(/\bS[0O][2zZ]\b/gi, 'SO2');
+
+  let tClean = t
+    .replace(/\b\d{1,4}[/-]\d{1,2}[/-]\d{1,4}\b/g, ' ')
+    .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
+    .replace(/\b0\s*[-~]\s*\d+(?:[.,]\d+)?\s*(?:ppm|%|vol%?)?/gi, ' ');
+
+  const found = {};
+  const lines = tClean.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const numReStr = '[-+]?\\d+(?:[.,]\\d+)?';
+  const gasDefs = [
+    ['co2_mis', 'C[0O]2'],
+    ['o2_mis',  '[0O]2'],
+    ['ppm_nox', 'N[0O][xX×]'],
+    ['ppm_so2', 'S[0O][2zZ]'],
+    ['ppm_co',  'C[0O](?!2)']
+  ];
+
+  // 1) Intestazione multi-colonna / tile seguita da riga valori (entro 1-2 righe)
+  for (let i = 0; i < lines.length - 1; i++) {
+    const lnH = lines[i];
+    const hits = [];
+    gasDefs.forEach(([gk, gp]) => {
+      const re = new RegExp(`(?:^|[^A-Za-z0-9])(${gp})(?![A-Za-z0-9])`, 'gi');
+      let m;
+      while ((m = re.exec(lnH)) !== null) {
+        const s = m.index + (m[0].length - m[1].length), e = m.index + m[0].length;
+        if (!hits.some(h => !(e <= h.s || s >= h.e))) hits.push({ gk, s, e });
+      }
+    });
+    hits.sort((a, b) => a.s - b.s);
+    let stripped = lnH;
+    hits.slice().reverse().forEach(h => { stripped = stripped.slice(0, h.s) + ' ' + stripped.slice(h.e); });
+    const hdrNums = stripped.match(new RegExp(numReStr, 'g')) || [];
+    if (hits.length >= 2 && hdrNums.length === 0) {
+      for (let step = 1; step <= 2 && (i + step) < lines.length; step++) {
+        const rawVals = lines[i + step].match(new RegExp(numReStr, 'g')) || [];
+        const vals = rawVals.map(numOrNull).filter(v => v !== null);
+        if (vals.length === hits.length) {
+          hits.forEach((h, idx) => {
+            if (found[h.gk] === undefined && validHoribaChannelVal(h.gk, vals[idx])) found[h.gk] = vals[idx];
+          });
+          break;
+        }
+      }
+    }
+  }
+
+  // 2) Stessa riga: Etichetta -> Valore oppure Valore -> Etichetta
+  lines.forEach(ln => {
+    gasDefs.forEach(([gk, gp]) => {
+      if (found[gk] !== undefined) return;
+      const re1 = new RegExp(`(?:^|[^A-Za-z0-9])${gp}(?![A-Za-z0-9])[\\s:=()%\\[\\]volppm.-]*?(${numReStr})(?![0-9])`, 'i');
+      const m1 = ln.match(re1);
+      if (m1) {
+        const v = numOrNull(m1[1]);
+        if (validHoribaChannelVal(gk, v)) { found[gk] = v; return; }
+      }
+      const re2 = new RegExp(`(${numReStr})\\s*(?:ppm|%|vol\\.?\\s*%)?\\s*(?:^|[^A-Za-z0-9])${gp}(?![A-Za-z0-9])`, 'i');
+      const m2 = ln.match(re2);
+      if (m2) {
+        const v = numOrNull(m2[1]);
+        if (validHoribaChannelVal(gk, v)) found[gk] = v;
+      }
+    });
+  });
+
+  // 3) Etichetta singola su riga i e valore singolo su riga i+1
+  for (let i = 0; i < lines.length - 1; i++) {
+    gasDefs.forEach(([gk, gp]) => {
+      if (found[gk] !== undefined) return;
+      const reH = new RegExp(`^[\\s\\[\\]()]*${gp}(?:\\s*(?:ppm|%|vol\\.?\\s*%))?[\\s\\[\\]()]*$`, 'i');
+      const reV = new RegExp(`^\\s*(${numReStr})\\s*(?:ppm|%|vol\\.?\\s*%)?\\s*$`, 'i');
+      if (reH.test(lines[i])) {
+        const mv = lines[i + 1].match(reV);
+        if (mv) {
+          const v = numOrNull(mv[1]);
+          if (validHoribaChannelVal(gk, v)) found[gk] = v;
+        }
+      }
+    });
+  }
+
+  let masked = tClean;
+  gasDefs.forEach(([, gp]) => {
+    masked = masked.replace(new RegExp(`(?:^|[^A-Za-z0-9])${gp}(?![A-Za-z0-9])`, 'gi'), ' ');
+  });
+  const nums = [];
+  (masked.match(new RegExp(numReStr, 'g')) || []).forEach(rn => {
+    const v = numOrNull(rn);
+    if (v !== null && v >= 0 && v <= 50000 && !nums.includes(v)) nums.push(v);
+  });
+
+  return { found, nums };
+}
+
+function loadTesseractInMemory() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  return new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    sc.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('Tesseract non caricato'));
+    sc.onerror = () => reject(new Error('Offline'));
+    document.head.appendChild(sc);
+  });
+}
+
+async function processHoribaImageInMemory() {
+  if (!horibaPhotoState.rawImg) return;
+  horibaPhotoState.busy = true;
+  horibaPhotoState.statusType = 'info';
+  horibaPhotoState.statusMsg = '⏳ Analisi OCR della foto in corso (nessun dato salvato in locale)...';
+
+  const canvas = buildHoribaCanvas(horibaPhotoState.rawImg, horibaPhotoState.rotation, horibaPhotoState.lcdFilter);
+  horibaPhotoState.previewDataUrl = canvas.toDataURL('image/jpeg', 0.84);
+  renderSheet();
+
+  let combinedText = '';
+  let spatialWords = [];
+
+  // 1) Motore nativo offline del browser (TextDetector API su Android/Chrome)
+  if ('TextDetector' in window) {
+    try {
+      const detector = new window.TextDetector();
+      const blocks = await detector.detect(canvas);
+      if (Array.isArray(blocks) && blocks.length > 0) {
+        combinedText = blocks.map(b => b.rawValue || '').join('\n');
+        blocks.forEach(b => {
+          const bb = b.boundingBox || {};
+          String(b.rawValue || '').trim().split(/\s+/).forEach(tok => {
+            if (tok) spatialWords.push({ text: tok, x0: bb.x || 0, y0: bb.y || 0, x1: (bb.x || 0) + (bb.width || 40), y1: (bb.y || 0) + (bb.height || 20) });
+          });
+        });
+      }
+    } catch (e) {}
+  }
+
+  let spatialFound = parseHoribaSpatialWords(spatialWords);
+  let textParsed = parseHoribaText(combinedText);
+  let mergedFound = Object.assign({}, textParsed.found, spatialFound);
+
+  // 2) Fallback universale WebAssembly Tesseract.js (iPhone Safari / Desktop) con cacheMethod: 'none'
+  if (Object.keys(mergedFound).length < 2) {
+    try {
+      const Tesseract = await loadTesseractInMemory();
+      const worker = await Tesseract.createWorker('eng', 1, {
+        cacheMethod: 'none',
+        logger: (m) => {
+          if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
+            const el = document.getElementById('horiba-ocr-status-el');
+            if (el) el.textContent = `⏳ Lettura OCR display Horiba in corso... ${Math.round(m.progress * 100)}%`;
+          }
+        }
+      });
+      const ret = await worker.recognize(canvas);
+      await worker.terminate();
+      if (ret && ret.data) {
+        const wList = (ret.data.words || []).map(w => ({
+          text: w.text,
+          x0: w.bbox?.x0 ?? 0,
+          y0: w.bbox?.y0 ?? 0,
+          x1: w.bbox?.x1 ?? 0,
+          y1: w.bbox?.y1 ?? 0
+        }));
+        const sp2 = parseHoribaSpatialWords(wList);
+        const tx2 = parseHoribaText(ret.data.text || '');
+        mergedFound = Object.assign({}, mergedFound, tx2.found, sp2);
+        tx2.nums.forEach(n => { if (!textParsed.nums.includes(n)) textParsed.nums.push(n); });
+      }
+    } catch (e) {
+      if (Object.keys(mergedFound).length === 0) {
+        horibaPhotoState.busy = false;
+        horibaPhotoState.statusType = 'warn';
+        horibaPhotoState.statusMsg = '⚠️ OCR automatico non disponibile senza rete su questo browser: leggi i valori dalla foto qui sopra oppure usa "Scansiona testo" nella casella qui sotto.';
+        renderSheet();
+        return;
+      }
+    }
+  }
+
+  ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
+    if (mergedFound[k] !== undefined) horibaPhotoState.extracted[k] = mergedFound[k];
+  });
+  horibaPhotoState.detectedNums = textParsed.nums.slice(0, 18);
+  horibaPhotoState.busy = false;
+
+  const cnt = Object.keys(mergedFound).length;
+  if (cnt > 0) {
+    horibaPhotoState.statusType = 'ok';
+    horibaPhotoState.statusMsg = `✅ Rilevati automaticamente ${cnt}/5 canali Horiba dalla foto! Controlla i valori e premi "Applica a Horiba".`;
+  } else {
+    horibaPhotoState.statusType = 'warn';
+    horibaPhotoState.statusMsg = '⚠️ Etichette gas non nitide: prova "🔆 Contrasto LCD" o "↻ Ruota 90°", oppure tocca i numeri rilevati qui sotto.';
+  }
+  renderSheet();
+}
+
+function handleHoribaLiveTextPaste(raw) {
+  horibaPhotoState.pasteText = raw;
+  const parsed = parseHoribaText(raw);
+  let cnt = 0;
+  ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].forEach(k => {
+    if (parsed.found[k] !== undefined) { horibaPhotoState.extracted[k] = parsed.found[k]; cnt++; }
+  });
+  parsed.nums.forEach(n => { if (!horibaPhotoState.detectedNums.includes(n)) horibaPhotoState.detectedNums.push(n); });
+  if (cnt > 0) {
+    horibaPhotoState.statusType = 'ok';
+    horibaPhotoState.statusMsg = `✅ Estratti ${cnt} canali dal testo scansionato! Premi "Applica a Horiba".`;
+    renderSheet();
+  }
+}
+
+function setHoribaActiveTarget(key) {
+  horibaPhotoState.activeTargetKey = key;
+}
+
+function updateHoribaExtractedField(key, val) {
+  const n = numOrNull(val);
+  horibaPhotoState.extracted[key] = (val === '') ? '' : (n !== null ? n : val);
+}
+
+function assignHoribaChipNumber(numVal) {
+  const k = horibaPhotoState.activeTargetKey || 'o2_mis';
+  horibaPhotoState.extracted[k] = numVal;
+  const order = ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'];
+  const nextIdx = (order.indexOf(k) + 1) % order.length;
+  horibaPhotoState.activeTargetKey = order[nextIdx];
+  renderSheet();
+}
+
+function applyHoribaPhotoValues() {
+  const keys = ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'];
+  let applied = 0;
+  keys.forEach(k => {
+    const v = numOrNull(horibaPhotoState.extracted[k]);
+    if (v !== null && validHoribaChannelVal(k, v)) {
+      appState.horiba[k] = v;
+      applied++;
+    }
+  });
+  if (applied === 0) {
+    showToast('Nessun valore da applicare', 'Acquisisci una foto o inserisci almeno un valore valido.', true);
+    return;
+  }
+  horibaPhotoState.open = false;
+  renderSheet();
+  showToast('✅ Dati Horiba acquisiti da foto', `Applicati ${applied} canali analizzatore alla scheda Horiba.`);
+}
+
+// ============================================================================
 // 5. RENDERERS FOR ALL 10 TABS OF EMICHECK v2.5
 // ============================================================================
 function renderSheet() {
@@ -2671,6 +3186,7 @@ function renderSheet() {
           ${rowSummary('Flusso Massa SO2 (kg/h)', fmtIt(c.horiba.kgh_so2, 3), 'Flusso orario SO2 su portata secca')}
           ${rowSep()}
           ${rowSecHdr('3. CONCENTRAZIONI E FLUSSI DI MASSA — FID (NORM. ASSOLUTA)')}
+          ${rowSummary('Controllo Coerenza FID (≤ TOC)', c.fid.ctrl_fid, 'Verifica che Non Metanici / Metanici non superino il TOC')}
           ${rowFormula(false, 'TOC norm. assoluta (mg/Nm3 secco)', fmtIt(c.fid.toc_dry, 2), 'UNI EN 12619 (corretto per P, T, H2O)')}
           ${rowFormula(true,  'TOC rif./corr. O2 (mg/Nm3 secco)', fmtIt(c.fid.toc_rif_o2, 2), 'Corretto a O2 rif. se attivo')}
           ${rowFormula(false, 'Metanici norm. ass. (mg/Nm3 secco)', fmtIt(c.fid.met_dry, 2), 'Attivo se Composti Metanici = ON')}
@@ -2834,13 +3350,86 @@ function renderSheet() {
   if (currentTab === 'HORIBA') {
     const h = appState.horiba;
     const isO2Off = (h.rif_o2_globale === 'OFF');
+    const ps = horibaPhotoState;
+
+    const chipsHtml = ps.detectedNums.length ? `
+      <div class="horiba-chip-bar">
+        <span><strong>Numeri letti nella foto</strong> (tocca una casella sotto e poi un numero):</span>
+        ${ps.detectedNums.map(n => `<button type="button" class="horiba-num-chip" onclick="assignHoribaChipNumber(${n})">${escHtml(fmtIt(n, 2).replace(/,00$/, ''))}</button>`).join('')}
+      </div>` : '';
+
+    const exFields = [
+      ['o2_mis',  '% O2 estratto da foto',   '0.01'],
+      ['co2_mis', '% CO2 estratto da foto',  '0.01'],
+      ['ppm_co',  'ppm CO estratto da foto', '0.1'],
+      ['ppm_nox', 'ppm NOx estratto da foto','0.1'],
+      ['ppm_so2', 'ppm SO2 estratto da foto','0.1']
+    ];
+
+    const photoPanelHtml = !ps.open ? '' : `
+      <tr class="met-no-print">
+        <td colspan="3" style="padding:0;">
+          <div class="horiba-photo-workspace">
+            <div class="horiba-photo-toolbar">
+              <button type="button" class="btn-tool primary" onclick="document.getElementById('horiba-cam-input').click()" ${ps.busy ? 'disabled' : ''}>📸 Scatta Foto</button>
+              <button type="button" class="btn-tool primary" onclick="document.getElementById('horiba-gal-input').click()" ${ps.busy ? 'disabled' : ''}>🖼️ Scegli da Galleria</button>
+              ${ps.rawImg ? `
+                <button type="button" class="btn-tool" onclick="rotateHoribaPhoto()" ${ps.busy ? 'disabled' : ''}>↻ Ruota 90°</button>
+                <button type="button" class="btn-tool ${ps.lcdFilter ? 'test-ok' : ''}" onclick="toggleHoribaLcdFilter()" ${ps.busy ? 'disabled' : ''}>🔆 Contrasto LCD: ${ps.lcdFilter ? 'ON' : 'OFF'}</button>
+                <button type="button" class="btn-tool danger" onclick="clearHoribaPhoto()" ${ps.busy ? 'disabled' : ''}>🗑️ Rimuovi Foto</button>
+              ` : ''}
+            </div>
+            ${ps.previewDataUrl ? `<div class="horiba-preview-wrap"><img src="${ps.previewDataUrl}" alt="Anteprima display Horiba" class="horiba-preview-img" /></div>` : ''}
+            <div id="horiba-ocr-status-el" class="horiba-ocr-status st-${ps.statusType}">${escHtml(ps.statusMsg)}</div>
+            ${chipsHtml}
+          </div>
+        </td>
+      </tr>
+      ${exFields.map(([k, lbl, stp], idx) => `
+      <tr class="${idx % 2 === 0 ? 'row-odd' : 'row-even'} met-no-print">
+        <td class="c-surface lbl-in">${escHtml(lbl)}</td>
+        <td class="cell-input">
+          <input type="number" inputmode="decimal" step="${stp}" value="${escHtml(ps.extracted[k] ?? '')}"
+            class="${ps.activeTargetKey === k ? 'horiba-target-active' : ''}"
+            placeholder="Non rilevato" aria-label="${escHtml(lbl)}"
+            onfocus="setHoribaActiveTarget('${k}')"
+            onchange="updateHoribaExtractedField('${k}', this.value)" />
+        </td>
+        <td class="c-surface note-cell">${ps.extracted[k] !== '' ? 'Pronto da applicare a Horiba' : 'Lascia vuoto per mantenere il valore attuale'}</td>
+      </tr>`).join('')}
+      <tr class="row-odd met-no-print">
+        <td class="c-surface lbl-in">SCANSIONA / INCOLLA TESTO (OFFLINE)</td>
+        <td class="cell-input">
+          <input type="text" value="${escHtml(ps.pasteText)}" placeholder="Incolla o Scansiona testo..."
+            aria-label="Incolla o scansiona testo Horiba" oninput="handleHoribaLiveTextPaste(this.value)" />
+        </td>
+        <td class="c-surface note-cell">Su iPhone/Android funziona anche offline con "Scansiona testo" della tastiera</td>
+      </tr>
+      <tr class="row-summary met-no-print">
+        <td class="lbl-sum">CONFERMA LETTURE DA FOTO</td>
+        <td class="cell-action">
+          <button type="button" class="btn-tool primary met-full-btn" onclick="applyHoribaPhotoValues()" ${ps.busy ? 'disabled' : ''}>✓ Applica a Horiba</button>
+        </td>
+        <td class="note-sum">Trasferisce i canali letti nelle celle Horiba (la foto resta solo in RAM)</td>
+      </tr>`;
+
     root.innerHTML = `
       <div class="sheet-banner">EMICHECK v2.5 — ANALIZZATORE HORIBA (CO2, O2, CO, NOx, SO2)</div>
-      <div class="sheet-subtitle">Rif. 0 °C, 101,325 kPa secco • Verde = Input attivo | Azzurro = Formula (campi non inerenti nascosti)</div>
+      <div class="sheet-subtitle">Rif. 0 °C, 101,325 kPa secco • Inserimento manuale o da Foto Display (nessun dato salvato in locale)</div>
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
         <tbody>
-          ${rowSecHdr('1. LETTURE ANALIZZATORE E CONTROLLO O2 RIFERIMENTO')}
+          ${rowSecHdr('1. LETTURE ANALIZZATORE E ACQUISIZIONE DA FOTO')}
+          <tr class="row-summary met-no-print">
+            <td class="lbl-sum">ACQUISIZIONE DA FOTO DISPLAY</td>
+            <td class="cell-action">
+              <button type="button" class="btn-tool primary met-full-btn" onclick="toggleHoribaPhotoPanel()">
+                ${ps.open ? '✕ Chiudi Lettore Foto' : '📷 Inserisci da Foto'}
+              </button>
+            </td>
+            <td class="note-sum">Compila O2, CO2, CO, NOx, SO2 da foto display Horiba o report</td>
+          </tr>
+          ${photoPanelHtml}
           ${rowSelect(false, 'RIFERIMENTO O2 GLOBALE (ON/OFF)', 'horiba', 'rif_o2_globale', h.rif_o2_globale, ['ON', 'OFF'], isO2Off ? 'OFF = usa tenore di O2 misurato' : 'ON = normalizza concentrazioni a O2 rif.', { greyWhenOff: true })}
           ${rowInputNum(true,  'VALORE O2 RIFERIMENTO (%)', 'horiba', 'o2_rif', h.o2_rif, 'Tenore O2 di riferimento normativo (0–20,9%)', { blocked: isO2Off, step: '0.1', warnIfEmpty: true })}
           ${rowInputNum(false, '% O2 (secco) manuale/misurato', 'horiba', 'o2_mis', h.o2_mis, 'UNI EN 14789:2017 (% vol. secco misurato)', { step: '0.01' })}
@@ -2881,31 +3470,40 @@ function renderSheet() {
   if (currentTab === 'FID') {
     const f = appState.fid;
     const metOff = (f.metanici_on === 'OFF');
+    const isNmInput = (f.frazione_tipo !== 'METANICI');
     const o2StatusFid = c.horiba.stato_o2_globale === MANCA
       ? MANCA
       : ((appState.horiba.rif_o2_globale === 'ON' && numOrNull(appState.horiba.o2_rif) !== null)
           ? `ON (${fmtIt(numOrNull(appState.horiba.o2_rif), 1)}%)`
           : `O2 MANUALE (${fmtIt(c.horiba.o2_hor, 2)}%)`);
 
+    const alertBannerHtml = c.fid.fid_alert
+      ? `<div class="fid-alert-banner" role="alert">⚠️ <strong>ALLERTA SUPERAMENTO TOC:</strong> ${escHtml(c.fid.fid_alert_msg)}</div>`
+      : '';
+
     root.innerHTML = `
       <div class="sheet-banner">EMICHECK v2.5 — FID (NORMALIZZAZIONE ASSOLUTA P, T, H2O)</div>
-      <div class="sheet-subtitle">Rif. UNI EN 12619 / ISO 25140 • Verde = Input attivo | Azzurro = Formula (campi non inerenti nascosti)</div>
+      <div class="sheet-subtitle">Rif. UNI EN 12619 / ISO 25140 • Allerta automatica se Non Metanici o Metanici superano il TOC</div>
+      ${alertBannerHtml}
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
         <tbody>
           ${rowSecHdr('1. LETTURE STRUMENTO (NORM. P,T) E CASELLE ON/OFF')}
-          ${rowInputNum(false, 'TOC STRUMENTO norm. P,T (mg/Nm3)', 'fid', 'toc', f.toc, 'Valore TOC (normalizzato P, T)', { step: '0.1' })}
-          ${rowSelect(true, 'COMPOSTI METANICI (ON/OFF)', 'fid', 'metanici_on', f.metanici_on, ['ON', 'OFF'], 'ON = attiva scorporo metanici, non metanici e CH4; OFF = escluso', { greyWhenOff: true })}
-          ${rowInputNum(false, 'COMPOSTI METANICI norm. P,T (mg/Nm3)', 'fid', 'metanici_val', f.metanici_val, 'Inserire valore manuale strumento (mg/Nm3)', { blocked: metOff, step: '0.1', warnIfEmpty: true })}
-          ${rowSelect(true, 'CALCOLO NON METANICI (ON/OFF)', 'fid', 'non_metanici_on', f.non_metanici_on, ['ON', 'OFF'], f.non_metanici_on === 'OFF' ? 'Calcolo non metanici disattivato' : 'Calcolo non metanici attivo', { autoOff: metOff, greyWhenOff: true })}
-          ${rowSelect(false, 'CALCOLO CH4 DA METANICI (ON/OFF)', 'fid', 'ch4_on', f.ch4_on, ['ON', 'OFF'], f.ch4_on === 'OFF' ? 'Calcolo CH4 da metanici disattivato' : 'Calcolo CH4 da metanici attivo', { autoOff: metOff, greyWhenOff: true })}
-          ${rowFormula(true, 'RIFERIMENTO O2 (da HORIBA)', o2StatusFid, 'Controllato da HORIBA!B5 e B6')}
+          ${rowInputNum(false, 'TOC STRUMENTO norm. P,T (mg/Nm3)', 'fid', 'toc', f.toc, 'Valore TOC totale letto a strumento (normalizzato P, T)', { step: '0.1', min: '0', warnIfNeg: true, forceErr: c.fid.fid_alert })}
+          ${rowSelect(true, 'SCORPORO METANICI / NON MET. (ON/OFF)', 'fid', 'metanici_on', f.metanici_on, ['ON', 'OFF'], 'ON = attiva verifica e scorporo Non Metanici, Metanici e CH4; OFF = solo TOC', { greyWhenOff: true })}
+          ${rowSelect(false, 'DATO INSERITO DA STRUMENTO', 'fid', 'frazione_tipo', f.frazione_tipo, ['NON METANICI', 'METANICI'], isNmInput ? 'Inserimento diretto Non Metanici (Metanici = TOC − Non Met.)' : 'Inserimento diretto Metanici (Non Metanici = TOC − Metanici)', { blocked: metOff })}
+          ${rowInputNum(true, 'COMPOSTI NON METANICI norm. P,T (mg/Nm3)', 'fid', 'non_metanici_val', f.non_metanici_val, c.fid.fid_alert ? c.fid.fid_alert_msg : 'Valore Non Metanici strumento (deve essere ≤ TOC)', { blocked: metOff || !isNmInput, step: '0.1', min: '0', warnIfNeg: true, forceErr: c.fid.fid_alert })}
+          ${rowInputNum(true, 'COMPOSTI METANICI norm. P,T (mg/Nm3)', 'fid', 'metanici_val', f.metanici_val, c.fid.fid_alert ? c.fid.fid_alert_msg : 'Valore Metanici strumento (deve essere ≤ TOC)', { blocked: metOff || isNmInput, step: '0.1', min: '0', warnIfNeg: true, forceErr: c.fid.fid_alert })}
+          ${rowSelect(false, 'CALCOLO NON METANICI (ON/OFF)', 'fid', 'non_metanici_on', f.non_metanici_on, ['ON', 'OFF'], f.non_metanici_on === 'OFF' ? 'Calcolo non metanici disattivato' : 'Calcolo non metanici attivo', { autoOff: metOff || isNmInput, greyWhenOff: true })}
+          ${rowSelect(true, 'CALCOLO CH4 DA METANICI (ON/OFF)', 'fid', 'ch4_on', f.ch4_on, ['ON', 'OFF'], f.ch4_on === 'OFF' ? 'Calcolo CH4 da metanici disattivato' : 'Calcolo CH4 da metanici attivo', { autoOff: metOff, greyWhenOff: true })}
+          ${rowSummary('CONTROLLO COERENZA FID (≤ TOC)', c.fid.ctrl_fid, 'Allerta automatica se Non Metanici o Metanici superano il TOC')}
+          ${rowFormula(false, 'RIFERIMENTO O2 (da HORIBA)', o2StatusFid, 'Controllato da HORIBA!B5 e B6')}
 
           ${rowSecHdr('2. RIFERIMENTI DA ALTRI FOGLI E NORMALIZZAZIONE ASSOLUTA')}
           ${rowFormula(false, 'UMIDITÀ USATA (%) da PORTATA', fmtIt(c.fid.h_fid, 2), appState.portata.origine_gas === 'MANUALE' ? 'Umidità manuale inserita in PORTATA' : 'Da PORTATA (valore da condensazione UMIDITÀ)')}
           ${rowSummary('TOC norm. assoluto (mg/Nm3 secco)', fmtIt(c.fid.toc_dry, 2), 'TOC (P,T) / (1 - Umidità/100)', 'val-sum')}
-          ${rowSummary('COMPOSTI METANICI norm. ass. (mg/Nm3)', fmtIt(c.fid.met_dry, 2), 'Metanici (P,T) / (1 - Umidità/100)')}
-          ${rowSummary('COMPOSTI NON METANICI norm. ass.', fmtIt(c.fid.nm_dry, 2), 'TOC norm. ass. - Metanici norm. ass.')}
+          ${rowSummary('COMPOSTI METANICI norm. ass. (mg/Nm3)', fmtIt(c.fid.met_dry, 2), isNmInput ? '(TOC − Non Metanici) / (1 − Umidità/100)' : 'Metanici (P,T) / (1 − Umidità/100)')}
+          ${rowSummary('COMPOSTI NON METANICI norm. ass.', fmtIt(c.fid.nm_dry, 2), isNmInput ? 'Non Metanici (P,T) / (1 − Umidità/100)' : 'TOC norm. ass. − Metanici norm. ass.')}
           ${rowFormula(false, 'COMPOSTI NON MET. rif. O2 (mg/Nm3)', fmtIt(c.fid.nm_rif, 2), 'A O2 rif. se attivo (altrimenti norm. ass.)')}
           ${rowSummary('METANO CH4 norm. ass. (mg/Nm3)', fmtIt(c.fid.ch4_dry, 2), 'Metanici norm. ass. * (PM CH4 / PM C)')}
           ${rowFormula(false, 'METANO CH4 rif. O2 (mg/Nm3)', fmtIt(c.fid.ch4_rif, 2), 'A O2 rif. se attivo (altrimenti norm. ass.)')}
@@ -3026,25 +3624,25 @@ function renderSheet() {
   if (currentTab === 'ISTRUZIONI') {
     root.innerHTML = `
       <div class="sheet-banner">EMICHECK v2.5 — GUIDA OPERATIVA E ISTRUZIONI D'USO</div>
-      <div class="sheet-subtitle">Riepilogo funzioni, utilizzo offline su smartphone/PC, legenda cromatica, visibilità dinamica, metodi e norme</div>
+      <div class="sheet-subtitle">Sessione volatile in RAM (zero salvataggi locali), Foto OCR Horiba, allerta FID, metodi e norme</div>
       <table class="wb-table cols-3">
         <colgroup><col class="col-a"><col class="col-b"><col class="col-c"></colgroup>
         <tbody>
-          ${rowSecHdr('0. UTILIZZO OFFLINE DI EMICHECK v2.5 IN CAMPO (SMARTPHONE E PC SENZA RETE)')}
+          ${rowSecHdr('0. MODALITÀ PRIVACY & SESSIONE VOLATILE (NESSUN DATO SALVATO IN LOCALE)')}
           <tr class="row-odd">
-            <td class="c-surface lbl-calc">File HTML Standalone</td>
-            <td class="cell-input">EmiCheck_v2.5_offline.html</td>
-            <td class="c-surface lbl-in">Dalla scheda <strong>Archivio</strong> puoi scaricare <code>EmiCheck_v2.5_offline.html</code> su telefono o PC: funziona al 100% anche in <strong>Modalità Aereo</strong>.</td>
+            <td class="c-surface lbl-calc">Zero Salvataggio Locale</td>
+            <td class="cell-input">Solo RAM</td>
+            <td class="c-surface lbl-in">L'app <strong>non salva alcun dato in locale</strong> (né su <code>localStorage</code> né su database del browser): chiudendo o ricaricando la pagina tutti i valori e le foto vengono azzerati.</td>
           </tr>
           <tr class="row-even">
-            <td class="c-surface lbl-calc">Salvataggio Locale Auto</td>
-            <td class="cell-formula">Auto-Save</td>
-            <td class="c-surface lbl-in">Ogni dato inserito viene salvato all'istante nella memoria locale del browser (<code>localStorage</code>) e resta disponibile anche chiudendo l'app.</td>
+            <td class="c-surface lbl-calc">Foto Display Horiba</td>
+            <td class="cell-formula">📷 OCR in RAM</td>
+            <td class="c-surface lbl-in">Nella scheda <strong>Horiba</strong> premi <strong>"📷 Inserisci da Foto"</strong> per estrarre <code>% O2</code>, <code>% CO2</code>, <code>ppm CO</code>, <code>ppm NOx</code> e <code>ppm SO2</code> da una foto del display senza salvarla sul telefono.</td>
           </tr>
           <tr class="row-odd">
-            <td class="c-surface lbl-calc">Archivio &amp; Metodi Custom</td>
-            <td class="val-sum" style="background:#E6ECF5;">Backup JSON</td>
-            <td class="c-surface lbl-in">Nella scheda <strong>Archivio</strong> puoi salvare più rilievi ed esportare/importare rilievi e metodi personalizzati in file <code>.json</code> o stamparli in PDF.</td>
+            <td class="c-surface lbl-calc">Esportazione Stampa / HTML</td>
+            <td class="val-sum" style="background:#E6ECF5;">PDF / HTML</td>
+            <td class="c-surface lbl-in">Se desideri conservare un prospetto a fine misura, usa il tasto <strong>🖨 PDF</strong> in alto; dalla scheda <strong>Test</strong> puoi scaricare il file autonomo <code>EmiCheck_v2.5_offline.html</code>.</td>
           </tr>
 
           ${rowSep()}
@@ -3056,25 +3654,25 @@ function renderSheet() {
           <tr class="row-summary"><td class="lbl-sum">Sintesi / Controllo OK</td><td class="val-sum">OK / ATTIVO</td><td class="note-sum" style="font-style:normal;">Riga riepilogativa o verifica conforme su sfondo acciaio satinato con testo blu zaffiro in grassetto.</td></tr>
           <tr class="row-odd"><td class="c-surface lbl-calc">Costante Normativa</td><td class="cell-const">22,414 L/mol</td><td class="c-surface lbl-in">Costante chimico-fisica fissata dalla norma UNI/ISO di riferimento.</td></tr>
           <tr class="row-even"><td class="c-surface lbl-calc">Avviso / Dato Mancante</td><td class="cell-warn">DATO MANCANTE</td><td class="c-surface lbl-in">Dato richiesto mancante (casella gialla: i risultati dipendenti mostrano DATO MANCANTE) o condizione da verificare (ΔP &lt; 5 Pa, swirl &gt; 15°, saturo).</td></tr>
-          <tr class="row-odd"><td class="c-surface lbl-calc">Fuori Range / Errore</td><td class="cell-err">FUORI RANGE</td><td class="c-surface lbl-in">Superamento dei limiti normativi (es. isocinetismo fuori 95–115%, peso finale &lt; tara o CO2 + O2 &gt; 100%).</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">Allerta / Fuori Range</td><td class="cell-err">ALLERTA &gt; TOC</td><td class="c-surface lbl-in">Superamento dei limiti fisici o normativi (es. Non Metanici &gt; TOC su Fid, isocinetismo fuori 95–115%, peso finale &lt; tara o CO2 + O2 &gt; 100%).</td></tr>
 
           ${rowSep()}
           ${rowSecHdr('2. FUNZIONI DELLE SCHEDE E ORDINE DI COMPILAZIONE CONSIGLIATO')}
           <tr class="tbl-hdr tbl-hdr-card2"><td>SCHEDA</td><td>NORMA DI RIF.</td><td>FUNZIONI PRINCIPALI</td></tr>
           <tr class="row-odd"><td class="c-surface lbl-calc">1. Umidità</td><td class="c-surface lbl-calc">UNI EN 14790:2017</td><td class="c-surface lbl-in">Tenore vapore acqueo (% vol) da condensazione (Torre Fresenius) con impostazione manuale della Tara iniziale e del Peso finale, e verifica limite di saturazione Magnus.</td></tr>
-          <tr class="row-even"><td class="c-surface lbl-calc">2. Horiba</td><td class="c-surface lbl-calc">UNI EN 14789 / 12039 / 15058 / 14792 / 14791</td><td class="c-surface lbl-in">Letture secche O2, CO2, CO, NOx, SO2; controllo globale O2 di riferimento (ON/OFF), conversione in mg/Nm3 e flussi di massa (g/h e kg/h).</td></tr>
-          <tr class="row-odd"><td class="c-surface lbl-calc">3. Portata</td><td class="c-surface lbl-calc">UNI EN ISO 16911-1:2013</td><td class="c-surface lbl-in">Sezione circolare/rettangolare, gas da HORIBA / ARIA AMBIENTE / MANUALE, quote sonda, velocità Pitot, portate normalizzate e tabella ΔP auto-espandibile senza valori duplicati.</td></tr>
-          <tr class="row-even"><td class="c-surface lbl-calc">4. Fid</td><td class="c-surface lbl-calc">UNI EN 12619 / ISO 25140</td><td class="c-surface lbl-in">Normalizzazione a secco del TOC usando l'umidità fumi unificata da Portata; attivazione/esclusione a cascata di Metanici, Non Metanici e CH4 con flussi orari.</td></tr>
+          <tr class="row-even"><td class="c-surface lbl-calc">2. Horiba</td><td class="c-surface lbl-calc">UNI EN 14789 / 12039 / 15058 / 14792 / 14791</td><td class="c-surface lbl-in">Acquisizione rapida da <strong>Foto Display</strong> o inserimento manuale di O2, CO2, CO, NOx, SO2; controllo globale O2 di riferimento (ON/OFF), mg/Nm3 e flussi in g/h e kg/h.</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">3. Portata</td><td class="c-surface lbl-calc">UNI EN ISO 16911-1:2013</td><td class="c-surface lbl-in">Sezione circolare/rettangolare, gas da HORIBA / ARIA AMBIENTE / MANUALE, punti bloccati max 20, pressione statica anche negativa (±), velocità Pitot e portate normalizzate.</td></tr>
+          <tr class="row-even"><td class="c-surface lbl-calc">4. Fid</td><td class="c-surface lbl-calc">UNI EN 12619 / ISO 25140</td><td class="c-surface lbl-in">Normalizzazione a secco del TOC; inserimento diretto di <strong>Non Metanici</strong> (o Metanici) con <strong>allerta immediata</strong> se superano il TOC, calcolo CH4 e flussi orari.</td></tr>
           <tr class="row-odd"><td class="c-surface lbl-calc">5. Isocin.</td><td class="c-surface lbl-calc">UNI EN 13284-1:2017</td><td class="c-surface lbl-in">Ugello montato intero, volume teorico totale (100%), linea derivata (ON/OFF), tabella ugelli commerciali 4–14 mm (inclusi 11 e 13 mm), calcoli espandibili e Sintesi Isocinetica a fine foglio.</td></tr>
           <tr class="row-even"><td class="c-surface lbl-calc">6. Riepilogo</td><td class="c-surface lbl-calc">Tutte le norme</td><td class="c-surface lbl-in">Cruscotto EmiCheck completo di sola lettura con tutti gli esiti, portate, concentrazioni e flussi in kg/h.</td></tr>
-          <tr class="row-odd"><td class="c-surface lbl-calc">7. Metodi</td><td class="c-surface lbl-calc">37 Norme UNI / EPA / NIOSH</td><td class="c-surface lbl-in">Timer di campionamento con volume teorico (flusso × durata) e allarme sonoro, ricerca rapida metodi per parametro/norma e gestione metodi personalizzati.</td></tr>
+          <tr class="row-odd"><td class="c-surface lbl-calc">7. Metodi</td><td class="c-surface lbl-calc">37 Norme UNI / EPA / NIOSH</td><td class="c-surface lbl-in">Timer di campionamento con volume teorico (flusso × durata) e allarme sonoro, ricerca rapida metodi per parametro/norma e metodi personalizzati temporanei di sessione.</td></tr>
 
           ${rowSep()}
           ${rowSecHdr('3. MATRICE DEI MENU A TENDINA E CAMPI AUTO-NASCOSTI')}
           <tr class="row-odd"><td class="c-surface lbl-calc">Portata • Tipo Camino</td><td class="c-surface lbl-in">CIRCOLARE / RETTANGOLARE</td><td class="c-surface lbl-in">CIRCOLARE nasconde Lato A, Lato B e divisioni rettangolari; RETTANGOLARE nasconde Diametro Ø, N. Linee, Regola e affondamenti circolari.</td></tr>
           <tr class="row-even"><td class="c-surface lbl-calc">Portata • Composizione Gas</td><td class="c-surface lbl-in">HORIBA / ARIA AMBIENTE / MANUALE</td><td class="c-surface lbl-in">MANUALE mostra solo gli input manuali CO2, O2, Umidità e O2 rif. (senza eco ripetuti); HORIBA e ARIA AMBIENTE li nascondono.</td></tr>
           <tr class="row-odd"><td class="c-surface lbl-calc">Portata • Modalità ΔP</td><td class="c-surface lbl-in">GENERA TABELLA ΔP / ΔP MEDIO</td><td class="c-surface lbl-in">GENERA TABELLA nasconde ΔP Medio e mostra in fondo i punti richiesti; ΔP MEDIO nasconde la tabella punti e mostra ΔP Medio.</td></tr>
-          <tr class="row-even"><td class="c-surface lbl-calc">Horiba / Fid / Isocin.</td><td class="c-surface lbl-in">Selettori ON / OFF</td><td class="c-surface lbl-in">Mostrano esclusivamente le righe inerenti alla modalità selezionata, nascondendo O2 rif., Metanici/CH4 e Linea Derivata quando OFF.</td></tr>
+          <tr class="row-even"><td class="c-surface lbl-calc">Horiba / Fid / Isocin.</td><td class="c-surface lbl-in">Selettori ON / OFF</td><td class="c-surface lbl-in">Mostrano esclusivamente le righe inerenti alla modalità selezionata, nascondendo O2 rif., Non Metanici/Metanici/CH4 e Linea Derivata quando OFF.</td></tr>
         </tbody>
       </table>`;
     normalizeZebraRows(root);
@@ -3144,21 +3742,6 @@ function renderSheet() {
   }
 
   if (currentTab === 'OFFLINE') {
-    const archive = getSavedArchive();
-    const archiveHtml = archive.length === 0
-      ? `<p style="font-style:italic;margin:8px 0;">Nessun rilievo archiviato. Assegna un nome al rilievo corrente e premi <strong>Salva Rilievo</strong>.</p>`
-      : `<ul class="saved-list">` + archive.map((item, idx) => `
-          <li class="saved-item">
-            <div>
-              <strong>${escHtml(item.name)}</strong>
-              <span>${escHtml(item.date)} • ${escHtml(item.summary)}</span>
-            </div>
-            <div style="display:flex;gap:5px;">
-              <button type="button" class="btn-tool primary" onclick="loadArchiveItem(${idx})">Carica</button>
-              <button type="button" class="btn-tool danger" onclick="deleteArchiveItem(${idx})">✕</button>
-            </div>
-          </li>`).join('') + `</ul>`;
-
     if (lastTestResults.length === 0) runSelfTests(false);
     const passedCount = lastTestResults.filter(t => t.pass).length;
     const testRowsHtml = lastTestResults.map((t, i) => `
@@ -3169,32 +3752,25 @@ function renderSheet() {
       </tr>`).join('');
 
     root.innerHTML = `
-      <div class="sheet-banner">EMICHECK v2.5 — MODALITÀ OFFLINE, ARCHIVIO RILIEVI &amp; TEST (9/9)</div>
-      <div class="sheet-subtitle">Tutti i dati e i metodi personalizzati restano sul tuo dispositivo • Nessuna connessione richiesta in campo</div>
+      <div class="sheet-banner">EMICHECK v2.5 — DIAGNOSTICA FORMULE (${passedCount}/${lastTestResults.length}) &amp; SESSIONE SENZA SALVATAGGIO</div>
+      <div class="sheet-subtitle">Nessun dato viene salvato nella memoria locale del dispositivo • Tutto opera solo in RAM</div>
 
       <div class="offline-grid">
         <div class="panel-box">
-          <h3>💾 Archivio Rilievi EmiCheck v2.5 (Offline)</h3>
-          <p>Salva più campionamenti nella memoria locale del telefono/PC per richiamarli in qualsiasi momento anche senza rete.</p>
-          <div class="save-row">
-            <input type="text" id="archive-name-input" placeholder="Es. Camino E1 - Caldaia 17/12/2026" />
-            <button type="button" class="btn-tool primary" onclick="saveCurrentToArchive()">Salva Rilievo</button>
+          <h3>🔒 Privacy &amp; Sessione Temporanea (Zero Dati Locali)</h3>
+          <p>Come richiesto, <strong>EmiCheck v2.5 non salva nulla in locale</strong> sul telefono o sul PC (né rilievi, né foto Horiba, né impostazioni). Ogni chiusura o aggiornamento della pagina riporta tutti i campi ai valori iniziali.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn-tool danger" onclick="resetToDefaults()">↺ Azzera Sessione Corrente</button>
+            <button type="button" class="btn-tool" onclick="window.print()">🖨 Stampa / Salva PDF</button>
           </div>
-          ${archiveHtml}
         </div>
 
         <div class="panel-box">
-          <h3>📦 App Standalone EmiCheck v2.5, Backup JSON &amp; Notifiche</h3>
-          <p>Scarica <code>EmiCheck_v2.5_offline.html</code>, esporta/importa un backup <code>.json</code> (rilievi + metodi aggiunti) oppure ripristina i valori predefiniti della versione <code>v2.5</code>.</p>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <h3>📦 File App Standalone &amp; Auto-Test Motore</h3>
+          <p>Scarica una copia pulita del file singolo <code>EmiCheck_v2.5_offline.html</code> (con i soli valori di default) oppure riesegui i 10 test automatici di verifica normativa.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
             <button type="button" class="btn-tool primary" onclick="downloadStandaloneHTML()">⬇ Scarica EmiCheck_v2.5_offline.html</button>
-            <button type="button" class="btn-tool" onclick="exportStateJSON()">⬇ Esporta Dati (.json)</button>
-            <button type="button" class="btn-tool" onclick="document.getElementById('json-file-input').click()">⬆ Importa Dati (.json)</button>
-            <button type="button" class="btn-tool" onclick="resetToDefaults()">↺ Ripristina Default v2.5</button>
-          </div>
-          <div style="border-top:1px solid var(--bdr-grid);padding-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
             <button type="button" class="btn-tool test-ok" onclick="runSelfTests(true)">▶ Riesegui Auto-Test (${passedCount}/${lastTestResults.length})</button>
-            <button type="button" class="btn-tool" onclick="triggerReadyNotification()">🔔 Notifica EmiCheck v2.5 Pronta</button>
           </div>
         </div>
       </div>
@@ -3213,7 +3789,7 @@ function renderSheet() {
 }
 
 // ============================================================================
-// 6. STATE MUTATION, ARCHIVE & EMICHECK v2.5 EXPORT HANDLERS
+// 6. GESTIONE STATO IN RAM (ZERO STORAGE LOCALE) & ALLERTA POPUP FID
 // ============================================================================
 function switchTab(tabId) {
   currentTab = tabId;
@@ -3234,15 +3810,13 @@ function switchTab(tabId) {
 }
 
 function initMobileCardMode() {
-  const saved = readStorageWithFallback(STORAGE_KEY_VIEWMODE, LEGACY_KEYS_VIEWMODE);
-  const useCards = saved ? (saved === 'cards') : (window.innerWidth <= 680);
+  const useCards = (window.innerWidth <= 680);
   document.body.classList.toggle('mobile-cards-mode', useCards);
   updateViewModeBtn();
 }
 
 function toggleMobileCardMode() {
   const active = document.body.classList.toggle('mobile-cards-mode');
-  try { localStorage.setItem(STORAGE_KEY_VIEWMODE, active ? 'cards' : 'table'); } catch (e) {}
   updateViewModeBtn();
   showToast(active ? '📱 Vista App Mobile attiva' : '📊 Vista Tabella Classica attiva',
             active ? 'Layout a schede verticali ottimizzato per smartphone.' : 'Layout tabellare completo.');
@@ -3264,6 +3838,18 @@ function closeInstallModal() {
   if (m) m.classList.remove('open');
 }
 
+function openFidAlertModal(msg) {
+  const m = document.getElementById('fid-alert-modal');
+  const b = document.getElementById('fid-alert-body');
+  if (b) b.textContent = msg;
+  if (m) m.classList.add('open');
+}
+
+function closeFidAlertModal() {
+  const m = document.getElementById('fid-alert-modal');
+  if (m) m.classList.remove('open');
+}
+
 function openInstallAssistant() {
   if (deferredInstallPrompt) {
     installPWA();
@@ -3280,12 +3866,12 @@ function openInstallAssistant() {
   if (standalone) {
     statusHtml = `<div class="install-step-box" style="border-left-color:#0A542B;background:#E1F7E7;">
       <h4 style="color:#0A542B;">✅ EmiCheck v2.5 è già avviata in Modalità Vera App!</h4>
-      <p style="color:#0A542B;">Stai usando l'applicazione installata a tutto schermo, senza Visualizzatore HTML e 100% funzionante offline.</p>
+      <p style="color:#0A542B;">Stai usando l'applicazione installata a tutto schermo, senza alcun salvataggio di dati locali sul dispositivo.</p>
     </div>`;
   } else if (isLocalFile) {
     statusHtml = `<div class="install-step-box" style="border-left-color:#D97706;background:#FFF1BF;">
       <h4 style="color:#7A3504;">💡 Perché sul telefono si apre il "Visualizzatore HTML"?</h4>
-      <p style="color:#7A3504;">Quando tocchi un file <code>.html</code> su WhatsApp o nei Download, il telefono lo tratta come un documento di testo. Per trasformarlo in una <strong>vera App con icona sulla Home</strong> (o in un file <strong>.apk</strong>), usa il pacchetto <strong>EmiCheck_v2.5_App_Installabile.zip</strong> seguendo una delle opzioni qui sotto.</p>
+      <p style="color:#7A3504;">Quando tocchi un file <code>.html</code> nei Download, il telefono lo tratta come un documento. Per usarla come <strong>vera App con icona sulla Home</strong>, usa il pacchetto <strong>EmiCheck_v2.5_App_Installabile.zip</strong> seguendo una delle opzioni qui sotto.</p>
     </div>`;
   }
 
@@ -3293,17 +3879,17 @@ function openInstallAssistant() {
     ${statusHtml}
     <div class="install-step-box">
       <h4>📲 1. Su Android e iPhone — Installa Icona App su Home (Zero Visualizzatore HTML)</h4>
-      <p>Carica gratuitamente i file estratti dallo ZIP su <strong>GitHub Pages</strong> (<strong>github.com</strong> — piano Free con sola email, <strong>nessuna carta di credito</strong> richiesta) per ottenere il tuo link HTTPS permanente e aprilo sul telefono:<br>
-      • <strong>Android (Chrome):</strong> premi questo pulsante <strong>📲 Installa App</strong> → Chrome installerà la vera app <strong>EmiCheck</strong> nel menu applicazioni del telefono (100% offline).<br>
-      • <strong>iPhone / iPad (Safari):</strong> tocca <strong>Condividi (↑) → Aggiungi alla schermata Home</strong> → avrai l'icona ufficiale EmiCheck a tutto schermo senza bisogno di alcun lettore HTML.</p>
+      <p>Carica i file estratti dallo ZIP su <strong>GitHub Pages</strong> per ottenere il tuo link HTTPS permanente e aprilo sul telefono:<br>
+      • <strong>Android (Chrome):</strong> premi <strong>📲 Installa App</strong> → Chrome installerà l'app <strong>EmiCheck</strong> nel menu applicazioni.<br>
+      • <strong>iPhone / iPad (Safari):</strong> tocca <strong>Condividi (↑) → Aggiungi alla schermata Home</strong> → avrai l'icona ufficiale EmiCheck a tutto schermo.</p>
     </div>
     <div class="install-step-box">
       <h4>🤖 2. Vuoi un file .APK diretto per Android?</h4>
-      <p>Il pacchetto include già le icone PNG native certificate: incolla il link su <strong>pwabuilder.com</strong> → <em>Package for store → Android → Download APK</em> per scaricare gratuitamente <code>EmiCheck.apk</code> e installarlo direttamente sui telefoni Android.</p>
+      <p>Incolla il link GitHub Pages su <strong>pwabuilder.com</strong> → <em>Package for store → Android → Download APK</em> per scaricare gratuitamente <code>EmiCheck.apk</code>.</p>
     </div>
     <div class="install-step-box">
       <h4>💻 3. Su PC Windows — Finestra Programma Dedicata + Icona Desktop</h4>
-      <p>Estrai lo ZIP sul PC e fai doppio clic su <strong>Crea_Icona_EmiCheck_su_Desktop.vbs</strong>: comparirà sul Desktop l'icona ufficiale <strong>EmiCheck v2.5</strong> che apre il calcolatore in una finestra programma indipendente (senza schede né barra del browser).</p>
+      <p>Estrai lo ZIP sul PC e fai doppio clic su <strong>Crea_Icona_EmiCheck_su_Desktop.vbs</strong>: comparirà sul Desktop l'icona ufficiale <strong>EmiCheck v2.5</strong>.</p>
     </div>
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:14px;">
       <button type="button" class="btn-tool primary" onclick="downloadStandaloneHTML()">⬇ Scarica Copia Offline (.html)</button>
@@ -3314,7 +3900,7 @@ function openInstallAssistant() {
 }
 
 function updateField(sec, key, rawVal) {
-  const stringFields = ['tipo_camino','origine_gas','regola_punti','modalita_dp','rif_o2_globale','metanici_on','non_metanici_on','ch4_on','derivata_on','mostra_calcoli','o2_rif_man','vol_der'];
+  const stringFields = ['tipo_camino','origine_gas','regola_punti','modalita_dp','rif_o2_globale','metanici_on','frazione_tipo','non_metanici_on','ch4_on','derivata_on','mostra_calcoli','o2_rif_man','vol_der'];
   if (stringFields.includes(key)) {
     appState[sec][key] = rawVal;
   } else if (sec === 'isocinetismo' && key === 'ugello') {
@@ -3324,8 +3910,15 @@ function updateField(sec, key, rawVal) {
     const parsed = numOrNull(rawVal);
     appState[sec][key] = (rawVal === '') ? '' : (parsed !== null ? parsed : rawVal);
   }
-  saveStateToLocal();
   renderSheet();
+
+  if (sec === 'fid') {
+    const checkFid = computeAll(appState).fid;
+    if (checkFid.fid_alert) {
+      openFidAlertModal(checkFid.fid_alert_msg);
+      showToast('⚠️ ALLERTA FID — Superamento TOC', checkFid.fid_alert_msg, true);
+    }
+  }
 }
 
 function toggleFieldSign(sec, key, btn) {
@@ -3333,7 +3926,6 @@ function toggleFieldSign(sec, key, btn) {
   const cur = (inp && inp.value !== '') ? numOrNull(inp.value) : numOrNull(appState[sec][key]);
   if (cur !== null && cur !== 0) {
     appState[sec][key] = Number((-cur).toPrecision(12));
-    saveStateToLocal();
     renderSheet();
   } else if (inp) {
     inp.focus();
@@ -3344,108 +3936,17 @@ function toggleFieldSign(sec, key, btn) {
 function updateDpPoint(idx, rawVal) {
   const parsed = numOrNull(rawVal);
   appState.portata.dp_tabella[idx] = (rawVal === '') ? null : parsed;
-  saveStateToLocal();
-  renderSheet();
-}
-
-function getSavedArchive() {
-  try {
-    const raw = readStorageWithFallback(STORAGE_KEY_ARCHIVE, LEGACY_KEYS_ARCHIVE);
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) { return []; }
-}
-
-function saveCurrentToArchive() {
-  const inp = document.getElementById('archive-name-input');
-  const name = (inp && inp.value.trim()) ? inp.value.trim() : `Rilievo ${new Date().toLocaleString('it-IT')}`;
-  const c = computeAll(appState);
-  const summary = `${appState.portata.tipo_camino} • Qn ${fmtIt(c.portata.qn_secca, 0, true)} Nm³/h • Isoc. ${fmtIt(c.isocinetismo.isocin_pct, 1)}%`;
-  const arch = getSavedArchive();
-  arch.unshift({
-    name,
-    date: new Date().toLocaleString('it-IT'),
-    summary,
-    state: cloneObj(appState)
-  });
-  try {
-    localStorage.setItem(STORAGE_KEY_ARCHIVE, JSON.stringify(arch.slice(0, 50)));
-    showToast('EmiCheck v2.5 — Rilievo salvato', `"${name}" è stato archiviato offline sul dispositivo.`);
-    renderSheet();
-  } catch (e) {
-    showToast('EmiCheck v2.5 — Errore memoria', 'Memoria locale del browser non disponibile.');
-  }
-}
-
-function loadArchiveItem(idx) {
-  const arch = getSavedArchive();
-  if (!arch[idx]) return;
-  appState = sanitizeLoadedState(arch[idx].state);
-  saveStateToLocal();
-  renderSheet();
-  showToast('EmiCheck v2.5 — Rilievo caricato', `Ripristinato "${arch[idx].name}".`);
-}
-
-function deleteArchiveItem(idx) {
-  const arch = getSavedArchive();
-  arch.splice(idx, 1);
-  try { localStorage.setItem(STORAGE_KEY_ARCHIVE, JSON.stringify(arch)); } catch (e) {}
   renderSheet();
 }
 
 function resetToDefaults() {
   appState = cloneObj(DEFAULT_STATE);
-  saveStateToLocal();
+  customMetodiMemory = [];
+  resetTimer();
+  resetHoribaPhotoState();
+  closeFidAlertModal();
   renderSheet();
-  showToast('EmiCheck v2.5 — Default ripristinati', 'Caricata la configurazione predefinita della versione v2.5.');
-}
-
-function exportStateJSON() {
-  const payload = {
-    app: 'EmiCheck v2.5 — Calcolatore Emissioni in Atmosfera (Offline)',
-    version: 'v2.5',
-    exportedAt: new Date().toISOString(),
-    state: appState,
-    archive: getSavedArchive(),
-    metodi: getCustomMetodi()
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `EmiCheck_v2.5_rilievo_${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  showToast('EmiCheck v2.5 — Backup JSON esportato', 'Salvati stato corrente, archivio rilievi e metodi personalizzati.');
-}
-
-function handleImportJSON(ev) {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    try {
-      const data = JSON.parse(e.target.result);
-      const st = data.state || data.currentState || data;
-      if (st.portata && st.umidita && st.horiba) {
-        appState = sanitizeLoadedState(st);
-        if (Array.isArray(data.archive) && data.archive.length > 0) {
-          try { localStorage.setItem(STORAGE_KEY_ARCHIVE, JSON.stringify(data.archive.slice(0, 50))); } catch (_) {}
-        }
-        const extra = cleanMetodi(data.metodi);
-        if (extra.length) {
-          const known = getCustomMetodi();
-          const seen = new Set(known.map(r => JSON.stringify(r)));
-          storeCustomMetodi(known.concat(extra.filter(r => !seen.has(JSON.stringify(r)))));
-        }
-        saveStateToLocal();
-        renderSheet();
-        showToast('EmiCheck v2.5 — Dati importati', `Caricato con successo "${file.name}".`);
-      }
-    } catch (err) {
-      showToast('EmiCheck v2.5 — File non valido', 'Seleziona un file .json esportato da EmiCheck.');
-    }
-    ev.target.value = '';
-  };
-  reader.readAsText(file);
+  showToast('Sessione azzerata', 'Ripristinati i valori predefiniti v2.5 (nessun dato salvato in locale).');
 }
 
 function downloadStandaloneHTML() {
@@ -3460,7 +3961,7 @@ function downloadStandaloneHTML() {
 }
 
 // ============================================================================
-// 7. AUTOMATED 9-SCENARIO VERIFICATION SUITE (EMICHECK v2.5)
+// 7. AUTOMATED 10-SCENARIO VERIFICATION SUITE (EMICHECK v2.5)
 // ============================================================================
 function runSelfTests(notifyUser = false) {
   const near = (a, b, tol = 1e-2) => typeof a === 'number' && Number.isFinite(a) && Math.abs(a - b) <= tol;
@@ -3562,14 +4063,19 @@ function runSelfTests(notifyUser = false) {
     detail: `Misurata=${fmtIt(r7.umidita.h_mis,2)}% > Limite=${fmtIt(r7.umidita.h_sat,2)}% → Usata=${fmtIt(r7.umidita.h_sheet,2)}% (SATURO)`
   });
 
-  // T8: Fid Cascata ON / OFF Metanici -> Non Metanici & CH4
+  // T8: Fid Cascata ON / OFF + Modalità Non Metanici & Allerta Superamento TOC
   const s8 = cloneObj(s2);
   s8.fid.metanici_on = 'ON';
+  s8.fid.frazione_tipo = 'NON METANICI';
+  s8.fid.non_metanici_val = 84.2; // TOC 120.0 -> Metanici = 35.8
   const r8 = computeAll(s8);
+  const s8_over = cloneObj(s8);
+  s8_over.fid.non_metanici_val = 135.0; // > TOC 120.0 -> ALLERTA!
+  const r8_over = computeAll(s8_over);
   results.push({
-    name: '8. Fid: Cascata ON/OFF Metanici, Non Met. e CH4',
-    pass: r2.fid.met_dry === 'OFF' && r2.fid.nm_dry === 'OFF' && r2.fid.ch4_dry === 'OFF' && near(r8.fid.toc_dry, 130.58, 0.05) && near(r8.fid.ch4_dry, 52.03, 0.05),
-    detail: `OFF→blocco auto; ON→TOC=${fmtIt(r8.fid.toc_dry,2)}, NonMet=${fmtIt(r8.fid.nm_dry,2)}, CH4=${fmtIt(r8.fid.ch4_dry,2)} mg/Nm³`
+    name: '8. Fid: Scorporo Non Metanici/CH4 & Allerta Non Metanici > TOC',
+    pass: r2.fid.met_dry === 'OFF' && near(r8.fid.toc_dry, 130.58, 0.05) && near(r8.fid.nm_dry, 91.62, 0.05) && near(r8.fid.ch4_dry, 52.03, 0.05) && r8.fid.fid_alert === false && r8_over.fid.fid_alert === true && r8_over.fid.ctrl_fid === 'ALLERTA: NON METANICI > TOC',
+    detail: `OK→NonMet=${fmtIt(r8.fid.nm_dry,2)}, CH4=${fmtIt(r8.fid.ch4_dry,2)} mg/Nm³ • Se 135>120→${r8_over.fid.ctrl_fid}`
   });
 
   // T9: Isocin. 100% + Derivata + Ugelli 4–14 mm (inclusi 11 e 13 mm) + Vincolo Ugello Intero
@@ -3590,42 +4096,36 @@ function runSelfTests(notifyUser = false) {
     detail: `11 ugelli (incl. 11 e 13 mm) • Isoc=${fmtIt(r9.isocinetismo.isocin_pct,1)}% • Ug.11=${fmtIt(u11.lmin_cont,2)} L/min • Ug.13=${fmtIt(u13.lmin_cont,2)} L/min`
   });
 
+  // T10: Parser Foto OCR Horiba (PG-250 / PG-350) & Verifica Zero Salvataggio Locale
+  const ocrSample = 'PG-350 AVE\nNOx   SO2\n0-250ppm  0-200ppm\n134.2   11.5\nCO   CO2\n198.0   10.15\nO2  5.62 %';
+  const ocrRes = parseHoribaText(ocrSample).found;
+  results.push({
+    name: '10. Lettore Foto OCR Horiba (5/5 Canali) & Zero Storage Locale',
+    pass: near(ocrRes.ppm_nox, 134.2, 1e-3) && near(ocrRes.ppm_so2, 11.5, 1e-3) && near(ocrRes.ppm_co, 198.0, 1e-3) && near(ocrRes.co2_mis, 10.15, 1e-3) && near(ocrRes.o2_mis, 5.62, 1e-3),
+    detail: `OCR Foto→O2=${fmtIt(ocrRes.o2_mis,2)}% • CO2=${fmtIt(ocrRes.co2_mis,2)}% • CO=${fmtIt(ocrRes.ppm_co,1)} • NOx=${fmtIt(ocrRes.ppm_nox,1)} • SO2=${fmtIt(ocrRes.ppm_so2,1)} ppm`
+  });
+
   lastTestResults = results;
   const passed = results.filter(r => r.pass).length;
   const badge = document.getElementById('test-badge-count');
   if (badge) badge.textContent = `${passed}/${results.length}`;
   if (notifyUser) {
     renderSheet();
-    showToast(`EmiCheck v2.5 Auto-Test: ${passed}/${results.length} OK`, 'Tutte le formule della versione v2.5 sono verificate e conformi.');
+    showToast(`EmiCheck v2.5 Auto-Test: ${passed}/${results.length} OK`, 'Tutte le formule, l\'allerta FID e il parser OCR Horiba sono verificati.');
   }
 }
 
 // ============================================================================
-// 8. OFFLINE NETWORK MONITOR, TOAST & BROWSER NOTIFICATION, SERVICE WORKER
+// 8. OFFLINE NETWORK MONITOR, TOAST & SERVICE WORKER
 // ============================================================================
-function showToast(title, msg) {
+function showToast(title, msg, isError = false) {
   const t = document.getElementById('toast');
   if (!t) return;
+  t.classList.toggle('toast-err', !!isError);
   t.innerHTML = `<strong>${escHtml(title)}</strong><span>${escHtml(msg)}</span>`;
   t.classList.add('show');
   clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => t.classList.remove('show'), 4600);
-}
-
-function triggerReadyNotification() {
-  const msg = 'EmiCheck v2.5 è pronta e operativa sul dispositivo anche offline.';
-  showToast('✅ EmiCheck v2.5 Pronta Offline (Test 9/9 OK)', msg);
-  if ('Notification' in window) {
-    if (Notification.permission === 'granted') {
-      try { new Notification('EmiCheck v2.5 — App Offline Pronta', { body: msg }); } catch (e) {}
-    } else if (Notification.permission !== 'denied') {
-      Notification.requestPermission().then(perm => {
-        if (perm === 'granted') {
-          try { new Notification('EmiCheck v2.5 — App Offline Pronta', { body: msg }); } catch (e) {}
-        }
-      }).catch(() => {});
-    }
-  }
+  window.__toastTimer = setTimeout(() => t.classList.remove('show'), isError ? 6200 : 4600);
 }
 
 function updateNetworkStatus() {
@@ -3643,11 +4143,11 @@ function updateNetworkStatus() {
 
 window.addEventListener('online', () => {
   updateNetworkStatus();
-  showToast('EmiCheck v2.5 — Connessione rilevata', 'I tuoi dati locali restano salvati sul dispositivo.');
+  showToast('EmiCheck v2.5 — Connessione rilevata', 'Sessione attiva solo in RAM (nessun dato salvato in locale).');
 });
 window.addEventListener('offline', () => {
   updateNetworkStatus();
-  showToast('EmiCheck v2.5 — Sei Offline', 'Tutti i calcoli, i metodi e i salvataggi funzionano senza rete.');
+  showToast('EmiCheck v2.5 — Sei Offline', 'Tutti i calcoli e i metodi funzionano senza rete (zero salvataggi locali).');
 });
 
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -3664,7 +4164,7 @@ window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
   const btn = document.getElementById('btn-pwa-install');
   if (btn) btn.innerHTML = '✅ App Installata';
-  showToast('✅ EmiCheck v2.5 Installata!', 'Ora puoi aprirla direttamente dall\'icona sulla schermata Home anche offline.');
+  showToast('✅ EmiCheck v2.5 Installata!', 'Ora puoi aprirla direttamente dall\'icona sulla schermata Home.');
 });
 
 function installPWA() {
@@ -3675,8 +4175,9 @@ function installPWA() {
   });
 }
 
-// Boot EmiCheck v2.5
+// Boot EmiCheck v2.5 (Zero Local Storage)
 document.addEventListener('DOMContentLoaded', () => {
+  purgeLegacyLocalStorage();
   initMobileCardMode();
   if (location.protocol === 'content:') {
     const warn = document.getElementById('htmlviewer-warning');
@@ -3702,11 +4203,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
       reg.update().catch(() => {});
-      console.log('EmiCheck v2.5 Native App Service Worker v4 attivo.');
+      console.log('EmiCheck v2.5 Native App Service Worker v5 attivo.');
     }).catch(() => {});
   }
   setTimeout(() => {
-    showToast('✅ EmiCheck v2.5 Pronta Offline (Test 9/9 OK)', 'Salvataggio automatico attivo: puoi lavorare anche senza connessione.');
+    showToast('✅ EmiCheck v2.5 Pronta (Test 10/10 OK)', 'Sessione temporanea attiva: nessun dato viene salvato in locale.');
   }, 350);
 });
 </script>

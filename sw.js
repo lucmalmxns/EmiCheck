@@ -1,4 +1,4 @@
-const CACHE_NAME = 'emicheck-v2.5-native-v4';
+const CACHE_NAME = 'emicheck-v2.5-native-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -36,6 +36,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  // Non mettere mai in cache risorse esterne (es. worker OCR) o dati dinamici
+  if (new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
