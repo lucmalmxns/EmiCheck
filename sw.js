@@ -1,39 +1,27 @@
-const CACHE_NAME = 'emicheck-native-v14';
-const AI_CACHE_NAME = 'emicheck-keyless-ai-v1';
-const ASSETS = [
+// EmiCheck Service Worker v15 — Offline Cache & Auto-Update
+const CACHE_NAME = 'emicheck-pwa-v15';
+const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './manifest.json?v=15',
+  './icon-192.svg',
+  './icon-192.svg?v=15',
   './icon-192.png',
+  './icon-192.png?v=15',
   './icon-512.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',
-  './icon-192.svg',
-  './screenshot-mobile.png',
-  './screenshot-wide.png'
+  './apple-touch-icon.png?v=15',
+  './EmiCheck.ico'
 ];
-
-const TRUSTED_AI_HOSTS = [
-  'cdn.jsdelivr.net',
-  'unpkg.com',
-  'huggingface.co'
-];
-
-function isTrustedAiAsset(urlObj) {
-  return TRUSTED_AI_HOSTS.some((h) => urlObj.hostname === h || urlObj.hostname.endsWith('.' + h));
-}
 
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      Promise.all(
-        ASSETS.map((url) =>
-          fetch(new Request(url, { cache: 'reload' }))
-            .then((res) => (res && res.ok ? cache.put(url, res) : cache.add(url)))
-            .catch(() => cache.add(url))
-        )
-      )
-    ).then(() => self.skipWaiting())
+      Promise.allSettled(CORE_ASSETS.map((url) => cache.add(new Request(url, { cache: 'reload' }))))
+    )
   );
 });
 
@@ -41,47 +29,49 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys
-          .filter((k) => k !== CACHE_NAME && k !== AI_CACHE_NAME)
-          .map((k) => caches.delete(k))
+        keys.map((key) => (key !== CACHE_NAME ? caches.delete(key) : Promise.resolve()))
       )
     ).then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  const reqUrl = new URL(event.request.url);
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
 
-  // Cache-First per i pesi ONNX / WASM dell'IA locale senza chiavi (uso 100% offline dopo il 1° avvio)
-  if (reqUrl.origin !== self.location.origin) {
-    if (!isTrustedAiAsset(reqUrl)) return;
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/')) {
     event.respondWith(
-      caches.open(AI_CACHE_NAME).then((aiCache) =>
-        aiCache.match(event.request).then((cachedAi) => {
-          if (cachedAi) return cachedAi;
-          return fetch(event.request).then((netRes) => {
-            if (netRes && netRes.status === 200) {
-              aiCache.put(event.request, netRes.clone());
-            }
-            return netRes;
-          });
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+          return res;
         })
-      )
+        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
-        if (response && response.status === 200) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        }
-        return response;
-      }).catch(() => caches.match('./index.html'));
+    caches.match(req).then((cached) => {
+      const netFetch = fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => cached);
+      return cached || netFetch;
     })
   );
 });
