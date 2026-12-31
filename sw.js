@@ -1,18 +1,18 @@
-// EmiCheck Service Worker v16 — Offline Cache, Local OCR Cache & Auto-Update
-const CACHE_NAME = 'emicheck-pwa-v16';
+// EmiCheck Service Worker v17 — Offline Cache, Local Neural OCR WASM Cache & Auto-Update
+const CACHE_NAME = 'emicheck-pwa-v17';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './manifest.json?v=16',
+  './manifest.json?v=17',
   './icon-192.svg',
-  './icon-192.svg?v=16',
+  './icon-192.svg?v=17',
   './icon-192.png',
-  './icon-192.png?v=16',
+  './icon-192.png?v=17',
   './icon-512.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',
-  './apple-touch-icon.png?v=16',
+  './apple-touch-icon.png?v=17',
   './EmiCheck.ico'
 ];
 
@@ -45,7 +45,8 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  const isOcrAsset = /jsdelivr\.net|unpkg\.com|projectnaptha/i.test(url.hostname);
+  // Cache offline anche per WebAssembly e traineddata di Tesseract.js (nessuna chiave richiesta)
+  const isOcrAsset = /jsdelivr\.net|unpkg\.com|projectnaptha|tessdata/i.test(url.hostname + url.pathname);
   if (url.origin !== self.location.origin && !isOcrAsset) return;
 
   if (url.origin === self.location.origin && (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/'))) {

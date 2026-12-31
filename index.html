@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EmiCheck">
 <title>EmiCheck — Calcolatore Emissioni in Atmosfera</title>
-<link rel="manifest" href="manifest.json?v=16">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=16">
-<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=16">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=16">
+<link rel="manifest" href="manifest.json?v=17">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=17">
+<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=17">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=17">
 <style>
   :root {
     --banner-bg: #0B2545;
@@ -1733,28 +1733,119 @@
 "use strict";
 
 // ============================================================================
-// 0. MOTORE IA / OCR 100% LOCALE NEL BROWSER (ZERO CHIAVI API — STILE HORIBA)
-//    Calibrato per Display LCD Micromanometro Flowtest -> Foglio PORTATA:
+// 0. MOTORE IA MULTI-SISTEMA 100% SENZA CHIAVI API (v17)
+//    1) Rete Neurale Locale Tesseract.js v5 WASM (zero chiavi, cached offline da sw.js)
+//    2) API Nativa Browser TextDetector (zero chiavi, zero rete)
+//    3) Motore Pure-JS LCD Matrix v2 con flood-fill anti-custodia, deskew ±6° e multi-rotazione
+//
+//    Regole invariate per Foglio PORTATA (Display Micromanometro Flowtest):
 //      - 1ª riga (unità Pa)  -> ΔP MEDIO (Pa)
 //      - 2ª riga (unità °C)  -> T FUMI (°C)
-//      - 3ª riga (unità kPa) -> P fumi assoluta (solo controllo P_fumi = P_bar + P_stat)
+//      - 3ª riga (unità kPa) -> P fumi assoluta (controllo fisico P_fumi = P_bar + P_stat)
 //      - 4ª riga (unità kPa) -> PRESS. STATICA CAMINO (kPa, con segno +/-)
-//      - 5ª riga utile con unità kPa (in fondo, ignorando t amb. in °C) -> PRESS. BAROMETRICA (kPa)
+//      - 5ª riga utile kPa (in fondo, ignorando t amb. in °C) -> PRESS. BAROMETRICA (kPa)
 // ============================================================================
 let flowtestSourceImageEl   = null;
 let flowtestRotationDeg     = 0;
 let flowtestLatestCleanB64  = '';
 let flowtestLatestDataUrl   = '';
-let flowtestLastState       = null; // { statusType, statusMsg, data, chips, procPreview }
+let flowtestLastState       = null;
 let flowtestPipelineBusy    = false;
 let flowtestTargetField     = 'dp_medio';
 
-// Matrice 5x7 nativa per riconoscimento cifre display LCD (100% locale, zero script esterni, zero chiavi)
+// Worker singleton per Tesseract.js v5 (caricato on-demand senza alcuna API key e salvato in cache da sw.js)
+let localTesseractWorkerPromise = null;
+let localTesseractScriptPromise = null;
+let localTesseractProgressHook  = null;
+
+const TESSERACT_CDN_URLS = [
+  'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+  'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js'
+];
+
+function loadTesseractScriptOnce() {
+  if (typeof window !== 'undefined' && window.Tesseract) {
+    return Promise.resolve(window.Tesseract);
+  }
+  if (localTesseractScriptPromise) return localTesseractScriptPromise;
+
+  localTesseractScriptPromise = new Promise(function(resolve) {
+    let idx = 0;
+    function tryNext() {
+      if (idx >= TESSERACT_CDN_URLS.length) {
+        localTesseractScriptPromise = null;
+        resolve(null);
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = TESSERACT_CDN_URLS[idx++];
+      s.async = true;
+      s.crossOrigin = 'anonymous';
+      s.onload = function() { resolve(window.Tesseract || null); };
+      s.onerror = function() { s.remove(); tryNext(); };
+      document.head.appendChild(s);
+    }
+    tryNext();
+  });
+  return localTesseractScriptPromise;
+}
+
+async function getLocalNeuralOcrWorker(onProgressCb) {
+  localTesseractProgressHook = onProgressCb || null;
+  const Tess = await loadTesseractScriptOnce();
+  if (!Tess || typeof Tess.createWorker !== 'function') return null;
+
+  if (!localTesseractWorkerPromise) {
+    localTesseractWorkerPromise = (async function() {
+      try {
+        const worker = await Tess.createWorker('eng', 1, {
+          logger: function(m) {
+            if (localTesseractProgressHook && m && m.status === 'recognizing text' && typeof m.progress === 'number') {
+              localTesseractProgressHook(Math.round(m.progress * 100));
+            }
+          }
+        });
+        await worker.setParameters({
+          tessedit_pageseg_mode: '6',
+          preserve_interword_spaces: '1'
+        });
+        return worker;
+      } catch (_) {
+        localTesseractWorkerPromise = null;
+        return null;
+      }
+    })();
+  }
+  return localTesseractWorkerPromise;
+}
+
+async function runLocalNeuralOcrLines(canvas, onProgressCb, whitelist) {
+  const worker = await getLocalNeuralOcrWorker(onProgressCb);
+  if (!worker) return [];
+  try {
+    await worker.setParameters({
+      tessedit_pageseg_mode: '6',
+      preserve_interword_spaces: '1',
+      tessedit_char_whitelist: whitelist || '0123456789.,-+PaCk°ºfumiambstdfNOxSO: '
+    });
+    const ret = await worker.recognize(canvas);
+    const rawText = (ret && ret.data && ret.data.text) ? String(ret.data.text) : '';
+    return rawText
+      .split(/\r?\n/)
+      .map(function(l) { return l.trim(); })
+      .filter(Boolean);
+  } catch (_) {
+    return [];
+  }
+}
+
+// Matrice 5x7 potenziata per riconoscimento cifre display LCD 100% offline
 const LCD_DIGIT_TEMPLATES_5X7 = [
   { d: 0, p: ['.###.','#...#','#...#','#...#','#...#','#...#','.###.'] },
   { d: 0, p: ['.###.','#...#','#..##','#.#.#','##..#','#...#','.###.'] },
   { d: 1, p: ['..#..','.##..','..#..','..#..','..#..','..#..','.###.'] },
   { d: 1, p: ['.#...','##...','.#...','.#...','.#...','.#...','###..'] },
+  { d: 1, p: ['..#..','..#..','..#..','..#..','..#..','..#..','..#..'] },
   { d: 2, p: ['.###.','#...#','....#','..##.','.#...','#....','#####'] },
   { d: 2, p: ['####.','....#','....#','.###.','#....','#....','#####'] },
   { d: 3, p: ['.###.','#...#','....#','..##.','....#','#...#','.###.'] },
@@ -1822,7 +1913,6 @@ function toFiniteNumber(v) {
   return NaN;
 }
 
-// Usa l'API nativa del browser TextDetector se presente (zero rete, zero script esterni)
 async function tryBrowserTextDetector(canvas) {
   if (typeof window === 'undefined' || !('TextDetector' in window)) return [];
   try {
@@ -1848,10 +1938,373 @@ async function tryBrowserTextDetector(canvas) {
   }
 }
 
+function renderNormalizedFlowtestImage(imgEl, rotDeg) {
+  const maxDim = 1600;
+  let w = imgEl.naturalWidth || imgEl.videoWidth || imgEl.width || 800;
+  let h = imgEl.naturalHeight || imgEl.videoHeight || imgEl.height || 600;
+  if (w > maxDim || h > maxDim) {
+    const r = Math.min(maxDim / w, maxDim / h);
+    w = Math.round(w * r);
+    h = Math.round(h * r);
+  }
+  const c = document.createElement('canvas');
+  if (rotDeg === 90 || rotDeg === 270) {
+    c.width = h;
+    c.height = w;
+  } else {
+    c.width = w;
+    c.height = h;
+  }
+  const ctx = c.getContext('2d');
+  ctx.save();
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate((rotDeg * Math.PI) / 180);
+  ctx.drawImage(imgEl, -w / 2, -h / 2, w, h);
+  ctx.restore();
+
+  const dataUrl = c.toDataURL('image/jpeg', 0.92);
+  return {
+    canvas: c,
+    dataUrl: dataUrl,
+    base64: dataUrl.split(',')[1] || ''
+  };
+}
+
+// Rileva l'orientamento principale (0°, 90°, 180°, 270°) distinguendo i tasti arancioni su fondo scuro dal pollice/pelle
+function detectOrientationByKeypadAndLcd(srcImg) {
+  const probe = renderNormalizedFlowtestImage(srcImg, 0).canvas;
+  const sw = 320;
+  const sh = Math.max(120, Math.round((probe.height / probe.width) * sw));
+  const sc = document.createElement('canvas');
+  sc.width = sw;
+  sc.height = sh;
+  const sctx = sc.getContext('2d');
+  sctx.drawImage(probe, 0, 0, sw, sh);
+  const idata = sctx.getImageData(0, 0, sw, sh).data;
+
+  const lumArr = new Float32Array(sw * sh);
+  for (let i = 0, p = 0; i < sw * sh; i++, p += 4) {
+    lumArr[i] = 0.299 * idata[p] + 0.587 * idata[p + 1] + 0.114 * idata[p + 2];
+  }
+
+  let keySumX = 0, keySumY = 0, keyCnt = 0;
+  let lcdSumX = 0, lcdSumY = 0, lcdCnt = 0;
+  const padX = Math.round(sw * 0.08);
+  const padY = Math.round(sh * 0.08);
+
+  for (let y = padY; y < sh - padY; y++) {
+    for (let x = padX; x < sw - padX; x++) {
+      const idx = (y * sw + x) * 4;
+      const r = idata[idx], g = idata[idx + 1], b = idata[idx + 2];
+      const lum = lumArr[y * sw + x];
+
+      if (b > r + 22 && b > 105) continue;
+
+      if (r > 135 && (r - b) > 52 && (r - g) > 22 && (g - b) > 10) {
+        let minNeighLum = 255;
+        let brightWarmCount = 0;
+        for (let dy = -5; dy <= 5; dy += 2) {
+          for (let dx = -5; dx <= 5; dx += 2) {
+            const nl = lumArr[(y + dy) * sw + (x + dx)];
+            if (nl < minNeighLum) minNeighLum = nl;
+            const np = ((y + dy) * sw + (x + dx)) * 4;
+            if (idata[np] - idata[np + 2] > 40) brightWarmCount++;
+          }
+        }
+        if (minNeighLum < 92 && brightWarmCount <= 22) {
+          keySumX += x / sw;
+          keySumY += y / sh;
+          keyCnt++;
+          continue;
+        }
+      }
+
+      if ((r - b) > 32 && (r - g) > 16) continue;
+
+      const sat = Math.max(r, g, b) - Math.min(r, g, b);
+      if (lum >= 48 && lum <= 228 && sat < 46 && g >= r - 14 && g >= b - 14) {
+        lcdSumX += x / sw;
+        lcdSumY += y / sh;
+        lcdCnt++;
+      }
+    }
+  }
+
+  let guessRot = 0;
+  if (keyCnt >= 25 && lcdCnt >= 180) {
+    const kx = keySumX / keyCnt, ky = keySumY / keyCnt;
+    const lx = lcdSumX / lcdCnt, ly = lcdSumY / lcdCnt;
+    const dx = kx - lx, dy = ky - ly;
+    if (Math.abs(dx) > Math.abs(dy) * 1.2) {
+      guessRot = dx > 0 ? 90 : 270;
+    } else if (dy < -0.14) {
+      guessRot = 180;
+    }
+  } else if (probe.width > probe.height * 1.15) {
+    guessRot = 90;
+  }
+  return guessRot;
+}
+
+// Isola la finestra LCD tramite componente connessa centrale (esclude custodia nera al sole, guanto e sfondo esterno) + deskew fine ±6°
+function cropAndDeskewUprightLcd(upCanvas) {
+  const uw = 240;
+  const uh = Math.max(120, Math.round((upCanvas.height / upCanvas.width) * uw));
+  const uc = document.createElement('canvas');
+  uc.width = uw;
+  uc.height = uh;
+  uc.getContext('2d').drawImage(upCanvas, 0, 0, uw, uh);
+  const udata = uc.getContext('2d').getImageData(0, 0, uw, uh).data;
+
+  const lum = new Float32Array(uw * uh);
+  for (let i = 0, p = 0; i < uw * uh; i++, p += 4) {
+    lum[i] = 0.299 * udata[p] + 0.587 * udata[p + 1] + 0.114 * udata[p + 2];
+  }
+
+  const cx0 = Math.floor(uw * 0.36), cx1 = Math.floor(uw * 0.60);
+  const cy0 = Math.floor(uh * 0.34), cy1 = Math.floor(uh * 0.48);
+  const centerSample = [];
+  for (let y = cy0; y < cy1; y++) {
+    for (let x = cx0; x < cx1; x++) centerSample.push(lum[y * uw + x]);
+  }
+  centerSample.sort(function(a, b) { return a - b; });
+  const lcdMedLum = centerSample.length ? centerSample[Math.floor(centerSample.length * 0.5)] : 110;
+
+  const mask = new Uint8Array(uw * uh);
+  const yMin = Math.floor(uh * 0.18), yMax = Math.floor(uh * 0.62);
+  const xMin = Math.floor(uw * 0.08), xMax = Math.floor(uw * 0.86);
+
+  for (let y = yMin; y < yMax; y++) {
+    for (let x = xMin; x < xMax; x++) {
+      const i = y * uw + x;
+      const p = i * 4;
+      const r = udata[p], g = udata[p + 1], b = udata[p + 2];
+      if (b > r + 20 && b > 100) continue; // guanto blu
+      if (g < r - 6) continue;             // esclude custodia nera al sole, pelle/pollice e tasti arancioni
+      const sat = Math.max(r, g, b) - Math.min(r, g, b);
+      if (lum[i] >= lcdMedLum * 0.66 && sat < 50) {
+        mask[i] = 1;
+      }
+    }
+  }
+
+  // BFS flood-fill dal centro dello schermo LCD
+  const visited = new Uint8Array(uw * uh);
+  const qx = new Int16Array(uw * uh);
+  const qy = new Int16Array(uw * uh);
+  let qHead = 0, qTail = 0;
+
+  for (let sy = cy0; sy < cy1; sy += 2) {
+    for (let sx = cx0; sx < cx1; sx += 2) {
+      const idx = sy * uw + sx;
+      if (mask[idx] && !visited[idx]) {
+        visited[idx] = 1;
+        qx[qTail] = sx;
+        qy[qTail] = sy;
+        qTail++;
+      }
+    }
+  }
+
+  const xs = [], ys = [];
+  while (qHead < qTail) {
+    const x = qx[qHead], y = qy[qHead];
+    qHead++;
+    xs.push(x);
+    ys.push(y);
+    const nbs = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]];
+    for (let k = 0; k < 4; k++) {
+      const nx = nbs[k][0], ny = nbs[k][1];
+      if (nx >= 0 && nx < uw && ny >= 0 && ny < uh) {
+        const nIdx = ny * uw + nx;
+        if (mask[nIdx] && !visited[nIdx]) {
+          visited[nIdx] = 1;
+          qx[qTail] = nx;
+          qy[qTail] = ny;
+          qTail++;
+        }
+      }
+    }
+  }
+
+  let bx0 = 0.12, by0 = 0.27, bx1 = 0.72, by1 = 0.55;
+  if (xs.length >= 120) {
+    xs.sort(function(a, b) { return a - b; });
+    ys.sort(function(a, b) { return a - b; });
+    bx0 = xs[Math.floor(xs.length * 0.015)] / uw;
+    bx1 = xs[Math.floor(xs.length * 0.985)] / uw;
+    by0 = ys[Math.floor(ys.length * 0.015)] / uh;
+    by1 = ys[Math.floor(ys.length * 0.975)] / uh;
+  }
+
+  const sx = Math.max(0, Math.round(bx0 * upCanvas.width));
+  const sy = Math.max(0, Math.round(by0 * upCanvas.height));
+  const swCrop = Math.max(80, Math.min(upCanvas.width - sx, Math.round((bx1 - bx0) * upCanvas.width)));
+  const shCrop = Math.max(60, Math.min(upCanvas.height - sy, Math.round((by1 - by0) * upCanvas.height)));
+
+  const rawCrop = document.createElement('canvas');
+  rawCrop.width = swCrop;
+  rawCrop.height = shCrop;
+  rawCrop.getContext('2d').drawImage(upCanvas, sx, sy, swCrop, shCrop, 0, 0, swCrop, shCrop);
+
+  // Deskew fine (-6°..+6° passo 2°) massimizzando la nitidezza della linea verticale divisoria del Flowtest
+  const dw = 360;
+  const dh = Math.max(100, Math.round((shCrop / swCrop) * dw));
+  const probeC = document.createElement('canvas');
+  probeC.width = dw;
+  probeC.height = dh;
+  const pCtx = probeC.getContext('2d');
+
+  let bestSkewDeg = 0;
+  let bestPeak = -1;
+  const angles = [-6, -4, -2, 0, 2, 4, 6];
+  for (let a = 0; a < angles.length; a++) {
+    const deg = angles[a];
+    pCtx.save();
+    pCtx.fillStyle = '#9CA8A2';
+    pCtx.fillRect(0, 0, dw, dh);
+    pCtx.translate(dw / 2, dh / 2);
+    pCtx.rotate((-deg * Math.PI) / 180);
+    pCtx.drawImage(rawCrop, -dw / 2, -dh / 2, dw, dh);
+    pCtx.restore();
+
+    const pd = pCtx.getImageData(0, 0, dw, dh).data;
+    const gArr = new Float32Array(dw * dh);
+    for (let i = 0, p = 0; i < dw * dh; i++, p += 4) {
+      gArr[i] = 0.22 * pd[p] + 0.66 * pd[p + 1] + 0.12 * pd[p + 2];
+    }
+    const yA = Math.floor(dh * 0.18), yB = Math.floor(dh * 0.76);
+    const xA = Math.floor(dw * 0.22), xB = Math.floor(dw * 0.48);
+    let maxColScore = 0;
+    for (let x = xA; x < xB; x++) {
+      let colContrast = 0;
+      for (let y = yA; y < yB; y += 2) {
+        const bg = (gArr[y * dw + Math.max(0, x - 9)] + gArr[y * dw + Math.min(dw - 1, x + 9)]) * 0.5;
+        const diff = bg - gArr[y * dw + x];
+        if (diff > Math.max(5, bg * 0.06)) colContrast++;
+      }
+      if (colContrast > maxColScore) maxColScore = colContrast;
+    }
+    if (maxColScore > bestPeak) {
+      bestPeak = maxColScore;
+      bestSkewDeg = deg;
+    }
+  }
+
+  if (bestSkewDeg === 0) return rawCrop;
+
+  const deskewed = document.createElement('canvas');
+  deskewed.width = swCrop;
+  deskewed.height = shCrop;
+  const dCtx = deskewed.getContext('2d');
+  dCtx.save();
+  dCtx.translate(swCrop / 2, shCrop / 2);
+  dCtx.rotate((-bestSkewDeg * Math.PI) / 180);
+  dCtx.drawImage(rawCrop, -swCrop / 2, -shCrop / 2, swCrop, shCrop);
+  dCtx.restore();
+  return deskewed;
+}
+
+// Normalizzazione adattiva anti-riflesso con chiusura morfologica dei punti matrice 5x7
+function enhanceDotMatrixLcdRegion(sourceCanvas, rx0, ry0, rx1, ry1) {
+  const sx = Math.round(sourceCanvas.width * rx0);
+  const sy = Math.round(sourceCanvas.height * ry0);
+  const sw = Math.max(40, Math.round(sourceCanvas.width * (rx1 - rx0)));
+  const sh = Math.max(40, Math.round(sourceCanvas.height * (ry1 - ry0)));
+
+  const targetW = 960;
+  const targetH = Math.max(140, Math.round((sh / sw) * targetW));
+  const out = document.createElement('canvas');
+  out.width = targetW;
+  out.height = targetH;
+  const ctx = out.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(sourceCanvas, sx, sy, sw, sh, 0, 0, targetW, targetH);
+
+  const imgData = ctx.getImageData(0, 0, targetW, targetH);
+  const d = imgData.data;
+  const W = targetW, H = targetH;
+  const gray = new Float32Array(W * H);
+
+  for (let i = 0, p = 0; i < W * H; i++, p += 4) {
+    gray[i] = 0.22 * d[p] + 0.66 * d[p + 1] + 0.12 * d[p + 2];
+  }
+
+  const stride = W + 1;
+  const integ = new Float64Array((W + 1) * (H + 1));
+  for (let y = 0; y < H; y++) {
+    let rowSum = 0;
+    for (let x = 0; x < W; x++) {
+      rowSum += gray[y * W + x];
+      integ[(y + 1) * stride + (x + 1)] = integ[y * stride + (x + 1)] + rowSum;
+    }
+  }
+
+  const rad = Math.max(13, Math.round(H / 16));
+  const dark = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) {
+    const y0 = Math.max(0, y - rad), y1 = Math.min(H - 1, y + rad);
+    for (let x = 0; x < W; x++) {
+      const x0 = Math.max(0, x - rad), x1 = Math.min(W - 1, x + rad);
+      const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+      const sum = integ[(y1 + 1) * stride + (x1 + 1)] - integ[y0 * stride + (x1 + 1)] -
+                  integ[(y1 + 1) * stride + x0] + integ[y0 * stride + x0];
+      const mean = sum / area;
+      const diff = (mean - gray[y * W + x]) / Math.max(18, mean);
+      dark[y * W + x] = diff > 0 ? diff : 0;
+    }
+  }
+
+  const smooth = new Float32Array(W * H);
+  const hist = new Uint32Array(256);
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      const avg = (
+        dark[i] * 4 +
+        (dark[i - 1] + dark[i + 1] + dark[i - W] + dark[i + W]) * 2 +
+        (dark[i - W - 1] + dark[i - W + 1] + dark[i + W - 1] + dark[i + W + 1])
+      ) / 16;
+      const localMax = Math.max(dark[i], dark[i - 1] * 0.85, dark[i + 1] * 0.85, dark[i - W] * 0.85, dark[i + W] * 0.85);
+      const v = avg * 0.65 + localMax * 0.35;
+      smooth[i] = v;
+      const bin = Math.min(255, Math.max(0, Math.round(v * 900)));
+      hist[bin]++;
+    }
+  }
+
+  const totalPix = (W - 2) * (H - 2);
+  let acc = 0, thrBin = 38;
+  for (let b = 0; b < 256; b++) {
+    acc += hist[b];
+    if (acc >= totalPix * 0.83) {
+      thrBin = Math.max(20, b);
+      break;
+    }
+  }
+  const thr = thrBin / 900;
+
+  for (let i = 0, p = 0; i < W * H; i++, p += 4) {
+    const v = smooth[i];
+    let outVal = 255;
+    if (v > thr * 0.70) {
+      const norm = Math.min(1, (v - thr * 0.70) / Math.max(0.012, thr * 0.60));
+      outVal = Math.round(255 * (1 - norm));
+    }
+    d[p] = outVal;
+    d[p + 1] = outVal;
+    d[p + 2] = outVal;
+    d[p + 3] = 255;
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+  return out;
+}
+
 function classifyLcdDigitBox(inkGrid, W, x0, y0, x1, y1) {
   const bw = Math.max(1, x1 - x0 + 1);
   const bh = Math.max(1, y1 - y0 + 1);
-  if (bw / bh < 0.39) return { digit: 1, score: 0.85 };
+  if (bw / bh < 0.38) return { digit: 1, score: 0.86 };
 
   const vec = new Float32Array(35);
   let sum = 0;
@@ -1875,6 +2328,10 @@ function classifyLcdDigitBox(inkGrid, W, x0, y0, x1, y1) {
   }
 
   const centerInk = vec[3 * 5 + 2];
+  const topLeftInk = (vec[1 * 5 + 0] + vec[2 * 5 + 0]) * 0.5;
+  const botLeftInk = (vec[4 * 5 + 0] + vec[5 * 5 + 0]) * 0.5;
+  const topRightInk = (vec[1 * 5 + 4] + vec[2 * 5 + 4]) * 0.5;
+
   const mean = sum / 35;
   let normSq = 0;
   for (let i = 0; i < 35; i++) {
@@ -1890,9 +2347,14 @@ function classifyLcdDigitBox(inkGrid, W, x0, y0, x1, y1) {
     let dot = 0;
     for (let i = 0; i < 35; i++) dot += vec[i] * tpl.vec[i];
     let sc = dot / (norm * tpl.norm);
-    if (tpl.d === 8 && centerInk < 0.22) sc -= 0.14;
-    if (tpl.d === 0 && centerInk > 0.62) sc -= 0.12;
-    if (tpl.d === 1 && bw / bh > 0.62) sc -= 0.18;
+
+    if (tpl.d === 8 && centerInk < 0.22) sc -= 0.16;
+    if (tpl.d === 0 && centerInk > 0.60) sc -= 0.15;
+    if (tpl.d === 5 && topRightInk > 0.55) sc -= 0.12;
+    if (tpl.d === 6 && botLeftInk < 0.22) sc -= 0.14;
+    if (tpl.d === 3 && (topLeftInk > 0.55 || botLeftInk > 0.55)) sc -= 0.12;
+    if (tpl.d === 1 && bw / bh > 0.62) sc -= 0.20;
+
     if (sc > bestScore) {
       bestScore = sc;
       bestDigit = tpl.d;
@@ -1913,9 +2375,9 @@ function readFlowtestRowStripPureJs(inkGrid, W, H, xStart, xEnd, y0, y1, decimal
     colSum[x] = s;
     if (s > maxCol) maxCol = s;
   }
-  if (maxCol < rowH * 0.12) return null;
+  if (maxCol < rowH * 0.11) return null;
 
-  const colThr = Math.max(0.35, maxCol * 0.17);
+  const colThr = Math.max(0.32, maxCol * 0.16);
   const rawRuns = [];
   let inRun = false, rx0 = 0;
   for (let x = xStart; x <= xEnd; x++) {
@@ -1928,18 +2390,16 @@ function readFlowtestRowStripPureJs(inkGrid, W, H, xStart, xEnd, y0, y1, decimal
   }
   if (inRun) rawRuns.push({ x0: rx0, x1: xEnd });
 
-  // Unisci micro-interruzioni di 1px interne alla matrice di punti
   const merged = [];
   for (let i = 0; i < rawRuns.length; i++) {
     const cur = rawRuns[i];
-    if (merged.length > 0 && (cur.x0 - merged[merged.length - 1].x1) <= 2 && (cur.x1 - merged[merged.length - 1].x0) < rowH * 0.72) {
+    if (merged.length > 0 && (cur.x0 - merged[merged.length - 1].x1) <= 2 && (cur.x1 - merged[merged.length - 1].x0) < rowH * 0.70) {
       merged[merged.length - 1].x1 = cur.x1;
     } else {
       merged.push({ x0: cur.x0, x1: cur.x1 });
     }
   }
 
-  // Calcola bounding box verticale di ciascun segmento
   const boxes = [];
   const fullWidths = [];
   for (let i = 0; i < merged.length; i++) {
@@ -1954,25 +2414,24 @@ function readFlowtestRowStripPureJs(inkGrid, W, H, xStart, xEnd, y0, y1, decimal
       rSum[y - y0] = rs;
       if (rs > peakRow) peakRow = rs;
     }
-    if (peakRow < 0.35) continue;
+    if (peakRow < 0.32) continue;
     const rThr = peakRow * 0.22;
     while (by0 < y1 && rSum[by0 - y0] < rThr) by0++;
     while (by1 > by0 && rSum[by1 - y0] < rThr) by1--;
     const bh = by1 - by0 + 1;
-    if (bh >= rowH * 0.48 && bw <= rowH * 1.15) fullWidths.push(bw);
+    if (bh >= rowH * 0.46 && bw <= rowH * 1.15) fullWidths.push(bw);
     boxes.push({ x0: bx0, x1: bx1, y0: by0, y1: by1, bw: bw, bh: bh });
   }
   if (boxes.length < 3) return null;
 
   fullWidths.sort(function(a, b) { return a - b; });
-  const medW = fullWidths.length ? fullWidths[Math.floor(fullWidths.length / 2)] : Math.max(6, rowH * 0.58);
+  const medW = fullWidths.length ? fullWidths[Math.floor(fullWidths.length / 2)] : Math.max(6, rowH * 0.56);
 
-  // Suddividi eventuali caratteri adiacenti fusi
   const splitBoxes = [];
   for (let i = 0; i < boxes.length; i++) {
     const b = boxes[i];
-    if (b.bh >= rowH * 0.46 && b.bw > medW * 1.72) {
-      const parts = Math.min(4, Math.round(b.bw / medW));
+    if (b.bh >= rowH * 0.44 && b.bw > medW * 1.70) {
+      const parts = Math.min(5, Math.round(b.bw / medW));
       const step = b.bw / parts;
       for (let p = 0; p < parts; p++) {
         const sx0 = Math.round(b.x0 + p * step);
@@ -1984,11 +2443,10 @@ function readFlowtestRowStripPureJs(inkGrid, W, H, xStart, xEnd, y0, y1, decimal
     }
   }
 
-  // Isola il gruppo di caratteri allineato a destra (valore + unità), scartando eventuale rumore a sinistra
   let groupStart = 0;
   for (let i = splitBoxes.length - 1; i > 0; i--) {
     const gap = splitBoxes[i].x0 - splitBoxes[i - 1].x1;
-    if (gap > medW * 2.3) {
+    if (gap > medW * 2.35) {
       groupStart = i;
       break;
     }
@@ -1996,20 +2454,18 @@ function readFlowtestRowStripPureJs(inkGrid, W, H, xStart, xEnd, y0, y1, decimal
   const grp = splitBoxes.slice(groupStart);
   if (grp.length < 2 + unitChars) return null;
 
-  // Classifica tipo di token: dot ('.'), minus ('-'), char
   for (let i = 0; i < grp.length; i++) {
     const g = grp[i];
     const relMidY = ((g.y0 + g.y1) * 0.5 - y0) / rowH;
-    if (g.bh <= rowH * 0.44 && g.bw <= medW * 0.85 && relMidY >= 0.52) {
+    if (g.bh <= rowH * 0.44 && g.bw <= medW * 0.85 && relMidY >= 0.50) {
       g.kind = 'dot';
-    } else if (g.bh <= rowH * 0.42 && g.bw >= medW * 0.36 && relMidY >= 0.28 && relMidY <= 0.72) {
+    } else if (g.bh <= rowH * 0.42 && g.bw >= medW * 0.34 && relMidY >= 0.26 && relMidY <= 0.74) {
       g.kind = 'minus';
     } else {
       g.kind = 'char';
     }
   }
 
-  // Cerca il punto decimale compatibile con il numero di decimali e l'unità finale
   let dotIdx = -1;
   for (let i = 1; i < grp.length - decimals; i++) {
     if (grp[i].kind === 'dot') {
@@ -2046,14 +2502,13 @@ function readFlowtestRowStripPureJs(inkGrid, W, H, xStart, xEnd, y0, y1, decimal
   if (!intBoxes.length || fracBoxes.length < decimals) return null;
   if (intBoxes.length > 4) intBoxes = intBoxes.slice(intBoxes.length - 4);
 
-  // Controllo segno meno anche immediatamente a sinistra della prima cifra intera
   if (allowNeg && !isNeg) {
     const firstBox = intBoxes[0];
-    const probeX0 = Math.max(xStart, Math.round(firstBox.x0 - medW * 1.15));
+    const probeX0 = Math.max(xStart, Math.round(firstBox.x0 - medW * 1.25));
     const probeX1 = Math.max(probeX0, firstBox.x0 - 2);
     if (probeX1 - probeX0 >= 3) {
       let midInk = 0, topInk = 0, botInk = 0, areaMid = 0, areaTB = 0;
-      const my0 = y0 + Math.floor(rowH * 0.36), my1 = y0 + Math.ceil(rowH * 0.64);
+      const my0 = y0 + Math.floor(rowH * 0.35), my1 = y0 + Math.ceil(rowH * 0.65);
       for (let y = y0; y <= y1; y++) {
         for (let x = probeX0; x <= probeX1; x++) {
           const v = inkGrid[y * W + x];
@@ -2061,7 +2516,7 @@ function readFlowtestRowStripPureJs(inkGrid, W, H, xStart, xEnd, y0, y1, decimal
           else { if (y < my0) topInk += v; else botInk += v; areaTB++; }
         }
       }
-      if (areaMid > 0 && (midInk / areaMid) > 0.34 && (areaTB === 0 || ((topInk + botInk) / areaTB) < 0.14)) {
+      if (areaMid > 0 && (midInk / areaMid) > 0.30 && (areaTB === 0 || ((topInk + botInk) / areaTB) < 0.15)) {
         isNeg = true;
       }
     }
@@ -2100,57 +2555,90 @@ function buildLcdInkGrid(enhancedCanvas) {
 }
 
 function recognizeFlowtestLcdPureJs(lcdCanvas) {
-  const enh = enhanceDotMatrixLcdRegion(lcdCanvas, 0.02, 0.02, 0.98, 0.98);
+  const enh = enhanceDotMatrixLcdRegion(lcdCanvas, 0.01, 0.01, 0.99, 0.99);
   const grid = buildLcdInkGrid(enh);
   const ink = grid.ink, W = grid.W, H = grid.H;
 
-  // 1. Trova la linea verticale divisoria tra etichette e numeri (x ~ 24%..45%)
-  let bestDivX = Math.round(W * 0.34), bestDivScore = -1;
-  const yDiv0 = Math.round(H * 0.18), yDiv1 = Math.round(H * 0.82);
-  for (let x = Math.round(W * 0.22); x <= Math.round(W * 0.45); x++) {
+  // 1. Trova la linea verticale divisoria del Flowtest (x ~ 22%..50%)
+  let bestDivX = Math.round(W * 0.36), bestDivScore = -1;
+  const yDiv0 = Math.round(H * 0.16), yDiv1 = Math.round(H * 0.76);
+  for (let x = Math.round(W * 0.22); x <= Math.round(W * 0.50); x++) {
     let hits = 0;
     for (let y = yDiv0; y <= yDiv1; y++) {
-      if (ink[y * W + x] > 0.35) hits++;
+      if (ink[y * W + x] > 0.34) hits++;
     }
     if (hits > bestDivScore) {
       bestDivScore = hits;
       bestDivX = x;
     }
   }
-  if (bestDivScore < (yDiv1 - yDiv0) * 0.38) bestDivX = Math.round(W * 0.33);
+  const hasStrongVLine = bestDivScore >= (yDiv1 - yDiv0) * 0.35;
+  if (!hasStrongVLine) bestDivX = Math.round(W * 0.35);
 
-  // 2. Trova la linea orizzontale sotto l'intestazione "Conferma | 10:04"
-  let yHeader = Math.round(H * 0.14), bestHdrHits = -1;
-  for (let y = Math.round(H * 0.06); y <= Math.round(H * 0.24); y++) {
-    let hits = 0;
-    for (let x = Math.round(W * 0.08); x <= Math.round(W * 0.88); x++) {
-      if (ink[y * W + x] > 0.32) hits++;
+  // Profilo verticale lungo bestDivX (fascia ±2px, smussata su 21px) per misurare dove inizia e finisce la tabella
+  const vlineSmooth = new Float32Array(H);
+  for (let y = 0; y < H; y++) {
+    let s = 0, cnt = 0;
+    for (let yy = Math.max(0, y - 10); yy <= Math.min(H - 1, y + 10); yy++) {
+      let m = 0;
+      for (let xx = Math.max(0, bestDivX - 2); xx <= Math.min(W - 1, bestDivX + 2); xx++) {
+        if (ink[yy * W + xx] > m) m = ink[yy * W + xx];
+      }
+      s += m;
+      cnt++;
     }
-    if (hits > bestHdrHits) {
-      bestHdrHits = hits;
-      yHeader = y;
+    vlineSmooth[y] = s / Math.max(1, cnt);
+  }
+
+  // Profilo delle righe orizzontali che attraversano bestDivX
+  const hlineProf = new Float32Array(H);
+  const hx0 = Math.max(0, bestDivX - Math.round(W * 0.15));
+  const hx1 = Math.min(W - 1, bestDivX + Math.round(W * 0.45));
+  for (let y = 0; y < H; y++) {
+    let hits = 0;
+    for (let x = hx0; x <= hx1; x++) if (ink[y * W + x] > 0.32) hits++;
+    hlineProf[y] = hits / Math.max(1, hx1 - hx0 + 1);
+  }
+
+  // 2. yHeader (riga orizzontale sotto "Conferma | HH:MM")
+  let yHeader = Math.round(H * 0.11), bestHdrVal = -1;
+  for (let y = Math.round(H * 0.02); y <= Math.round(H * 0.24); y++) {
+    if (hlineProf[y] > bestHdrVal) { bestHdrVal = hlineProf[y]; yHeader = y; }
+  }
+  const hasStrongHLine = bestHdrVal >= 0.34;
+  if (!hasStrongHLine) {
+    yHeader = Math.round(H * 0.11);
+    for (let y = Math.round(H * 0.02); y <= Math.round(H * 0.28); y++) {
+      if (vlineSmooth[y] > 0.35) { yHeader = y; break; }
     }
   }
-  if (bestHdrHits < W * 0.35) yHeader = Math.round(H * 0.13);
 
-  // 3. Trova il limite inferiore prima del riquadro scuro "[ Stampa ]"
-  let yFooter = Math.round(H * 0.90);
-  for (let y = Math.round(H * 0.83); y <= Math.round(H * 0.97); y++) {
-    let midFill = 0, rightFill = 0;
-    for (let x = Math.round(W * 0.28); x <= Math.round(W * 0.56); x++) if (ink[y * W + x] > 0.45) midFill++;
-    for (let x = Math.round(W * 0.65); x <= Math.round(W * 0.88); x++) if (ink[y * W + x] > 0.45) rightFill++;
-    if (midFill > W * 0.16 && rightFill < W * 0.04) {
-      yFooter = y - 2;
+  // 3. yFooter (fine della linea verticale divisoria subito sopra "[ Stampa ]", immune a plastica chiara sotto il vetro)
+  let yFooterEst = Math.round(H * 0.85);
+  let foundVEnd = false;
+  for (let y = Math.round(H * 0.90); y >= yHeader + Math.round(H * 0.28); y--) {
+    if (vlineSmooth[y] > 0.36) {
+      yFooterEst = y;
+      foundVEnd = true;
       break;
     }
   }
+  let yFooter = yFooterEst;
+  if (foundVEnd) {
+    const ya = Math.max(yHeader + 50, yFooterEst - Math.round(H * 0.06));
+    const yb = Math.min(H - 4, yFooterEst + Math.round(H * 0.05));
+    let pk = 0, py = yFooterEst;
+    for (let y = ya; y <= yb; y++) {
+      if (hlineProf[y] > pk) { pk = hlineProf[y]; py = y; }
+    }
+    if (pk >= 0.34) yFooter = py;
+  }
 
-  const dataTop = yHeader + Math.max(2, Math.round(H * 0.012));
+  const dataTop = yHeader + Math.max(2, Math.round(H * 0.01));
   const dataH = Math.max(60, yFooter - dataTop);
-  const xValStart = Math.min(W - 30, bestDivX + Math.max(4, Math.round(W * 0.018)));
-  const xValEnd = Math.round(W * 0.93);
+  const xValStart = Math.min(W - 30, bestDivX + Math.max(5, Math.round(W * 0.018)));
+  const xValEnd = Math.round(W * 0.95);
 
-  // Profilo verticale inchiostro nella colonna valori per allineare i bordi riga alle valli bianche
   const rowProfile = new Float32Array(H);
   for (let y = dataTop; y < Math.min(H, dataTop + dataH); y++) {
     let s = 0;
@@ -2169,9 +2657,8 @@ function recognizeFlowtestLcdPureJs(lcdCanvas) {
     return bestY;
   }
 
-  // Geometria firmware Flowtest: 3 righe grandi (2/9 ciascuna) + 3 righe piccole (1/9 ciascuna)
-  const radTall = dataH * 0.045;
-  const radSmall = dataH * 0.032;
+  const radTall = dataH * 0.048;
+  const radSmall = dataH * 0.034;
   const b0 = dataTop;
   const b1 = snapValley(dataTop + dataH * (2 / 9), radTall);
   const b2 = snapValley(dataTop + dataH * (4 / 9), radTall);
@@ -2180,11 +2667,11 @@ function recognizeFlowtestLcdPureJs(lcdCanvas) {
   const b5 = snapValley(dataTop + dataH * (8 / 9), radSmall);
   const b6 = Math.min(H - 2, Math.round(dataTop + dataH));
 
-  const r1 = readFlowtestRowStripPureJs(ink, W, H, xValStart, xValEnd, b0, b1, 2, 2, false); // 1ª riga: Pa (ΔP medio)
-  const r2 = readFlowtestRowStripPureJs(ink, W, H, xValStart, xValEnd, b1, b2, 1, 2, true);  // 2ª riga: °C (T fumi)
-  const r3 = readFlowtestRowStripPureJs(ink, W, H, xValStart, xValEnd, b2, b3, 2, 3, false); // 3ª riga: kPa (P fumi ass.)
-  const r4 = readFlowtestRowStripPureJs(ink, W, H, xValStart, xValEnd, b3, b4, 2, 3, true);  // 4ª riga: kPa (P statica)
-  const r6 = readFlowtestRowStripPureJs(ink, W, H, xValStart, xValEnd, b5, b6, 2, 3, false); // Ultima riga kPa (P barom.)
+  const r1 = readFlowtestRowStripPureJs(ink, W, H, xValStart, xValEnd, b0, b1, 2, 2, false);
+  const r2 = readFlowtestRowStripPureJs(ink, W, H, xValStart, xValEnd, b1, b2, 1, 2, true);
+  const r3 = readFlowtestRowStripPureJs(ink, W, H, xValStart, xValEnd, b2, b3, 2, 3, false);
+  const r4 = readFlowtestRowStripPureJs(ink, W, H, xValStart, xValEnd, b3, b4, 2, 3, true);
+  const r6 = readFlowtestRowStripPureJs(ink, W, H, xValStart, xValEnd, b5, b6, 2, 3, false);
 
   const normalized = validateAndNormalizeFlowtestData({
     dp_medio:   r1 ? Math.abs(r1.value) : null,
@@ -2194,11 +2681,36 @@ function recognizeFlowtestLcdPureJs(lcdCanvas) {
     p_bar:      (r6 && r6.value >= 75 && r6.value <= 118) ? r6.value : null
   });
 
+  let qualityScore = (hasStrongVLine ? 1.4 : 0) + (hasStrongHLine ? 1.2 : 0);
+  [r1, r2, r3, r4, r6].forEach(function(r) { if (r) qualityScore += Math.max(0, r.conf); });
+  if (normalized.p_fumi_ass !== null) qualityScore += 2.0;
+  if (normalized.p_bar !== null)      qualityScore += 1.5;
+
+  // Esporta anche il ritaglio esatto della sola colonna valori [b0..b6] già raddrizzata per Tesseract WASM e TextDetector
+  const rightColCrop = document.createElement('canvas');
+  const rcW = Math.max(80, xValEnd - Math.max(0, bestDivX + 3));
+  const rcH = Math.max(80, b6 - b0);
+  rightColCrop.width = rcW;
+  rightColCrop.height = rcH;
+  rightColCrop.getContext('2d').drawImage(enh, Math.max(0, bestDivX + 3), b0, rcW, rcH, 0, 0, rcW, rcH);
+
+  const fullTableCrop = document.createElement('canvas');
+  const ftW = Math.max(120, xValEnd - Math.round(W * 0.03));
+  fullTableCrop.width = ftW;
+  fullTableCrop.height = rcH;
+  fullTableCrop.getContext('2d').drawImage(enh, Math.round(W * 0.03), b0, ftW, rcH, 0, 0, ftW, rcH);
+
   const chips = [];
   [normalized.dp_medio, normalized.t_fumi, normalized.p_stat, normalized.p_bar, normalized.p_fumi_ass].forEach(function(v) {
     if (v !== null && Number.isFinite(v) && chips.indexOf(v) === -1) chips.push(v);
   });
-  return { data: normalized, chips: chips };
+  return {
+    data: normalized,
+    chips: chips,
+    score: qualityScore,
+    rightColCanvas: rightColCrop,
+    fullTableCanvas: fullTableCrop
+  };
 }
 
 function extractGenericDisplayChipsPureJs(enhCanvas) {
@@ -2229,265 +2741,6 @@ function extractGenericDisplayChipsPureJs(enhCanvas) {
   return chips.slice(0, 12);
 }
 
-function renderNormalizedFlowtestImage(imgEl, rotDeg) {
-  const maxDim = 1600;
-  let w = imgEl.naturalWidth || imgEl.videoWidth || imgEl.width || 800;
-  let h = imgEl.naturalHeight || imgEl.videoHeight || imgEl.height || 600;
-  if (w > maxDim || h > maxDim) {
-    const r = Math.min(maxDim / w, maxDim / h);
-    w = Math.round(w * r);
-    h = Math.round(h * r);
-  }
-  const c = document.createElement('canvas');
-  if (rotDeg === 90 || rotDeg === 270) {
-    c.width = h;
-    c.height = w;
-  } else {
-    c.width = w;
-    c.height = h;
-  }
-  const ctx = c.getContext('2d');
-  ctx.save();
-  ctx.translate(c.width / 2, c.height / 2);
-  ctx.rotate((rotDeg * Math.PI) / 180);
-  ctx.drawImage(imgEl, -w / 2, -h / 2, w, h);
-  ctx.restore();
-
-  const dataUrl = c.toDataURL('image/jpeg', 0.92);
-  return {
-    canvas: c,
-    dataUrl: dataUrl,
-    base64: dataUrl.split(',')[1] || ''
-  };
-}
-
-// Rileva automaticamente l'orientamento (tramite tastierino arancione vs finestra LCD grigio-verde)
-// e ritaglia la finestra LCD escludendo custodia nera, guanto blu e pollice
-function detectAndCropFlowtestLcd(srcImg, allowAutoRot = true) {
-  const probe = renderNormalizedFlowtestImage(srcImg, 0).canvas;
-  const sw = 360;
-  const sh = Math.max(120, Math.round((probe.height / probe.width) * sw));
-  const sc = document.createElement('canvas');
-  sc.width = sw;
-  sc.height = sh;
-  const sctx = sc.getContext('2d');
-  sctx.drawImage(probe, 0, 0, sw, sh);
-  const idata = sctx.getImageData(0, 0, sw, sh).data;
-
-  let orangeSumX = 0, orangeSumY = 0, orangeCnt = 0;
-  let lcdSumX = 0, lcdSumY = 0, lcdCnt = 0;
-
-  for (let y = Math.round(sh * 0.06); y < Math.round(sh * 0.94); y++) {
-    for (let x = Math.round(sw * 0.06); x < Math.round(sw * 0.94); x++) {
-      const idx = (y * sw + x) * 4;
-      const r = idata[idx], g = idata[idx + 1], b = idata[idx + 2];
-      // Tasti e frecce arancioni del Flowtest
-      if (r > 165 && g > 75 && g < 180 && b < 85 && (r - b) > 85 && (r - g) > 22) {
-        orangeSumX += x / sw;
-        orangeSumY += y / sh;
-        orangeCnt++;
-        continue;
-      }
-      // Escludi guanto azzurro e carnagione dito
-      if (b > r + 24 && b > 115) continue;
-      if (r > g + 22 && g > b + 12) continue;
-
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      const sat = Math.max(r, g, b) - Math.min(r, g, b);
-      if (lum >= 105 && lum <= 225 && sat < 48 && g >= r - 14 && g >= b - 12) {
-        lcdSumX += x / sw;
-        lcdSumY += y / sh;
-        lcdCnt++;
-      }
-    }
-  }
-
-  let autoRot = 0;
-  if (allowAutoRot && orangeCnt >= 35 && lcdCnt >= 200) {
-    const ox = orangeSumX / orangeCnt, oy = orangeSumY / orangeCnt;
-    const lx = lcdSumX / lcdCnt,       ly = lcdSumY / lcdCnt;
-    const dx = ox - lx, dy = oy - ly;
-    if (Math.abs(dx) > Math.abs(dy) * 1.15) {
-      // Tastierino a destra (es. Foto 2 ruotata) -> ruota +90° in senso orario
-      autoRot = dx > 0 ? 90 : 270;
-    } else if (dy < -0.08) {
-      autoRot = 180;
-    }
-  }
-
-  const uprightObj = autoRot !== 0 ? renderNormalizedFlowtestImage(srcImg, autoRot) : {
-    canvas: probe,
-    dataUrl: probe.toDataURL('image/jpeg', 0.92),
-    base64: ''
-  };
-  const upCanvas = uprightObj.canvas;
-
-  // Ritaglio automatico finestra LCD sul frame dritto
-  const uw = 360;
-  const uh = Math.max(120, Math.round((upCanvas.height / upCanvas.width) * uw));
-  const uc = document.createElement('canvas');
-  uc.width = uw;
-  uc.height = uh;
-  const uctx = uc.getContext('2d');
-  uctx.drawImage(upCanvas, 0, 0, uw, uh);
-  const udata = uctx.getImageData(0, 0, uw, uh).data;
-
-  const rowHits = new Float32Array(uh);
-  const colHits = new Float32Array(uw);
-  const yMinScan = Math.round(uh * 0.08);
-  const yMaxScan = Math.round(uh * 0.78);
-  const xMinScan = Math.round(uw * 0.08);
-  const xMaxScan = Math.round(uw * 0.92);
-
-  for (let y = yMinScan; y < yMaxScan; y++) {
-    for (let x = xMinScan; x < xMaxScan; x++) {
-      const idx = (y * uw + x) * 4;
-      const r = udata[idx], g = udata[idx + 1], b = udata[idx + 2];
-      if (b > r + 24 && b > 115) continue;
-      if (r > g + 22 && g > b + 12) continue;
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      const sat = Math.max(r, g, b) - Math.min(r, g, b);
-      if (lum >= 100 && lum <= 232 && sat < 50 && g >= r - 15) {
-        rowHits[y]++;
-        colHits[x]++;
-      }
-    }
-  }
-
-  let maxRow = 0, maxCol = 0;
-  for (let y = yMinScan; y < yMaxScan; y++) if (rowHits[y] > maxRow) maxRow = rowHits[y];
-  for (let x = xMinScan; x < xMaxScan; x++) if (colHits[x] > maxCol) maxCol = colHits[x];
-
-  let topY = yMinScan, botY = yMaxScan, leftX = xMinScan, rightX = xMaxScan;
-  if (maxRow > uw * 0.18 && maxCol > uh * 0.12) {
-    const rThr = maxRow * 0.42;
-    const cThr = maxCol * 0.38;
-    while (topY < yMaxScan && rowHits[topY] < rThr) topY++;
-    while (botY > topY && rowHits[botY - 1] < rThr) botY--;
-    while (leftX < xMaxScan && colHits[leftX] < cThr) leftX++;
-    while (rightX > leftX && colHits[rightX - 1] < cThr) rightX--;
-  }
-
-  const boxW = (rightX - leftX) / uw;
-  const boxH = (botY - topY) / uh;
-  let lcdCropCanvas = upCanvas;
-
-  if (boxW >= 0.24 && boxH >= 0.14 && (boxW / boxH) >= 0.75 && (boxW / boxH) <= 2.65) {
-    const sx = Math.max(0, Math.round((leftX / uw) * upCanvas.width));
-    const sy = Math.max(0, Math.round((topY / uh) * upCanvas.height));
-    const swCrop = Math.min(upCanvas.width - sx, Math.round(boxW * upCanvas.width));
-    const shCrop = Math.min(upCanvas.height - sy, Math.round(boxH * upCanvas.height));
-    lcdCropCanvas = document.createElement('canvas');
-    lcdCropCanvas.width = swCrop;
-    lcdCropCanvas.height = shCrop;
-    lcdCropCanvas.getContext('2d').drawImage(upCanvas, sx, sy, swCrop, shCrop, 0, 0, swCrop, shCrop);
-  }
-
-  return {
-    autoRot: autoRot,
-    uprightDataUrl: uprightObj.dataUrl,
-    lcdCanvas: lcdCropCanvas
-  };
-}
-
-// Normalizzazione adattiva con immagine integrale: rimuove i riflessi sul vetrino plastico
-// e fonde i punti della matrice LCD 5x7 in caratteri continui ad alto contrasto
-function enhanceDotMatrixLcdRegion(sourceCanvas, rx0, ry0, rx1, ry1) {
-  const sx = Math.round(sourceCanvas.width * rx0);
-  const sy = Math.round(sourceCanvas.height * ry0);
-  const sw = Math.max(40, Math.round(sourceCanvas.width * (rx1 - rx0)));
-  const sh = Math.max(40, Math.round(sourceCanvas.height * (ry1 - ry0)));
-
-  const targetW = 920;
-  const targetH = Math.max(120, Math.round((sh / sw) * targetW));
-  const out = document.createElement('canvas');
-  out.width = targetW;
-  out.height = targetH;
-  const ctx = out.getContext('2d');
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(sourceCanvas, sx, sy, sw, sh, 0, 0, targetW, targetH);
-
-  const imgData = ctx.getImageData(0, 0, targetW, targetH);
-  const d = imgData.data;
-  const W = targetW, H = targetH;
-  const gray = new Float32Array(W * H);
-
-  for (let i = 0, p = 0; i < W * H; i++, p += 4) {
-    gray[i] = 0.25 * d[p] + 0.63 * d[p + 1] + 0.12 * d[p + 2];
-  }
-
-  // Immagine integrale per rimozione illuminazione locale e riflessi plastica
-  const stride = W + 1;
-  const integ = new Float64Array((W + 1) * (H + 1));
-  for (let y = 0; y < H; y++) {
-    let rowSum = 0;
-    for (let x = 0; x < W; x++) {
-      rowSum += gray[y * W + x];
-      integ[(y + 1) * stride + (x + 1)] = integ[y * stride + (x + 1)] + rowSum;
-    }
-  }
-
-  const rad = Math.max(14, Math.round(H / 14));
-  const dark = new Float32Array(W * H);
-  for (let y = 0; y < H; y++) {
-    const y0 = Math.max(0, y - rad), y1 = Math.min(H - 1, y + rad);
-    for (let x = 0; x < W; x++) {
-      const x0 = Math.max(0, x - rad), x1 = Math.min(W - 1, x + rad);
-      const area = (x1 - x0 + 1) * (y1 - y0 + 1);
-      const sum = integ[(y1 + 1) * stride + (x1 + 1)] - integ[y0 * stride + (x1 + 1)] -
-                  integ[(y1 + 1) * stride + x0] + integ[y0 * stride + x0];
-      const mean = sum / area;
-      const diff = (mean - gray[y * W + x]) / Math.max(30, mean);
-      dark[y * W + x] = diff > 0 ? diff : 0;
-    }
-  }
-
-  // Filtro 3x3 di fusione punti matrice LCD
-  const smooth = new Float32Array(W * H);
-  const hist = new Uint32Array(256);
-  for (let y = 1; y < H - 1; y++) {
-    for (let x = 1; x < W - 1; x++) {
-      const i = y * W + x;
-      const v = (
-        dark[i] * 4 +
-        (dark[i - 1] + dark[i + 1] + dark[i - W] + dark[i + W]) * 2 +
-        (dark[i - W - 1] + dark[i - W + 1] + dark[i + W - 1] + dark[i + W + 1])
-      ) / 16;
-      smooth[i] = v;
-      const bin = Math.min(255, Math.max(0, Math.round(v * 900)));
-      hist[bin]++;
-    }
-  }
-
-  // Soglia adattiva sull'84° percentile di scurezza
-  const totalPix = (W - 2) * (H - 2);
-  let acc = 0, thrBin = 42;
-  for (let b = 0; b < 256; b++) {
-    acc += hist[b];
-    if (acc >= totalPix * 0.84) {
-      thrBin = Math.max(24, b);
-      break;
-    }
-  }
-  const thr = thrBin / 900;
-
-  for (let i = 0, p = 0; i < W * H; i++, p += 4) {
-    const v = smooth[i];
-    let outVal = 255;
-    if (v > thr * 0.72) {
-      const norm = Math.min(1, (v - thr * 0.72) / Math.max(0.015, thr * 0.65));
-      outVal = Math.round(255 * (1 - norm));
-    }
-    d[p] = outVal;
-    d[p + 1] = outVal;
-    d[p + 2] = outVal;
-    d[p + 3] = 255;
-  }
-
-  ctx.putImageData(imgData, 0, 0);
-  return out;
-}
-
 function validateAndNormalizeFlowtestData(raw) {
   if (!raw || typeof raw !== 'object') {
     throw new Error('Formato dati display non valido.');
@@ -2498,7 +2751,6 @@ function validateAndNormalizeFlowtestData(raw) {
   let pStat    = toFiniteNumber(raw.p_stat ?? raw.pStaticaKpa ?? raw.press_statica ?? raw.p_statica);
   let pBar     = toFiniteNumber(raw.p_bar ?? raw.pBarometricaKpa ?? raw.press_barometrica ?? raw.p_amb);
 
-  // Protezione inversione riga 3 (P fumi ~101 kPa) con riga 4 (P stat ~0 kPa)
   if (Number.isFinite(pStat) && Math.abs(pStat) > 50) {
     if (Number.isFinite(pFumiAss) && Math.abs(pFumiAss) < 25) {
       const tmp = pStat;
@@ -2510,7 +2762,7 @@ function validateAndNormalizeFlowtestData(raw) {
     }
   }
 
-  // Protezione scambio t amb. (°C, < 55) con P amb. (kPa, ~95-106 kPa) o bordo inferiore coperto
+  // Legge fisica di coerenza: P_fumi_ass = P_bar + P_stat
   if (Number.isFinite(pFumiAss) && pFumiAss > 75 && pFumiAss < 115 && Number.isFinite(pStat) && Math.abs(pStat) < 25) {
     if (!Number.isFinite(pBar) || pBar < 70 || pBar > 115) {
       pBar = Number((pFumiAss - pStat).toFixed(2));
@@ -2547,46 +2799,44 @@ function parseFlowtestOcrLines(linesList) {
   for (let i = 0; i < linesList.length; i++) {
     const rawLine = String(linesList[i] || '').trim();
     if (!rawLine) continue;
-    // Ignora orologio barra superiore (es. 10:04, 00:12) o barra inferiore "Stampa"
     if (/\b\d{1,2}\s*:\s*\d{2}\b/.test(rawLine) && !/pa|c/i.test(rawLine)) continue;
     if (/conferma|stampa/i.test(rawLine) && !/\d/.test(rawLine)) continue;
 
-    // Normalizza caratteri OCR frequenti sui numeri LCD
     const norm = rawLine
       .replace(/,/g, '.')
       .replace(/[−–—~]/g, '-')
       .replace(/(\d)[Oo](?=\d)/g, '$10')
-      .replace(/(\d)[lI|](?=\d)/g, '$11');
+      .replace(/(\d)[lI|](?=\d)/g, '$11')
+      .replace(/(\d)\s+\.(\d)/g, '$1.$2');
 
     const isKpa  = /[kKhH4wWuUmM]\s*[pP7F][aA2eE@]/i.test(norm);
     const isPa   = !isKpa && /[pP7F][aA2eE@]/i.test(norm);
-    const isDegC = !isKpa && !isPa && (/[°*º]\s*[cC0G]?/i.test(norm) || /\d\s*[cC]\b/.test(norm));
+    const isDegC = !isKpa && !isPa && (/[°*º]\s*[cC0G]?/i.test(norm) || /\d\s*[cC0]\s*$/i.test(norm));
 
     const matches = norm.match(/-?\d+(?:\.\d+)?/g);
     if (!matches || !matches.length) continue;
 
-    // Prende l'ultimo numero significativo a destra prima dell'unità di misura
     let bestNum = NaN;
+    let lastMatchStr = '';
     for (let m = 0; m < matches.length; m++) {
       const n = parseFloat(matches[m]);
       if (!Number.isFinite(n)) continue;
       bestNum = n;
+      lastMatchStr = matches[m];
       if (allChips.indexOf(n) === -1) allChips.push(n);
     }
     if (!Number.isFinite(bestNum)) continue;
 
-    const hasDot = matches[matches.length - 1].indexOf('.') !== -1;
     rows.push({
       raw: rawLine,
       num: bestNum,
-      hasDot: hasDot,
+      hasDot: lastMatchStr.indexOf('.') !== -1,
       unit: isKpa ? 'kPa' : (isPa ? 'Pa' : (isDegC ? 'C' : ''))
     });
   }
 
   let dp_medio = null, t_fumi = null, p_fumi_ass = null, p_stat = null, p_bar = null;
 
-  // Correzione punto decimale mancante secondo formato fisso display Flowtest
   function fixFlowtestDecimals(entry, expectedDec, minWholeTrigger) {
     let v = entry.num;
     if (!entry.hasDot && Math.abs(v) >= minWholeTrigger) {
@@ -2595,7 +2845,6 @@ function parseFlowtestOcrLines(linesList) {
     return v;
   }
 
-  // 1) Prima riga utile (Pa) -> Δp medio
   const idxPa = rows.findIndex(function(r, idx) { return r.unit === 'Pa' || (idx === 0 && r.unit === '' && r.num >= 0); });
   let cursor = 0;
   if (idxPa !== -1 && idxPa <= 2) {
@@ -2606,7 +2855,6 @@ function parseFlowtestOcrLines(linesList) {
     cursor = 1;
   }
 
-  // 2) Seconda riga (°C) -> Temperatura fumi
   for (let i = cursor; i < rows.length; i++) {
     const r = rows[i];
     if (r.unit === 'kPa') break;
@@ -2617,14 +2865,10 @@ function parseFlowtestOcrLines(linesList) {
     }
   }
 
-  // 3) Righe successive in kPa:
-  //    - 3ª riga (~85-115 kPa) = P fumi assoluta (controllo)
-  //    - 4ª riga (vicina a 0 kPa, con segno +/-) = Press. statica camino
-  //    - Riga in fondo con unità kPa (~85-115 kPa, ignorando t amb in °C) = Press. barometrica
   const tailKpa = [];
   for (let i = cursor; i < rows.length; i++) {
     const r = rows[i];
-    if (r.unit === 'C') continue; // Ignora esplicitamente t amb. (°C)
+    if (r.unit === 'C') continue;
     let v = r.num;
     if (!r.hasDot) {
       if (Math.abs(v) >= 8500 && Math.abs(v) <= 11500) v = v / 100;
@@ -2652,7 +2896,6 @@ function parseFlowtestOcrLines(linesList) {
     p_bar: p_bar
   });
 
-  // Popola chip cliccabili puliti per eventuale ritocco rapido con 1 tocco (come Horiba)
   const cleanChips = [];
   [normalized.dp_medio, normalized.t_fumi, normalized.p_stat, normalized.p_bar].forEach(function(v) {
     if (v !== null && Number.isFinite(v) && cleanChips.indexOf(v) === -1) cleanChips.push(v);
@@ -2662,6 +2905,18 @@ function parseFlowtestOcrLines(linesList) {
   });
 
   return { data: normalized, chips: cleanChips };
+}
+
+function mergeFlowtestCandidates(primary, secondary) {
+  if (!primary) return secondary;
+  if (!secondary) return primary;
+  return validateAndNormalizeFlowtestData({
+    dp_medio:   primary.dp_medio   !== null ? primary.dp_medio   : secondary.dp_medio,
+    t_fumi:     primary.t_fumi     !== null ? primary.t_fumi     : secondary.t_fumi,
+    p_fumi_ass: primary.p_fumi_ass !== null ? primary.p_fumi_ass : secondary.p_fumi_ass,
+    p_stat:     primary.p_stat     !== null ? primary.p_stat     : secondary.p_stat,
+    p_bar:      primary.p_bar      !== null ? primary.p_bar      : secondary.p_bar
+  });
 }
 
 function rotateFlowtestLoadedPhoto(deltaDeg) {
@@ -2802,7 +3057,7 @@ function mountFlowtestAiPanel() {
               '<div class="flowtest-ai-ctrl-bar">' +
                 '<button type="button" class="btn-tool" onclick="rotateFlowtestLoadedPhoto(-90)">↺ -90°</button>' +
                 '<button type="button" class="btn-tool" onclick="rotateFlowtestLoadedPhoto(90)">↻ +90°</button>' +
-                '<button type="button" class="btn-tool primary" onclick="retriggerFlowtestAi()">🤖 Rileggi Display (Locale)</button>' +
+                '<button type="button" class="btn-tool primary" onclick="retriggerFlowtestAi()">🤖 Rileggi Display (Multi-IA)</button>' +
               '</div>' +
             '</div>';
   }
@@ -2844,16 +3099,11 @@ async function runFlowtestAiPipeline(imageInput, skipAutoRot) {
   const dataUrl = imageInput.indexOf('data:') === 0 ? imageInput : ('data:image/jpeg;base64,' + imageInput);
 
   const updateProgress = function(msg) {
-    flowtestLastState = {
-      statusType: 'st-info',
-      statusMsg: msg,
-      data: null,
-      chips: []
-    };
+    flowtestLastState = { statusType: 'st-info', statusMsg: msg, data: null, chips: [] };
     mountFlowtestAiPanel();
   };
 
-  updateProgress('🤖 Avvio analisi locale display LCD (nessuna chiave richiesta)...');
+  updateProgress('🤖 Fase 1/3 — Raddrizzamento automatico, deskew ±6° e filtro anti-riflesso LCD...');
 
   try {
     const imgEl = await new Promise(function(resolve, reject) {
@@ -2863,70 +3113,95 @@ async function runFlowtestAiPipeline(imageInput, skipAutoRot) {
       im.src = dataUrl;
     });
 
-    const det = detectAndCropFlowtestLcd(imgEl, !skipAutoRot);
-    if (!skipAutoRot && det.autoRot !== 0) {
-      flowtestRotationDeg = (flowtestRotationDeg + det.autoRot) % 360;
-      flowtestLatestDataUrl = det.uprightDataUrl;
-      flowtestLatestCleanB64 = det.uprightDataUrl.split(',')[1] || '';
-    }
-    const lcdCanvas = det.lcdCanvas;
-
-    // Prepara vista ottimizzata anti-riflesso dello schermo LCD
-    const rightColCanvas = enhanceDotMatrixLcdRegion(lcdCanvas, 0.31, 0.12, 0.98, 0.93);
-    const fullLcdCanvas  = enhanceDotMatrixLcdRegion(lcdCanvas, 0.04, 0.11, 0.98, 0.94);
-
-    updateProgress('🔍 Lettura ottica righe display LCD (Pa / °C / kPa)...');
-
     const countFound = function(d) {
-      return [d.dp_medio, d.t_fumi, d.p_stat, d.p_bar].filter(function(v) { return v !== null && Number.isFinite(v); }).length;
+      return d ? [d.dp_medio, d.t_fumi, d.p_stat, d.p_bar].filter(function(v) { return v !== null && Number.isFinite(v); }).length : 0;
     };
 
-    // 1) Analisi nativa TextDetector del browser (se supportata dal dispositivo)
-    let parsed = { data: { dp_medio: null, t_fumi: null, p_fumi_ass: null, p_stat: null, p_bar: null }, chips: [] };
-    const tdLinesRight = await tryBrowserTextDetector(rightColCanvas);
-    if (tdLinesRight.length > 0) {
-      parsed = parseFlowtestOcrLines(tdLinesRight);
+    let candidateAngles = [0];
+    if (!skipAutoRot) {
+      const guessed = detectOrientationByKeypadAndLcd(imgEl);
+      candidateAngles = guessed !== 0 ? [guessed, 0, (guessed === 90 ? 270 : 90)] : [0, 90, 270];
     }
-    if (countFound(parsed.data) < 4) {
-      const tdLinesFull = await tryBrowserTextDetector(fullLcdCanvas);
-      if (tdLinesFull.length > 0) {
-        const pf = parseFlowtestOcrLines(tdLinesFull);
-        parsed.data = validateAndNormalizeFlowtestData({
-          dp_medio:   parsed.data.dp_medio   !== null ? parsed.data.dp_medio   : pf.data.dp_medio,
-          t_fumi:     parsed.data.t_fumi     !== null ? parsed.data.t_fumi     : pf.data.t_fumi,
-          p_fumi_ass: parsed.data.p_fumi_ass !== null ? parsed.data.p_fumi_ass : pf.data.p_fumi_ass,
-          p_stat:     parsed.data.p_stat     !== null ? parsed.data.p_stat     : pf.data.p_stat,
-          p_bar:      parsed.data.p_bar      !== null ? parsed.data.p_bar      : pf.data.p_bar
-        });
-        pf.chips.forEach(function(c) {
-          if (parsed.chips.indexOf(c) === -1) parsed.chips.push(c);
-        });
+
+    let bestAttempt = null;
+    for (let aIdx = 0; aIdx < candidateAngles.length; aIdx++) {
+      const ang = candidateAngles[aIdx];
+      const upObj = renderNormalizedFlowtestImage(imgEl, ang);
+      const lcdCrop = cropAndDeskewUprightLcd(upObj.canvas);
+      const pureRes = recognizeFlowtestLcdPureJs(lcdCrop);
+      const found = countFound(pureRes.data);
+
+      if (!bestAttempt || (found * 2.5 + pureRes.score) > (bestAttempt.found * 2.5 + bestAttempt.pureRes.score)) {
+        bestAttempt = { ang: ang, upObj: upObj, lcdCanvas: lcdCrop, pureRes: pureRes, found: found };
+      }
+      if (found === 4 && pureRes.score >= 5.5) break;
+    }
+
+    if (!skipAutoRot && bestAttempt.ang !== 0) {
+      flowtestRotationDeg = (flowtestRotationDeg + bestAttempt.ang) % 360;
+      flowtestLatestDataUrl = bestAttempt.upObj.dataUrl;
+      flowtestLatestCleanB64 = bestAttempt.upObj.base64;
+    }
+
+    const rightColCanvas = bestAttempt.pureRes.rightColCanvas;
+    const fullLcdCanvas  = bestAttempt.pureRes.fullTableCanvas;
+
+    let mergedData = bestAttempt.pureRes.data;
+    const allChips = bestAttempt.pureRes.chips.slice();
+
+    // Fase 2/3 — Verifica incrociata con Rete Neurale Locale Tesseract.js v5 WASM + TextDetector nativo
+    updateProgress('🧠 Fase 2/3 — Verifica incrociata OCR Neurale Locale (Tesseract WASM + TextDetector)...');
+
+    const flowWhitelist = '0123456789.-+PaCk°ºfumiambstdf: ';
+    const [tdRight, tdFull, tessLines] = await Promise.all([
+      tryBrowserTextDetector(rightColCanvas),
+      tryBrowserTextDetector(fullLcdCanvas),
+      runLocalNeuralOcrLines(rightColCanvas, function(pct) {
+        updateProgress('🧠 Fase 2/3 — Rete Neurale OCR Locale in esecuzione (' + pct + '%)...');
+      }, flowWhitelist)
+    ]);
+
+    if (tessLines.length > 0) {
+      const pTess = parseFlowtestOcrLines(tessLines);
+      mergedData = mergeFlowtestCandidates(pTess.data, mergedData);
+      pTess.chips.forEach(function(c) { if (allChips.indexOf(c) === -1) allChips.push(c); });
+    }
+
+    if (countFound(mergedData) < 4) {
+      const tessFullLines = await runLocalNeuralOcrLines(fullLcdCanvas, null, flowWhitelist);
+      if (tessFullLines.length > 0) {
+        const pTessFull = parseFlowtestOcrLines(tessFullLines);
+        mergedData = mergeFlowtestCandidates(mergedData, pTessFull.data);
+        pTessFull.chips.forEach(function(c) { if (allChips.indexOf(c) === -1) allChips.push(c); });
       }
     }
 
-    // 2) Motore integrato Pure-JS calibrato sulla matrice 5x7 del display Flowtest (100% offline)
-    if (countFound(parsed.data) < 4) {
-      const pureRes = recognizeFlowtestLcdPureJs(lcdCanvas);
-      parsed.data = validateAndNormalizeFlowtestData({
-        dp_medio:   parsed.data.dp_medio   !== null ? parsed.data.dp_medio   : pureRes.data.dp_medio,
-        t_fumi:     parsed.data.t_fumi     !== null ? parsed.data.t_fumi     : pureRes.data.t_fumi,
-        p_fumi_ass: parsed.data.p_fumi_ass !== null ? parsed.data.p_fumi_ass : pureRes.data.p_fumi_ass,
-        p_stat:     parsed.data.p_stat     !== null ? parsed.data.p_stat     : pureRes.data.p_stat,
-        p_bar:      parsed.data.p_bar      !== null ? parsed.data.p_bar      : pureRes.data.p_bar
-      });
-      pureRes.chips.forEach(function(c) {
-        if (parsed.chips.indexOf(c) === -1 && parsed.chips.length < 12) parsed.chips.push(c);
-      });
+    if (tdRight.length > 0) {
+      const pTdR = parseFlowtestOcrLines(tdRight);
+      mergedData = mergeFlowtestCandidates(mergedData, pTdR.data);
+      pTdR.chips.forEach(function(c) { if (allChips.indexOf(c) === -1) allChips.push(c); });
+    }
+    if (tdFull.length > 0) {
+      const pTdF = parseFlowtestOcrLines(tdFull);
+      mergedData = mergeFlowtestCandidates(mergedData, pTdF.data);
+      pTdF.chips.forEach(function(c) { if (allChips.indexOf(c) === -1) allChips.push(c); });
     }
 
-    const valid = parsed.data;
+    const valid = validateAndNormalizeFlowtestData(mergedData);
     const foundCnt = countFound(valid);
 
-    if (foundCnt === 0 && parsed.chips.length === 0) {
+    if (foundCnt === 0 && allChips.length === 0) {
       throw new Error('Nessun valore numerico leggibile.');
     }
 
     importFlowtestDataIntoPortata(valid);
+
+    const orderedChips = [];
+    [valid.dp_medio, valid.t_fumi, valid.p_stat, valid.p_bar, valid.p_fumi_ass].concat(allChips).forEach(function(v) {
+      if (v !== null && Number.isFinite(v) && orderedChips.length < 12 && orderedChips.indexOf(v) === -1) {
+        orderedChips.push(v);
+      }
+    });
 
     let stType = foundCnt >= 3 ? 'st-ok' : 'st-warn';
     let msg = '✅ Importati in PORTATA (' + foundCnt + '/4 campi): ' +
@@ -2944,7 +3219,7 @@ async function runFlowtestAiPipeline(imageInput, skipAutoRot) {
       statusType: stType,
       statusMsg: msg,
       data: valid,
-      chips: parsed.chips
+      chips: orderedChips
     };
 
     requestAnimationFrame(function() {
@@ -2953,14 +3228,14 @@ async function runFlowtestAiPipeline(imageInput, skipAutoRot) {
     });
 
     showFlowtestToast(
-      'Lettura Locale Completata',
+      'Lettura Multi-IA Completata',
       'ΔP ' + formatNumIt(valid.dp_medio, 2) + ' Pa | T ' + formatNumIt(valid.t_fumi, 1) + ' °C | Ps ' + formatNumIt(valid.p_stat, 2) + ' kPa | Pb ' + formatNumIt(valid.p_bar, 2) + ' kPa',
       false
     );
   } catch (err) {
     flowtestLastState = {
       statusType: 'st-warn',
-      statusMsg: '⚠️ Reflex sul vetrino o foto inclinata: usa ↺ -90° / ↻ +90° oppure avvicina l\'inquadratura ai numeri del display.',
+      statusMsg: '⚠️ Riflesso sul vetrino o foto inclinata: usa ↺ -90° / ↻ +90° oppure avvicina l\'inquadratura ai numeri del display.',
       data: null,
       chips: []
     };
@@ -3906,7 +4181,7 @@ function captureHoribaFromLiveCam() {
 
 async function runHoribaAiVision(base64Jpeg, dataUrl) {
   const srcUrl = dataUrl || ('data:image/jpeg;base64,' + base64Jpeg);
-  showToast('Analisi OCR Locale Horiba', 'Lettura display analizzatore in corso (nessuna chiave richiesta)...');
+  showToast('Analisi Multi-IA Horiba', 'Lettura display analizzatore in corso (zero chiavi API)...');
   try {
     const imgEl = await new Promise(function(resolve, reject) {
       const im = new Image();
@@ -3915,12 +4190,19 @@ async function runHoribaAiVision(base64Jpeg, dataUrl) {
       im.src = srcUrl;
     });
     const enhCanvas = enhanceDotMatrixLcdRegion(imgEl, 0.03, 0.05, 0.97, 0.95);
-    let lines = await tryBrowserTextDetector(imgEl);
-    if (!lines.length) lines = await tryBrowserTextDetector(enhCanvas);
+
+    const horibaWhitelist = '0123456789.,-+O2COxNSppm%vol: ';
+    const [tdRaw, tdEnh, tessLines] = await Promise.all([
+      tryBrowserTextDetector(imgEl),
+      tryBrowserTextDetector(enhCanvas),
+      runLocalNeuralOcrLines(enhCanvas, null, horibaWhitelist)
+    ]);
+
+    const lines = [].concat(tessLines, tdRaw, tdEnh);
     const chips = [];
 
     lines.forEach(function(ln) {
-      const clean = ln.replace(/,/g, '.');
+      const clean = ln.replace(/,/g, '.').replace(/[−–—]/g, '-');
       const nums = clean.match(/-?\d+(?:\.\d+)?/g);
       if (!nums) return;
       const val = parseFloat(nums[nums.length - 1]);
@@ -3944,7 +4226,7 @@ async function runHoribaAiVision(base64Jpeg, dataUrl) {
     horibaLastChips.__preview = srcUrl;
     saveActiveSession();
     renderActiveSheet();
-    showToast('Display Horiba Letto (Locale)', chips.length ? 'Valori estratti + chip numerici pronti da toccare.' : 'Tocca i campi per inserire i valori.');
+    showToast('Display Horiba Letto (Multi-IA)', chips.length ? 'Valori estratti + chip numerici pronti da toccare.' : 'Tocca i campi per inserire i valori.');
   } catch (err) {
     showToast('OCR Locale Horiba', 'Avvicina l\'inquadratura ai numeri del display e riprova.', true);
   }
@@ -4939,7 +5221,7 @@ async function loadSessionFromArchive(id) {
 function exportCurrentSessionJSON() {
   const payload = {
     app: 'EmiCheck',
-    version: 16,
+    version: 17,
     exportedAt: new Date().toISOString(),
     state: STATE
   };
@@ -5139,10 +5421,10 @@ async function renderGuidaAsync(c) {
     ${subnav}
     <div class="offline-grid">
       <div class="panel-box" style="border:2px solid #274C77;">
-        <h3>🚀 Pacchetto ZIP Pronto per GitHub (v16 • IA Locale Senza Chiave)</h3>
-        <p>Scarica l'archivio <strong><code>EmiCheck_GitHub_v16.zip</code></strong>: estraendolo sul PC troverai già <strong><code>index.html</code></strong> e <strong><code>sw.js</code></strong> con i nomi esatti pronti da trascinare su GitHub (<em>Add file → Upload files → Commit changes</em>).</p>
+        <h3>🚀 Pacchetto ZIP Pronto per GitHub (v17 • Multi-IA Locale Senza Chiave)</h3>
+        <p>Scarica l'archivio <strong><code>EmiCheck_GitHub_v17.zip</code></strong>: estraendolo sul PC troverai già <strong><code>index.html</code></strong> e <strong><code>sw.js</code></strong> con i nomi esatti pronti da trascinare su GitHub (<em>Add file → Upload files → Commit changes</em>).</p>
         <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;">
-          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV16()">📦 Scarica EmiCheck_GitHub_v16.zip</button>
+          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV16()">📦 Scarica EmiCheck_GitHub_v17.zip</button>
           <button type="button" class="btn-tool" onclick="downloadReadyIndexHtmlV16()">⬇ Solo index.html</button>
           <button type="button" class="btn-tool" onclick="downloadReadySwJsV16()">⬇ Solo sw.js</button>
         </div>
@@ -5178,25 +5460,25 @@ async function renderGuidaAsync(c) {
 }
 
 // ============================================================================
-// 11. GENERATORE PACCHETTO GITHUB (index.html + sw.js -> EmiCheck_GitHub_v16.zip)
+// 11. GENERATORE PACCHETTO GITHUB (index.html + sw.js -> EmiCheck_GitHub_v17.zip)
 // ============================================================================
 function getReadySwJsV16Source() {
   return [
     "// EmiCheck Service Worker v16 — Offline Cache, Local OCR Cache & Auto-Update",
-    "const CACHE_NAME = 'emicheck-pwa-v16';",
+    "const CACHE_NAME = 'emicheck-pwa-v17';",
     "const CORE_ASSETS = [",
     "  './',",
     "  './index.html',",
     "  './manifest.json',",
-    "  './manifest.json?v=16',",
+    "  './manifest.json?v=17',",
     "  './icon-192.svg',",
-    "  './icon-192.svg?v=16',",
+    "  './icon-192.svg?v=17',",
     "  './icon-192.png',",
-    "  './icon-192.png?v=16',",
+    "  './icon-192.png?v=17',",
     "  './icon-512.png',",
     "  './icon-maskable-512.png',",
     "  './apple-touch-icon.png',",
-    "  './apple-touch-icon.png?v=16',",
+    "  './apple-touch-icon.png?v=17',",
     "  './EmiCheck.ico'",
     "];",
     "",
@@ -5229,7 +5511,7 @@ function getReadySwJsV16Source() {
     "  const req = event.request;",
     "  if (req.method !== 'GET') return;",
     "  const url = new URL(req.url);",
-    "  const isOcrAsset = /jsdelivr\\.net|unpkg\\.com|projectnaptha/i.test(url.hostname);",
+    "  const isOcrAsset = /jsdelivr\\.net|unpkg\\.com|projectnaptha|tessdata/i.test(url.hostname + url.pathname);",
     "  if (url.origin !== self.location.origin && !isOcrAsset) return;",
     "",
     "  if (url.origin === self.location.origin && (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/'))) {",
@@ -5275,7 +5557,7 @@ function downloadReadySwJsV16() {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1200);
-  showToast('sw.js (v16) scaricato', 'Pronto da caricare insieme a index.html su GitHub.');
+  showToast('sw.js (v17) scaricato', 'Pronto da caricare insieme a index.html su GitHub.');
 }
 
 function getCleanIndexHtmlV16Source() {
@@ -5348,7 +5630,7 @@ function downloadReadyIndexHtmlV16() {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1200);
-  showToast('index.html (v16) scaricato', 'Pronto da caricare nel tuo repository GitHub esistente.');
+  showToast('index.html (v17) scaricato', 'Pronto da caricare nel tuo repository GitHub esistente.');
 }
 
 const ZIP_CRC32_TABLE = (() => {
@@ -5496,13 +5778,13 @@ async function downloadReadyGitHubZipV16() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'EmiCheck_GitHub_v16.zip';
+    a.download = 'EmiCheck_GitHub_v17.zip';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
 
-    showToast('ZIP scaricato: EmiCheck_GitHub_v16.zip', 'Contiene index.html e sw.js (v16 • IA Locale Senza Chiave).');
+    showToast('ZIP scaricato: EmiCheck_GitHub_v17.zip', 'Contiene index.html e sw.js (v17 • Multi-IA Locale Senza Chiave).');
   } catch (err) {
     showToast('Errore creazione ZIP', 'Usa i tasti singoli index.html e sw.js in File.', true);
   }
@@ -5590,10 +5872,10 @@ async function openInstallAssistant() {
         <p>1. Apri il menu <strong>⋮</strong> in alto a destra in Chrome.<br>2. Tocca <strong>"Installa app"</strong> oppure <strong>"Aggiungi a schermata Home"</strong>.</p>
       </div>
       <div class="install-step-box">
-        <h4>🚀 Aggiornamento Progetto GitHub (v16 • Senza Chiave IA)</h4>
+        <h4>🚀 Aggiornamento Progetto GitHub (v17 • Multi-IA Senza Chiave)</h4>
         <p style="margin-bottom:8px;">Scarica l'archivio ZIP unico con <code>index.html</code> e <code>sw.js</code> già coi nomi corretti:</p>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
-          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV16()">📦 Scarica EmiCheck_GitHub_v16.zip</button>
+          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV16()">📦 Scarica EmiCheck_GitHub_v17.zip</button>
         </div>
       </div>
     `;
@@ -5698,11 +5980,11 @@ function initEmiCheckApp() {
     window.origin !== 'null' &&
     !/usercontent\.goog|googleusercontent\.com/i.test(window.location.hostname || '')
   ) {
-    fetch('sw.js?v=16', { cache: 'no-store' })
+    fetch('sw.js?v=17', { cache: 'no-store' })
       .then((res) => (res && res.ok ? res.text() : ''))
       .then((swText) => {
         if (!swText || swText.indexOf('CACHE_NAME') === -1) return null;
-        return navigator.serviceWorker.register('sw.js?v=16', { updateViaCache: 'none' });
+        return navigator.serviceWorker.register('sw.js?v=17', { updateViaCache: 'none' });
       })
       .then((reg) => {
         if (!reg) return;
@@ -5724,7 +6006,7 @@ function initEmiCheckApp() {
     if ('caches' in window) {
       caches.keys().then((keys) => {
         keys.forEach((k) => {
-          if (/emicheck/i.test(k) && !/v16/i.test(k)) {
+          if (/emicheck/i.test(k) && !/v17/i.test(k)) {
             caches.delete(k).catch(() => {});
           }
         });
