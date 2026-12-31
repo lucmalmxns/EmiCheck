@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EmiCheck">
 <title>EmiCheck — Calcolatore Emissioni in Atmosfera</title>
-<link rel="manifest" href="manifest.json?v=18">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=18">
-<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=18">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=18">
+<link rel="manifest" href="manifest.json?v=19">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=19">
+<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=19">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=19">
 <style>
   :root {
     --banner-bg: #0B2545;
@@ -1617,6 +1617,67 @@
   .github-zip-bar .btn-zip-dl:hover {
     background: #ECFDF5;
   }
+
+  /* === V19 UPGRADE: ONNX PP-OCRv4 + AUTO-LOCK LIVE CAMERA + INTERACTIVE ROI === */
+  .live-autolock-hud {
+    margin: 7px auto 4px auto;
+    max-width: 560px;
+    background: rgba(11, 37, 69, 0.92);
+    border: 1px solid rgba(74, 222, 128, 0.45);
+    border-radius: 8px;
+    padding: 7px 10px;
+    color: #E6F0FA;
+    font-size: 12px;
+    text-align: center;
+  }
+  .live-autolock-bar {
+    width: 100%;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 5px;
+  }
+  .live-autolock-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #34D399, #4ADE80);
+    transition: width 0.18s ease;
+  }
+  .ai-engine-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #EFF6FF;
+    color: #1E40AF;
+    border: 1px solid #93C5FD;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .ai-engine-pill.onnx-ready {
+    background: #ECFDF5;
+    color: #065F46;
+    border-color: #6EE7B7;
+  }
+  .roi-crop-stage {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    touch-action: none;
+    user-select: none;
+    cursor: crosshair;
+  }
+  .roi-selection-rect {
+    position: absolute;
+    border: 2px dashed #4ADE80;
+    background: rgba(74, 222, 128, 0.14);
+    pointer-events: none;
+    border-radius: 4px;
+    box-shadow: 0 0 0 9999px rgba(7, 25, 46, 0.36);
+  }
+
 </style>
 </head>
 <body>
@@ -1729,11 +1790,12 @@
 <input type="file" id="json-import-input" accept=".json,application/json" style="display:none" onchange="handleImportSavedJSON(event)">
 <input type="file" id="horiba-img-upload" accept="image/*" style="display:none" onchange="handleHoribaImageUpload(event)">
 <input type="file" id="flowtest-img-upload" accept="image/*" style="display:none" onchange="handleFlowtestImageUploadFixed(event)">
+<input type="file" id="fid-img-upload" accept="image/*" style="display:none" onchange="handleFidImageUpload(event)">
 <script>
 "use strict";
 
 // ============================================================================
-// 0. MOTORE IA MULTI-SISTEMA 100% SENZA CHIAVI API (v17)
+// 0. MOTORE IA QUAD-ENGINE 100% SENZA CHIAVI API (v19 • ONNX PP-OCR + TextDetector + Tesseract + LCD/7-Seg)
 //    1) Rete Neurale Locale Tesseract.js v5 WASM (zero chiavi, cached offline da sw.js)
 //    2) API Nativa Browser TextDetector (zero chiavi, zero rete)
 //    3) Motore Pure-JS LCD Matrix v2 con flood-fill anti-custodia, deskew ±6° e multi-rotazione
@@ -1752,6 +1814,501 @@ let flowtestLatestDataUrl   = '';
 let flowtestLastState       = null;
 let flowtestPipelineBusy    = false;
 let flowtestTargetField     = 'dp_medio';
+
+// ============================================================================
+// QUAD-ENGINE LOCAL AI ORCHESTRATOR (ZERO API KEYS — CACHE SEPARATA DA ARCHIVIO 10 MB)
+//   Motore 1: ONNX Runtime Web (WASM SIMD / WebGPU) + PaddleOCR PP-OCRv4 Mobile (Det DBNet + Rec SVTR-LCNet)
+//   Motore 2: Browser Native TextDetector (Shape Detection API)
+//   Motore 3: Tesseract.js v5 WebAssembly LSTM (con mutex sequenziale e cache offline)
+//   Motore 4: Pure-JS LCD 5x7 Dot-Matrix + 7-Segment LED/LCD Vision Engine (istantaneo 100% offline)
+// ============================================================================
+let localOnnxScriptPromise  = null;
+let localPpOcrSessionPromise = null;
+let localPpOcrQueue         = Promise.resolve();
+let localActiveAiBadge      = 'Multi-IA Locale';
+
+const ONNX_RUNTIME_CDN_URLS = [
+  'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js',
+  'https://unpkg.com/onnxruntime-web@1.19.2/dist/ort.min.js'
+];
+
+// Modelli open-source PP-OCRv3/v4 Mobile ONNX (Apache-2.0, zero chiavi, salvati nella Cache Storage del Service Worker)
+const PPOCR_MODEL_SOURCES = {
+  det: [
+    'https://huggingface.co/monkt/paddleocr-onnx/resolve/main/detection/v3/det.onnx',
+    'https://cdn.jsdelivr.net/gh/monkt/paddleocr-onnx@main/detection/v3/det.onnx'
+  ],
+  rec: [
+    'https://huggingface.co/monkt/paddleocr-onnx/resolve/main/languages/english/rec.onnx',
+    'https://cdn.jsdelivr.net/gh/monkt/paddleocr-onnx@main/languages/english/rec.onnx'
+  ],
+  dict: [
+    'https://huggingface.co/monkt/paddleocr-onnx/resolve/main/languages/english/dict.txt',
+    'https://cdn.jsdelivr.net/gh/monkt/paddleocr-onnx@main/languages/english/dict.txt'
+  ]
+};
+
+function fetchWithTimeout(url, timeoutMs) {
+  return new Promise(function(resolve, reject) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const t = setTimeout(function() {
+      if (ctrl) try { ctrl.abort(); } catch (_) {}
+      reject(new Error('timeout'));
+    }, timeoutMs || 8000);
+    fetch(url, ctrl ? { signal: ctrl.signal, mode: 'cors' } : { mode: 'cors' })
+      .then(function(res) {
+        clearTimeout(t);
+        if (!res || !res.ok) reject(new Error('HTTP ' + (res ? res.status : 0)));
+        else resolve(res);
+      })
+      .catch(function(err) {
+        clearTimeout(t);
+        reject(err);
+      });
+  });
+}
+
+async function fetchFirstAvailableBuffer(urls, asText, timeoutMs) {
+  for (let i = 0; i < urls.length; i++) {
+    try {
+      const res = await fetchWithTimeout(urls[i], timeoutMs || 9500);
+      return asText ? await res.text() : await res.arrayBuffer();
+    } catch (_) {}
+  }
+  return null;
+}
+
+function loadOnnxRuntimeOnce() {
+  if (typeof window !== 'undefined' && window.ort) return Promise.resolve(window.ort);
+  if (localOnnxScriptPromise) return localOnnxScriptPromise;
+
+  localOnnxScriptPromise = new Promise(function(resolve) {
+    let idx = 0;
+    function tryNext() {
+      if (idx >= ONNX_RUNTIME_CDN_URLS.length) {
+        localOnnxScriptPromise = null;
+        resolve(null);
+        return;
+      }
+      const srcUrl = ONNX_RUNTIME_CDN_URLS[idx++];
+      let settled = false;
+      const s = document.createElement('script');
+      s.src = srcUrl;
+      s.async = true;
+      s.crossOrigin = 'anonymous';
+      const timer = setTimeout(function() {
+        if (settled) return;
+        settled = true;
+        try { s.remove(); } catch (_) {}
+        tryNext();
+      }, 6500);
+      s.onload = function() {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (window.ort && window.ort.env && window.ort.env.wasm) {
+          const baseDir = srcUrl.slice(0, srcUrl.lastIndexOf('/') + 1);
+          window.ort.env.wasm.wasmPaths = baseDir;
+          window.ort.env.wasm.numThreads = 1;
+        }
+        resolve(window.ort || null);
+      };
+      s.onerror = function() {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try { s.remove(); } catch (_) {}
+        tryNext();
+      };
+      document.head.appendChild(s);
+    }
+    tryNext();
+  });
+  return localOnnxScriptPromise;
+}
+
+async function getLocalPpOcrSessions(onStatusCb) {
+  if (localPpOcrSessionPromise) return localPpOcrSessionPromise;
+
+  localPpOcrSessionPromise = (async function() {
+    const ort = await loadOnnxRuntimeOnce();
+    if (!ort || !ort.InferenceSession) {
+      localPpOcrSessionPromise = null;
+      return null;
+    }
+    try {
+      if (onStatusCb) onStatusCb('⚡ Inizializzazione motore ONNX PP-OCR Mobile (zero chiavi)...');
+      const [detBuf, recBuf, dictTxt] = await Promise.all([
+        fetchFirstAvailableBuffer(PPOCR_MODEL_SOURCES.det, false, 11000),
+        fetchFirstAvailableBuffer(PPOCR_MODEL_SOURCES.rec, false, 11000),
+        fetchFirstAvailableBuffer(PPOCR_MODEL_SOURCES.dict, true, 7000)
+      ]);
+      if (!detBuf || !recBuf || !dictTxt) {
+        localPpOcrSessionPromise = null;
+        return null;
+      }
+
+      const providers = ['wasm'];
+      const [detSession, recSession] = await Promise.all([
+        ort.InferenceSession.create(detBuf, { executionProviders: providers, graphOptimizationLevel: 'all' }),
+        ort.InferenceSession.create(recBuf, { executionProviders: providers, graphOptimizationLevel: 'all' })
+      ]);
+
+      // Costruisce il dizionario CTC: indice 0 = blank, poi righe dict.txt, più spazio finale
+      const rawChars = dictTxt.split(/\r?\n/).filter(function(l) { return l.length > 0; });
+      const vocab = [''].concat(rawChars, [' ']);
+      localActiveAiBadge = 'ONNX PP-OCR + Multi-IA';
+      return { ort: ort, det: detSession, rec: recSession, vocab: vocab };
+    } catch (_) {
+      localPpOcrSessionPromise = null;
+      return null;
+    }
+  })();
+
+  return localPpOcrSessionPromise;
+}
+
+// Esegue Detection DBNet + Recognition CTC con ONNX Runtime Web restituendo { lines, words2d, blocks }
+function runLocalPpOcrFull(sourceCanvas, onStatusCb) {
+  const job = localPpOcrQueue.then(async function() {
+    const ctxObj = await getLocalPpOcrSessions(onStatusCb);
+    if (!ctxObj) return { lines: [], words2d: [], blocks: [], engine: null };
+
+    try {
+      const ort = ctxObj.ort;
+      const srcW = sourceCanvas.width || 640;
+      const srcH = sourceCanvas.height || 480;
+
+      // 1. Pre-processing DBNet: ridimensiona a multipli di 32 (lato max <= 736 per latenza ~250-500ms su mobile)
+      const maxSide = 736;
+      const scale = Math.min(1, maxSide / Math.max(srcW, srcH));
+      const detW = Math.max(64, Math.round((srcW * scale) / 32) * 32);
+      const detH = Math.max(64, Math.round((srcH * scale) / 32) * 32);
+
+      const detCanvas = document.createElement('canvas');
+      detCanvas.width = detW;
+      detCanvas.height = detH;
+      detCanvas.getContext('2d').drawImage(sourceCanvas, 0, 0, detW, detH);
+      const detRgba = detCanvas.getContext('2d').getImageData(0, 0, detW, detH).data;
+
+      // Normalizzazione ImageNet NCHW (RGB o BGR standard PP-OCR)
+      const plane = detW * detH;
+      const detFloat = new Float32Array(3 * plane);
+      const mean = [0.485, 0.456, 0.406];
+      const std  = [0.229, 0.224, 0.225];
+      for (let i = 0, p = 0; i < plane; i++, p += 4) {
+        const r = detRgba[p] / 255;
+        const g = detRgba[p + 1] / 255;
+        const b = detRgba[p + 2] / 255;
+        detFloat[i]             = (r - mean[0]) / std[0];
+        detFloat[plane + i]     = (g - mean[1]) / std[1];
+        detFloat[2 * plane + i] = (b - mean[2]) / std[2];
+      }
+
+      const detInName = ctxObj.det.inputNames[0];
+      const detTensor = new ort.Tensor('float32', detFloat, [1, 3, detH, detW]);
+      const detFeeds = {};
+      detFeeds[detInName] = detTensor;
+      const detOutMap = await ctxObj.det.run(detFeeds);
+      const probMap = detOutMap[ctxObj.det.outputNames[0]].data;
+
+      // 2. Estrazione componenti connesse dalla mappa di probabilità DBNet (soglia 0.28 + espansione box unclip)
+      const visited = new Uint8Array(plane);
+      const qx = new Int16Array(plane);
+      const qy = new Int16Array(plane);
+      const boxes = [];
+
+      for (let y = 1; y < detH - 1; y += 2) {
+        for (let x = 1; x < detW - 1; x += 2) {
+          const idx = y * detW + x;
+          if (visited[idx] || probMap[idx] < 0.28) continue;
+          let head = 0, tail = 0;
+          visited[idx] = 1;
+          qx[tail] = x; qy[tail] = y; tail++;
+          let minX = x, maxX = x, minY = y, maxY = y;
+
+          while (head < tail) {
+            const cx = qx[head], cy = qy[head];
+            head++;
+            if (cx < minX) minX = cx;
+            if (cx > maxX) maxX = cx;
+            if (cy < minY) minY = cy;
+            if (cy > maxY) maxY = cy;
+
+            const nbs = [[cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]];
+            for (let k = 0; k < 4; k++) {
+              const nx = nbs[k][0], ny = nbs[k][1];
+              if (nx >= 0 && nx < detW && ny >= 0 && ny < detH) {
+                const nIdx = ny * detW + nx;
+                if (!visited[nIdx] && probMap[nIdx] >= 0.24) {
+                  visited[nIdx] = 1;
+                  qx[tail] = nx; qy[tail] = ny; tail++;
+                }
+              }
+            }
+          }
+
+          const bw = maxX - minX + 1;
+          const bh = maxY - minY + 1;
+          if (tail >= 10 && bw >= 6 && bh >= 5) {
+            // Unclip padding tipico di DBNet (~0.45 * bh in orizzontale, ~0.38 * bh in verticale)
+            const padX = Math.round(bh * 0.52) + 3;
+            const padY = Math.round(bh * 0.42) + 2;
+            const sx0 = Math.max(0, Math.round(((minX - padX) / detW) * srcW));
+            const sy0 = Math.max(0, Math.round(((minY - padY) / detH) * srcH));
+            const sx1 = Math.min(srcW, Math.round(((maxX + padX) / detW) * srcW));
+            const sy1 = Math.min(srcH, Math.round(((maxY + padY) / detH) * srcH));
+            if (sx1 - sx0 >= 8 && sy1 - sy0 >= 7) {
+              boxes.push({ x0: sx0, y0: sy0, x1: sx1, y1: sy1 });
+            }
+          }
+        }
+      }
+
+      // Ordina i box dall'alto in basso e da sinistra a destra
+      boxes.sort(function(a, b) {
+        const ay = (a.y0 + a.y1) * 0.5, by = (b.y0 + b.y1) * 0.5;
+        const avgH = ((a.y1 - a.y0) + (b.y1 - b.y0)) * 0.5;
+        if (Math.abs(ay - by) > avgH * 0.55) return ay - by;
+        return a.x0 - b.x0;
+      });
+
+      // 3. Recognition SVTR-LCNet + CTC Greedy Decode su ciascun box (altezza fissa 48px)
+      const words2d = [];
+      const recH = 48;
+      const recInName = ctxObj.rec.inputNames[0];
+      const recCanvas = document.createElement('canvas');
+      const maxBoxes = Math.min(36, boxes.length);
+
+      for (let b = 0; b < maxBoxes; b++) {
+        const bx = boxes[b];
+        const cropW = bx.x1 - bx.x0;
+        const cropH = bx.y1 - bx.y0;
+        const recW = Math.min(480, Math.max(48, Math.round((cropW / Math.max(1, cropH)) * recH)));
+        recCanvas.width = recW;
+        recCanvas.height = recH;
+        const rctx = recCanvas.getContext('2d');
+        rctx.fillStyle = '#FFFFFF';
+        rctx.fillRect(0, 0, recW, recH);
+        rctx.drawImage(sourceCanvas, bx.x0, bx.y0, cropW, cropH, 0, 0, recW, recH);
+
+        const rData = rctx.getImageData(0, 0, recW, recH).data;
+        const rPlane = recW * recH;
+        const recFloat = new Float32Array(3 * rPlane);
+        for (let i = 0, p = 0; i < rPlane; i++, p += 4) {
+          recFloat[i]              = (rData[p] / 255 - 0.5) / 0.5;
+          recFloat[rPlane + i]     = (rData[p + 1] / 255 - 0.5) / 0.5;
+          recFloat[2 * rPlane + i] = (rData[p + 2] / 255 - 0.5) / 0.5;
+        }
+
+        const recFeeds = {};
+        recFeeds[recInName] = new ort.Tensor('float32', recFloat, [1, 3, recH, recW]);
+        const recOutMap = await ctxObj.rec.run(recFeeds);
+        const outTensor = recOutMap[ctxObj.rec.outputNames[0]];
+        const dims = outTensor.dims; // [1, timeSteps, numClasses]
+        const logits = outTensor.data;
+        const timeSteps = dims[1] || 0;
+        const numClasses = dims[2] || 0;
+        if (!timeSteps || !numClasses) continue;
+
+        let decoded = '';
+        let prevIdx = 0;
+        let confAcc = 0, confCnt = 0;
+
+        for (let t = 0; t < timeSteps; t++) {
+          const base = t * numClasses;
+          let bestC = 0;
+          let bestV = logits[base];
+          for (let c = 1; c < numClasses; c++) {
+            const v = logits[base + c];
+            if (v > bestV) { bestV = v; bestC = c; }
+          }
+          if (bestC > 0 && bestC !== prevIdx) {
+            const ch = bestC < ctxObj.vocab.length ? ctxObj.vocab[bestC] : '';
+            decoded += ch;
+            confAcc += bestV;
+            confCnt++;
+          }
+          prevIdx = bestC;
+        }
+
+        const cleanStr = decoded.trim();
+        if (cleanStr && (confCnt === 0 || (confAcc / confCnt) >= 0.32)) {
+          words2d.push({
+            text: cleanStr,
+            x0: bx.x0,
+            y0: bx.y0,
+            x1: bx.x1,
+            y1: bx.y1
+          });
+        }
+      }
+
+      // Ricompone le righe testuali ordinando e raggruppando verticalmente i token 2D
+      const lineGroups = [];
+      words2d.forEach(function(w) {
+        const wy = (w.y0 + w.y1) * 0.5;
+        const wh = Math.max(8, w.y1 - w.y0);
+        let placed = false;
+        for (let g = 0; g < lineGroups.length; g++) {
+          if (Math.abs(wy - lineGroups[g].cy) <= Math.max(wh, lineGroups[g].avgH) * 0.62) {
+            lineGroups[g].items.push(w);
+            lineGroups[g].cy = (lineGroups[g].cy * (lineGroups[g].items.length - 1) + wy) / lineGroups[g].items.length;
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) lineGroups.push({ cy: wy, avgH: wh, items: [w] });
+      });
+
+      const lines = lineGroups.map(function(g) {
+        g.items.sort(function(a, b) { return a.x0 - b.x0; });
+        return g.items.map(function(i) { return i.text; }).join(' ');
+      }).filter(Boolean);
+
+      return { lines: lines, words2d: words2d, blocks: [], engine: 'ONNX PP-OCR' };
+    } catch (_) {
+      return { lines: [], words2d: [], blocks: [], engine: null };
+    }
+  });
+  localPpOcrQueue = job.catch(function() {});
+  return job;
+}
+
+// ============================================================================
+// RICONOSCITORE PURE-JS 7-SEGMENTI LED/LCD (100% OFFLINE — HORIBA PG-250 / FID)
+// ============================================================================
+const SEVEN_SEG_MAP = [
+  { d: 0, s: [1, 1, 1, 0, 1, 1, 1] }, // a, b, c, d(mid), e, f, g(bot)
+  { d: 1, s: [0, 0, 1, 0, 0, 1, 0] },
+  { d: 2, s: [1, 0, 1, 1, 1, 0, 1] },
+  { d: 3, s: [1, 0, 1, 1, 0, 1, 1] },
+  { d: 4, s: [0, 1, 1, 1, 0, 1, 0] },
+  { d: 5, s: [1, 1, 0, 1, 0, 1, 1] },
+  { d: 6, s: [1, 1, 0, 1, 1, 1, 1] },
+  { d: 7, s: [1, 0, 1, 0, 0, 1, 0] },
+  { d: 7, s: [1, 1, 1, 0, 0, 1, 0] },
+  { d: 8, s: [1, 1, 1, 1, 1, 1, 1] },
+  { d: 9, s: [1, 1, 1, 1, 0, 1, 1] }
+];
+
+function classifySevenSegmentBox(inkGrid, W, x0, y0, x1, y1) {
+  const bw = Math.max(1, x1 - x0 + 1);
+  const bh = Math.max(1, y1 - y0 + 1);
+  if (bw / bh < 0.36) return { digit: 1, score: 0.88 };
+
+  function zoneMean(rx0, ry0, rx1, ry1) {
+    const px0 = x0 + Math.floor(bw * rx0), px1 = Math.max(px0, x0 + Math.ceil(bw * rx1) - 1);
+    const py0 = y0 + Math.floor(bh * ry0), py1 = Math.max(py0, y0 + Math.ceil(bh * ry1) - 1);
+    let s = 0, c = 0;
+    for (let y = py0; y <= py1; y++) {
+      for (let x = px0; x <= px1; x++) { s += inkGrid[y * W + x]; c++; }
+    }
+    return c > 0 ? s / c : 0;
+  }
+
+  // Campiona i 7 segmenti: a(top), b(top-left), c(top-right), d(mid), e(bot-left), f(bot-right), g(bot)
+  const segs = [
+    zoneMean(0.22, 0.00, 0.78, 0.18), // a
+    zoneMean(0.00, 0.14, 0.28, 0.46), // b
+    zoneMean(0.72, 0.14, 1.00, 0.46), // c
+    zoneMean(0.22, 0.41, 0.78, 0.59), // d (mid)
+    zoneMean(0.00, 0.54, 0.28, 0.86), // e
+    zoneMean(0.72, 0.54, 1.00, 0.86), // f
+    zoneMean(0.22, 0.82, 0.78, 1.00)  // g (bot)
+  ];
+
+  let bestD = 8, bestSc = -9;
+  for (let i = 0; i < SEVEN_SEG_MAP.length; i++) {
+    const m = SEVEN_SEG_MAP[i];
+    let sc = 0;
+    for (let k = 0; k < 7; k++) {
+      sc += m.s[k] ? (segs[k] - 0.25) : (0.32 - segs[k]);
+    }
+    if (sc > bestSc) { bestSc = sc; bestD = m.d; }
+  }
+  return { digit: bestD, score: bestSc / 2.2 };
+}
+
+// Estrae numeri da display 7-segmenti LED/LCD (es. FID portatili, Horiba PG-250) 100% offline
+function extractSevenSegNumbersPureJs(enhCanvas) {
+  const grid = buildLcdInkGrid(enhCanvas);
+  const ink = grid.ink, W = grid.W, H = grid.H;
+  const rowProf = new Float32Array(H);
+  let maxRow = 0;
+  for (let y = 0; y < H; y++) {
+    let s = 0;
+    for (let x = Math.round(W * 0.04); x < Math.round(W * 0.96); x++) s += ink[y * W + x];
+    rowProf[y] = s;
+    if (s > maxRow) maxRow = s;
+  }
+  if (maxRow < W * 0.02) return [];
+  const thr = maxRow * 0.16;
+  const outNums = [];
+  let inBand = false, by0 = 0;
+
+  for (let y = 0; y < H; y++) {
+    if (rowProf[y] >= thr) {
+      if (!inBand) { inBand = true; by0 = y; }
+    } else if (inBand) {
+      inBand = false;
+      const bh = y - by0;
+      if (bh >= Math.max(14, H * 0.05) && bh <= H * 0.65) {
+        const colProf = new Float32Array(W);
+        let maxC = 0;
+        for (let x = Math.round(W * 0.04); x < Math.round(W * 0.96); x++) {
+          let cs = 0;
+          for (let yy = by0; yy < y; yy++) cs += ink[yy * W + x];
+          colProf[x] = cs;
+          if (cs > maxC) maxC = cs;
+        }
+        const cThr = Math.max(0.4, maxC * 0.18);
+        const runs = [];
+        let inR = false, rx0 = 0;
+        for (let x = Math.round(W * 0.04); x < Math.round(W * 0.96); x++) {
+          if (colProf[x] >= cThr) { if (!inR) { inR = true; rx0 = x; } }
+          else if (inR) { inR = false; runs.push({ x0: rx0, x1: x - 1 }); }
+        }
+        if (inR) runs.push({ x0: rx0, x1: Math.round(W * 0.96) - 1 });
+
+        let str = '';
+        for (let r = 0; r < runs.length; r++) {
+          const rw = runs[r].x1 - runs[r].x0 + 1;
+          let cy0 = by0, cy1 = y - 1;
+          while (cy0 < cy1) {
+            let rs = 0; for (let xx = runs[r].x0; xx <= runs[r].x1; xx++) rs += ink[cy0 * W + xx];
+            if (rs >= 0.35) break; cy0++;
+          }
+          while (cy1 > cy0) {
+            let rs = 0; for (let xx = runs[r].x0; xx <= runs[r].x1; xx++) rs += ink[cy1 * W + xx];
+            if (rs >= 0.35) break; cy1--;
+          }
+          const chH = cy1 - cy0 + 1;
+          const relMid = ((cy0 + cy1) * 0.5 - by0) / bh;
+          if (chH <= bh * 0.38 && rw <= bh * 0.45 && relMid >= 0.58) {
+            if (str.length > 0 && str.indexOf('.') === -1) str += '.';
+          } else if (chH <= bh * 0.35 && rw >= bh * 0.25 && relMid >= 0.32 && relMid <= 0.68 && str.length === 0) {
+            str += '-';
+          } else if (chH >= bh * 0.52 && rw <= bh * 1.05) {
+            const c7 = classifySevenSegmentBox(ink, W, runs[r].x0, cy0, runs[r].x1, cy1);
+            const c5 = classifyLcdDigitBox(ink, W, runs[r].x0, cy0, runs[r].x1, cy1);
+            const chosen = c7.score > c5.score ? c7 : c5;
+            if (chosen.score >= 0.24) str += String(chosen.digit);
+          } else if (str.length >= 2) {
+            const n = parseFloat(str);
+            if (Number.isFinite(n) && outNums.indexOf(n) === -1) outNums.push(n);
+            str = '';
+          }
+        }
+        if (str.length >= 1 && str !== '-' && str !== '.') {
+          const n = parseFloat(str);
+          if (Number.isFinite(n) && outNums.indexOf(n) === -1) outNums.push(n);
+        }
+      }
+    }
+  }
+  return outNums.slice(0, 12);
+}
 
 // Worker singleton per Tesseract.js v5 (zero API key, coda mutex sequenziale, timeout rapido offline e cache sw.js)
 let localTesseractWorkerPromise = null;
@@ -1837,7 +2394,6 @@ async function getLocalNeuralOcrWorker() {
   return localTesseractWorkerPromise;
 }
 
-// Restituisce { lines, words2d, blocks } serializzando l'accesso al worker WebAssembly (senza whitelist distruttive su LSTM)
 function runLocalNeuralOcrFull(canvas, onProgressCb, psmMode) {
   const job = localTesseractQueue.then(async function() {
     localTesseractProgressHook = onProgressCb || null;
@@ -1862,13 +2418,7 @@ function runLocalNeuralOcrFull(canvas, onProgressCb, psmMode) {
           const txt = w && w.text ? String(w.text).trim() : '';
           const bb = w && w.bbox;
           if (txt && bb && Number.isFinite(bb.x0) && Number.isFinite(bb.y0)) {
-            words2d.push({
-              text: txt,
-              x0: bb.x0,
-              y0: bb.y0,
-              x1: bb.x1,
-              y1: bb.y1
-            });
+            words2d.push({ text: txt, x0: bb.x0, y0: bb.y0, x1: bb.x1, y1: bb.y1 });
           }
         });
       }
@@ -1879,13 +2429,7 @@ function runLocalNeuralOcrFull(canvas, onProgressCb, psmMode) {
           const txt = b && b.text ? String(b.text).trim() : '';
           const bb = b && b.bbox;
           if (txt) {
-            blocks.push({
-              text: txt,
-              x0: bb ? bb.x0 : 0,
-              y0: bb ? bb.y0 : 0,
-              x1: bb ? bb.x1 : 0,
-              y1: bb ? bb.y1 : 0
-            });
+            blocks.push({ text: txt, x0: bb ? bb.x0 : 0, y0: bb ? bb.y0 : 0, x1: bb ? bb.x1 : 0, y1: bb ? bb.y1 : 0 });
           }
         });
       }
@@ -1905,7 +2449,6 @@ async function runLocalNeuralOcrLines(canvas, onProgressCb) {
   return res.lines;
 }
 
-// Estrazione completa 2D + blocchi + righe tramite TextDetector nativo del browser (zero rete, zero chiavi)
 async function tryBrowserTextDetectorFull(canvas) {
   if (typeof window === 'undefined' || !('TextDetector' in window)) {
     return { lines: [], words2d: [], blocks: [] };
@@ -1970,6 +2513,110 @@ async function tryBrowserTextDetectorFull(canvas) {
   } catch (_) {
     return { lines: [], words2d: [], blocks: [] };
   }
+}
+
+// Beep acustico WebAudio + vibrazione aptica per conferma acquisizione a mani impegnate coi guanti
+function playAiLockFeedback() {
+  try {
+    if (navigator.vibrate) navigator.vibrate([70, 40, 110]);
+  } catch (_) {}
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const actx = new AudioCtx();
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, actx.currentTime);
+    osc.frequency.setValueAtTime(1174.66, actx.currentTime + 0.09);
+    gain.gain.setValueAtTime(0.14, actx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.24);
+    osc.connect(gain);
+    gain.connect(actx.destination);
+    osc.start();
+    osc.stop(actx.currentTime + 0.25);
+    setTimeout(function() { try { actx.close(); } catch (_) {} }, 350);
+  } catch (_) {}
+}
+
+// Ritaglio manuale interattivo sull'anteprima foto (trascina col dito/mouse sul riquadro numeri per eliminare riflessi o sfondo)
+function attachInteractiveRoiCrop(imgId, onCroppedDataUrlCb) {
+  const img = document.getElementById(imgId);
+  if (!img || img.__roiBound) return;
+  img.__roiBound = true;
+  const stage = img.parentElement;
+  if (!stage) return;
+
+  let startX = 0, startY = 0, dragging = false, rectEl = null;
+
+  function getRelPos(ev) {
+    const r = img.getBoundingClientRect();
+    const pt = (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]) || ev;
+    return {
+      x: Math.max(0, Math.min(r.width, pt.clientX - r.left)),
+      y: Math.max(0, Math.min(r.height, pt.clientY - r.top)),
+      w: r.width,
+      h: r.height
+    };
+  }
+
+  function onDown(ev) {
+    if (ev.button !== undefined && ev.button !== 0) return;
+    const p = getRelPos(ev);
+    if (p.w < 40 || p.h < 40) return;
+    dragging = true;
+    startX = p.x;
+    startY = p.y;
+    if (!rectEl) {
+      rectEl = document.createElement('div');
+      rectEl.className = 'roi-selection-rect';
+      stage.appendChild(rectEl);
+    }
+    rectEl.style.display = 'none';
+  }
+
+  function onMove(ev) {
+    if (!dragging || !rectEl) return;
+    const p = getRelPos(ev);
+    const x0 = Math.min(startX, p.x), y0 = Math.min(startY, p.y);
+    const rw = Math.abs(p.x - startX), rh = Math.abs(p.y - startY);
+    if (rw > 14 && rh > 14) {
+      if (ev.cancelable) ev.preventDefault();
+      rectEl.style.display = 'block';
+      rectEl.style.left = (img.offsetLeft + x0) + 'px';
+      rectEl.style.top  = (img.offsetTop + y0) + 'px';
+      rectEl.style.width  = rw + 'px';
+      rectEl.style.height = rh + 'px';
+    }
+  }
+
+  function onUp(ev) {
+    if (!dragging) return;
+    dragging = false;
+    if (rectEl) rectEl.style.display = 'none';
+    const p = getRelPos(ev);
+    const x0 = Math.min(startX, p.x), y0 = Math.min(startY, p.y);
+    const rw = Math.abs(p.x - startX), rh = Math.abs(p.y - startY);
+    if (rw < 28 || rh < 24 || p.w < 40 || p.h < 40) return;
+
+    const scaleX = (img.naturalWidth || img.width) / p.w;
+    const scaleY = (img.naturalHeight || img.height) / p.h;
+    const sx = Math.round(x0 * scaleX), sy = Math.round(y0 * scaleY);
+    const sw = Math.max(32, Math.round(rw * scaleX)), sh = Math.max(24, Math.round(rh * scaleY));
+
+    const c = document.createElement('canvas');
+    c.width = sw;
+    c.height = sh;
+    c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    onCroppedDataUrlCb(c.toDataURL('image/jpeg', 0.94));
+  }
+
+  img.addEventListener('mousedown', onDown);
+  window.addEventListener('mousemove', onMove, { passive: false });
+  window.addEventListener('mouseup', onUp);
+  img.addEventListener('touchstart', onDown, { passive: true });
+  img.addEventListener('touchmove', onMove, { passive: false });
+  img.addEventListener('touchend', onUp);
 }
 
 // Matrice 5x7 potenziata per riconoscimento cifre display LCD 100% offline
@@ -3163,6 +3810,14 @@ function importFlowtestDataIntoPortata(data) {
   if (data.p_bar !== null && Number.isFinite(data.p_bar))       STATE.portata.p_bar    = Number(data.p_bar.toFixed(2));
 }
 
+function resetFlowtestCrop() {
+  if (!flowtestSourceImageEl) return;
+  const norm = renderNormalizedFlowtestImage(flowtestSourceImageEl, flowtestRotationDeg);
+  flowtestLatestDataUrl  = norm.dataUrl;
+  flowtestLatestCleanB64 = norm.base64;
+  runFlowtestAiPipeline(flowtestLatestDataUrl, true);
+}
+
 function mountFlowtestAiPanel() {
   if (!isPortataTabActive() || (!flowtestLatestDataUrl && !flowtestLastState)) return;
   const root = document.getElementById('sheet-root');
@@ -3174,23 +3829,22 @@ function mountFlowtestAiPanel() {
     panel = document.createElement('div');
     panel.id = 'flowtest-ai-live-panel';
     panel.className = 'flowtest-ai-panel';
-    if (hostWs) {
-      hostWs.appendChild(panel);
-    } else {
-      const sub = root.querySelector('.sheet-subtitle');
-      if (sub && sub.nextSibling) root.insertBefore(panel, sub.nextSibling);
-      else root.insertBefore(panel, root.firstChild);
-    }
+    if (hostWs) hostWs.appendChild(panel);
+    else root.insertBefore(panel, root.firstChild);
   }
 
   let html = '';
   if (flowtestLatestDataUrl) {
-    html += '<div class="horiba-preview-wrap" style="margin:6px auto 8px auto;max-width:500px;">' +
-              '<img src="' + flowtestLatestDataUrl + '" alt="Foto display Flowtest" class="horiba-preview-img" style="max-height:210px;" />' +
+    html += '<div class="horiba-preview-wrap" style="margin:6px auto 8px auto;max-width:520px;">' +
+              '<div class="roi-crop-stage">' +
+                '<img id="flowtest-roi-img" src="' + flowtestLatestDataUrl + '" alt="Foto display Flowtest" class="horiba-preview-img" style="max-height:215px;" />' +
+              '</div>' +
+              '<div style="font-size:10.5px;color:#A7F3D0;margin-top:4px;">✂️ Suggerimento: puoi trascinare un riquadro col dito sulla foto per ritagliare solo i numeri</div>' +
               '<div class="flowtest-ai-ctrl-bar">' +
                 '<button type="button" class="btn-tool" onclick="rotateFlowtestLoadedPhoto(-90)">↺ -90°</button>' +
                 '<button type="button" class="btn-tool" onclick="rotateFlowtestLoadedPhoto(90)">↻ +90°</button>' +
-                '<button type="button" class="btn-tool primary" onclick="retriggerFlowtestAi()">🤖 Rileggi Display (Multi-IA)</button>' +
+                '<button type="button" class="btn-tool" onclick="resetFlowtestCrop()">🔲 Foto Intera</button>' +
+                '<button type="button" class="btn-tool primary" onclick="retriggerFlowtestAi()">⚡ Rileggi (ONNX + Multi-IA)</button>' +
               '</div>' +
             '</div>';
   }
@@ -3223,6 +3877,14 @@ function mountFlowtestAiPanel() {
   }
 
   panel.innerHTML = html;
+
+  if (flowtestLatestDataUrl) {
+    attachInteractiveRoiCrop('flowtest-roi-img', function(croppedUrl) {
+      flowtestLatestDataUrl = croppedUrl;
+      flowtestLatestCleanB64 = croppedUrl.split(',')[1] || '';
+      runFlowtestAiPipeline(croppedUrl, true);
+    });
+  }
 }
 
 async function runFlowtestAiPipeline(imageInput, skipAutoRot) {
@@ -3236,7 +3898,7 @@ async function runFlowtestAiPipeline(imageInput, skipAutoRot) {
     mountFlowtestAiPanel();
   };
 
-  updateProgress('🤖 Fase 1/3 — Raddrizzamento automatico, deskew ±6° e filtro anti-riflesso LCD...');
+  updateProgress('🤖 Fase 1/3 — Isolamento finestra LCD, raddrizzamento automatico e deskew ±6°...');
 
   try {
     const imgEl = await new Promise(function(resolve, reject) {
@@ -3276,48 +3938,62 @@ async function runFlowtestAiPipeline(imageInput, skipAutoRot) {
       flowtestLatestCleanB64 = bestAttempt.upObj.base64;
     }
 
+    const lcdCanvas      = bestAttempt.lcdCanvas;
     const rightColCanvas = bestAttempt.pureRes.rightColCanvas;
     const fullLcdCanvas  = bestAttempt.pureRes.fullTableCanvas;
 
     let mergedData = bestAttempt.pureRes.data;
     const allChips = bestAttempt.pureRes.chips.slice();
+    const enginesUsed = ['LCD-Matrix'];
 
-    // Fase 2/3 — Verifica incrociata con Rete Neurale Locale Tesseract.js v5 WASM + TextDetector nativo
-    updateProgress('🧠 Fase 2/3 — Verifica incrociata OCR Neurale Locale (Tesseract WASM + TextDetector)...');
+    // Fase 2/3 — ONNX Runtime Web PP-OCR Mobile (Scene-Text DBNet + SVTR) + Browser TextDetector in parallelo
+    updateProgress('⚡ Fase 2/3 — Analisi neurale ONNX PP-OCR Mobile + TextDetector nativo...');
 
-    const flowWhitelist = '0123456789.-+PaCk°ºfumiambstdf: ';
-    const [tdRight, tdFull, tessLines] = await Promise.all([
+    const [tdRight, tdFull, ppRes] = await Promise.all([
       tryBrowserTextDetector(rightColCanvas),
       tryBrowserTextDetector(fullLcdCanvas),
-      runLocalNeuralOcrLines(rightColCanvas, function(pct) {
-        updateProgress('🧠 Fase 2/3 — Rete Neurale OCR Locale in esecuzione (' + pct + '%)...');
-      }, flowWhitelist)
+      runLocalPpOcrFull(lcdCanvas, updateProgress)
     ]);
 
-    if (tessLines.length > 0) {
-      const pTess = parseFlowtestOcrLines(tessLines);
-      mergedData = mergeFlowtestCandidates(pTess.data, mergedData);
-      pTess.chips.forEach(function(c) { if (allChips.indexOf(c) === -1) allChips.push(c); });
-    }
-
-    if (countFound(mergedData) < 4) {
-      const tessFullLines = await runLocalNeuralOcrLines(fullLcdCanvas, null, flowWhitelist);
-      if (tessFullLines.length > 0) {
-        const pTessFull = parseFlowtestOcrLines(tessFullLines);
-        mergedData = mergeFlowtestCandidates(mergedData, pTessFull.data);
-        pTessFull.chips.forEach(function(c) { if (allChips.indexOf(c) === -1) allChips.push(c); });
-      }
+    if (ppRes && ppRes.lines && ppRes.lines.length > 0) {
+      const pPp = parseFlowtestOcrLines(ppRes.lines);
+      mergedData = mergeFlowtestCandidates(pPp.data, mergedData);
+      pPp.chips.forEach(function(c) { if (allChips.indexOf(c) === -1) allChips.push(c); });
+      enginesUsed.unshift('ONNX PP-OCR');
     }
 
     if (tdRight.length > 0) {
       const pTdR = parseFlowtestOcrLines(tdRight);
-      mergedData = mergeFlowtestCandidates(mergedData, pTdR.data);
+      mergedData = mergeFlowtestCandidates(pTdR.data, mergedData);
       pTdR.chips.forEach(function(c) { if (allChips.indexOf(c) === -1) allChips.push(c); });
+      if (enginesUsed.indexOf('TextDetector') === -1) enginesUsed.push('TextDetector');
     }
     if (tdFull.length > 0) {
       const pTdF = parseFlowtestOcrLines(tdFull);
       mergedData = mergeFlowtestCandidates(mergedData, pTdF.data);
       pTdF.chips.forEach(function(c) { if (allChips.indexOf(c) === -1) allChips.push(c); });
+    }
+
+    // Fase 3/3 — Fallback / Verifica ulteriore con Tesseract.js v5 WASM se mancano ancora campi
+    if (countFound(mergedData) < 4) {
+      updateProgress('🧠 Fase 3/3 — Completamento campi mancanti con Tesseract LSTM Locale...');
+      const tessLines = await runLocalNeuralOcrLines(rightColCanvas, function(pct) {
+        updateProgress('🧠 Fase 3/3 — Tesseract LSTM Locale (' + pct + '%)...');
+      });
+      if (tessLines.length > 0) {
+        const pTess = parseFlowtestOcrLines(tessLines);
+        mergedData = mergeFlowtestCandidates(mergedData, pTess.data);
+        pTess.chips.forEach(function(c) { if (allChips.indexOf(c) === -1) allChips.push(c); });
+        enginesUsed.push('Tesseract');
+      }
+      if (countFound(mergedData) < 4) {
+        const tessFull = await runLocalNeuralOcrLines(fullLcdCanvas);
+        if (tessFull.length > 0) {
+          const pTf = parseFlowtestOcrLines(tessFull);
+          mergedData = mergeFlowtestCandidates(mergedData, pTf.data);
+          pTf.chips.forEach(function(c) { if (allChips.indexOf(c) === -1) allChips.push(c); });
+        }
+      }
     }
 
     const valid = validateAndNormalizeFlowtestData(mergedData);
@@ -3327,6 +4003,7 @@ async function runFlowtestAiPipeline(imageInput, skipAutoRot) {
       throw new Error('Nessun valore numerico leggibile.');
     }
 
+    playAiLockFeedback();
     importFlowtestDataIntoPortata(valid);
 
     const orderedChips = [];
@@ -3337,7 +4014,7 @@ async function runFlowtestAiPipeline(imageInput, skipAutoRot) {
     });
 
     let stType = foundCnt >= 3 ? 'st-ok' : 'st-warn';
-    let msg = '✅ Importati in PORTATA (' + foundCnt + '/4 campi): ' +
+    let msg = '✅ Importati in PORTATA (' + foundCnt + '/4 • ' + enginesUsed.slice(0, 2).join('+') + '): ' +
               'ΔP = ' + formatNumIt(valid.dp_medio, 2) + ' Pa • ' +
               'T fumi = ' + formatNumIt(valid.t_fumi, 1) + ' °C • ' +
               'P stat = ' + formatNumIt(valid.p_stat, 2) + ' kPa • ' +
@@ -3368,12 +4045,12 @@ async function runFlowtestAiPipeline(imageInput, skipAutoRot) {
   } catch (err) {
     flowtestLastState = {
       statusType: 'st-warn',
-      statusMsg: '⚠️ Riflesso sul vetrino o foto inclinata: usa ↺ -90° / ↻ +90° oppure avvicina l\'inquadratura ai numeri del display.',
+      statusMsg: '⚠️ Riflesso sul vetrino o foto inclinata: trascina un riquadro sui soli numeri, ruota ↺/↻ oppure avvicina l\'inquadratura.',
       data: null,
       chips: []
     };
     mountFlowtestAiPanel();
-    showFlowtestToast('Riprova inquadratura', 'Ruota la foto (-90°/+90°) o inquadra da vicino il display LCD.', true);
+    showFlowtestToast('Riprova o ritaglia', 'Trascina col dito un riquadro sui numeri nella foto o ruota (-90°/+90°).', true);
   } finally {
     flowtestPipelineBusy = false;
   }
@@ -3613,6 +4290,11 @@ function resetToDefaults() {
   horibaLatestDataUrl = '';
   horibaSourceImageEl = null;
   horibaRotationDeg = 0;
+  fidLastState = null;
+  fidLatestDataUrl = '';
+  fidLastChips = [];
+  fidSourceImageEl = null;
+  fidRotationDeg = 0;
   saveActiveSession();
   renderActiveSheet();
   showToast('Sessione azzerata', 'Tutti i campi operativi sono stati riportati ai valori predefiniti.');
@@ -4228,8 +4910,216 @@ function resolveBinding(code, c) {
 }
 
 // ============================================================================
-// 6. FOTOCAMERA LIVE WEBRTC IN RAM (PORTATA FLOWTEST & HORIBA)
+// 6. FOTOCAMERA LIVE WEBRTC IN RAM + AUTO-LOCK MULTI-FRAME SENZA TOCCO
+//    Analizza ~2-3 fotogrammi/sec direttamente in RAM mentre l'operatore (coi guanti)
+//    inquadra il display: appena 2-3 letture consecutive coincidono e superano
+//    i controlli fisici, emette Beep + Vibrazione e importa i dati automaticamente!
 // ============================================================================
+let liveAutoLockEnabled = true;
+let liveAutoLockTimer   = null;
+let liveAutoLockBusy    = false;
+let liveConsensusBuffer = [];
+
+function clearLiveAutoLockLoop() {
+  if (liveAutoLockTimer) {
+    clearInterval(liveAutoLockTimer);
+    liveAutoLockTimer = null;
+  }
+  liveAutoLockBusy = false;
+  liveConsensusBuffer = [];
+}
+
+function toggleLiveAutoLockMode() {
+  liveAutoLockEnabled = !liveAutoLockEnabled;
+  liveConsensusBuffer = [];
+  if (liveStreamRef) {
+    if (liveAutoLockEnabled) startLiveAutoLockLoop(liveStreamOwner);
+    else clearLiveAutoLockLoop();
+    renderActiveSheet();
+  }
+}
+
+function updateLiveAutoLockHud(text, pct) {
+  const txtEl = document.getElementById('live-autolock-msg');
+  const barEl = document.getElementById('live-autolock-bar-fill');
+  if (txtEl) txtEl.textContent = text;
+  if (barEl) barEl.style.width = Math.max(0, Math.min(100, pct || 0)) + '%';
+}
+
+function areFlowtestFramesConsistent(a, b) {
+  if (!a || !b) return false;
+  let matches = 0;
+  if (a.dp_medio !== null && b.dp_medio !== null && Math.abs(a.dp_medio - b.dp_medio) <= Math.max(0.35, a.dp_medio * 0.015)) matches++;
+  if (a.t_fumi !== null && b.t_fumi !== null && Math.abs(a.t_fumi - b.t_fumi) <= 0.4) matches++;
+  if (a.p_stat !== null && b.p_stat !== null && Math.abs(a.p_stat - b.p_stat) <= 0.03) matches++;
+  if (a.p_bar !== null && b.p_bar !== null && Math.abs(a.p_bar - b.p_bar) <= 0.15) matches++;
+  return matches >= 3;
+}
+
+function areHoribaFramesConsistent(a, b) {
+  if (!a || !b) return false;
+  const keys = ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'];
+  let shared = 0;
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    if (a[k] !== null && b[k] !== null) {
+      if (Math.abs(a[k] - b[k]) > Math.max(0.25, Math.abs(a[k]) * 0.015)) return false;
+      shared++;
+    }
+  }
+  return shared >= 2;
+}
+
+function startLiveAutoLockLoop(owner) {
+  clearLiveAutoLockLoop();
+  if (!liveAutoLockEnabled) return;
+
+  liveAutoLockTimer = setInterval(async function() {
+    if (!liveStreamRef || liveStreamOwner !== owner || liveAutoLockBusy) return;
+    const vid = document.querySelector('#sheet-root video.horiba-live-video');
+    if (!vid || !vid.videoWidth || vid.readyState < 2) return;
+
+    liveAutoLockBusy = true;
+    try {
+      const snap = renderNormalizedFlowtestImage(vid, 0);
+
+      if (owner === 'PORTATA') {
+        const lcdCrop = cropAndDeskewUprightLcd(snap.canvas);
+        const pureRes = recognizeFlowtestLcdPureJs(lcdCrop);
+        let cand = pureRes.data;
+        const tdLines = await tryBrowserTextDetector(pureRes.rightColCanvas);
+        if (tdLines.length > 0) {
+          cand = mergeFlowtestCandidates(parseFlowtestOcrLines(tdLines).data, cand);
+        }
+        // Se ONNX PP-OCR è già carico in RAM, usalo per validare il frame live!
+        if (localPpOcrSessionPromise) {
+          const pp = await runLocalPpOcrFull(lcdCrop);
+          if (pp && pp.lines.length > 0) {
+            cand = mergeFlowtestCandidates(parseFlowtestOcrLines(pp.lines).data, cand);
+          }
+        }
+        const validCnt = [cand.dp_medio, cand.t_fumi, cand.p_stat, cand.p_bar].filter(function(v) { return v !== null && Number.isFinite(v); }).length;
+        const physOk = (cand.p_fumi_ass !== null && cand.p_bar !== null && cand.p_stat !== null &&
+                        Math.abs((cand.p_bar + cand.p_stat) - cand.p_fumi_ass) <= 0.12);
+
+        if (validCnt >= 3) {
+          liveConsensusBuffer.push(cand);
+          if (liveConsensusBuffer.length > 3) liveConsensusBuffer.shift();
+          const nBuf = liveConsensusBuffer.length;
+          const locked = (nBuf >= 2 && physOk && areFlowtestFramesConsistent(liveConsensusBuffer[nBuf - 1], liveConsensusBuffer[nBuf - 2])) ||
+                         (nBuf >= 3 && areFlowtestFramesConsistent(liveConsensusBuffer[2], liveConsensusBuffer[1]) && areFlowtestFramesConsistent(liveConsensusBuffer[1], liveConsensusBuffer[0]));
+
+          updateLiveAutoLockHud(
+            '🎯 Lettura live: ΔP ' + formatNumIt(cand.dp_medio, 2) + ' Pa • T ' + formatNumIt(cand.t_fumi, 1) + ' °C (' + (locked ? 'BLOCCATO!' : 'verifica stabilità ' + nBuf + '/3...') + ')',
+            locked ? 100 : Math.min(85, nBuf * 35)
+          );
+
+          if (locked) {
+            flowtestLatestDataUrl = snap.dataUrl;
+            flowtestLatestCleanB64 = snap.base64;
+            const sImg = new Image();
+            sImg.onload = function() { flowtestSourceImageEl = sImg; };
+            sImg.src = snap.dataUrl;
+            stopLiveCamera();
+            playAiLockFeedback();
+            importFlowtestDataIntoPortata(cand);
+            flowtestLastState = {
+              statusType: 'st-ok',
+              statusMsg: '🎯 Auto-Lock Live confermato su frame multipli: ΔP = ' + formatNumIt(cand.dp_medio, 2) + ' Pa • T = ' + formatNumIt(cand.t_fumi, 1) + ' °C • Ps = ' + formatNumIt(cand.p_stat, 2) + ' kPa • Pb = ' + formatNumIt(cand.p_bar, 2) + ' kPa',
+              data: cand,
+              chips: [cand.dp_medio, cand.t_fumi, cand.p_stat, cand.p_bar].filter(function(v) { return v !== null; })
+            };
+            mountFlowtestAiPanel();
+            showFlowtestToast('🎯 Auto-Lock Portata Riuscito!', 'Valori stabili acquisiti automaticamente senza tocco.', false);
+          }
+        } else {
+          updateLiveAutoLockHud('🔍 Inquadra da vicino i numeri Pa / °C / kPa del Flowtest (se c\'è riflesso inclina leggermente)...', 20);
+        }
+      } else if (owner === 'HORIBA') {
+        const natC = prepareHoribaNaturalCanvas(snap.canvas);
+        const polC = prepareHoribaPolarityCanvas(snap.canvas, isHoribaMostlyDarkBackground(natC));
+        const bundles = [await tryBrowserTextDetectorFull(natC), await tryBrowserTextDetectorFull(polC)];
+        if (localPpOcrSessionPromise) {
+          bundles.unshift(await runLocalPpOcrFull(natC));
+        }
+        const parsed = parseHoribaOcrBundles(bundles);
+        const d = parsed.data;
+        const cnt = ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].filter(function(k) { return d[k] !== null; }).length;
+
+        if (cnt >= 2) {
+          liveConsensusBuffer.push(d);
+          if (liveConsensusBuffer.length > 3) liveConsensusBuffer.shift();
+          const nBuf = liveConsensusBuffer.length;
+          const locked = nBuf >= 2 && areHoribaFramesConsistent(liveConsensusBuffer[nBuf - 1], liveConsensusBuffer[nBuf - 2]);
+
+          updateLiveAutoLockHud('🎯 Rilevati ' + cnt + ' gas sul display Horiba (' + (locked ? 'BLOCCATO!' : 'verifica stabilità...') + ')', locked ? 100 : 60);
+
+          if (locked) {
+            horibaLatestDataUrl = snap.dataUrl;
+            const sImg = new Image();
+            sImg.onload = function() { horibaSourceImageEl = sImg; };
+            sImg.src = snap.dataUrl;
+            stopLiveCamera();
+            playAiLockFeedback();
+            const imp = [];
+            if (d.o2_mis !== null)  { STATE.horiba.o2_mis  = d.o2_mis;  imp.push('O2 ' + formatNumIt(d.o2_mis, 2) + '%'); }
+            if (d.co2_mis !== null) { STATE.horiba.co2_mis = d.co2_mis; imp.push('CO2 ' + formatNumIt(d.co2_mis, 2) + '%'); }
+            if (d.ppm_co !== null)  { STATE.horiba.ppm_co  = d.ppm_co;  imp.push('CO ' + formatNumIt(d.ppm_co, 1)); }
+            if (d.ppm_nox !== null) { STATE.horiba.ppm_nox = d.ppm_nox; imp.push('NOx ' + formatNumIt(d.ppm_nox, 1)); }
+            if (d.ppm_so2 !== null) { STATE.horiba.ppm_so2 = d.ppm_so2; imp.push('SO2 ' + formatNumIt(d.ppm_so2, 1)); }
+            horibaLastChips = parsed.chips.slice(0, 14);
+            horibaLastState = {
+              statusType: 'st-ok',
+              statusMsg: '🎯 Auto-Lock Live Horiba (' + imp.length + ' gas): ' + imp.join(' • ')
+            };
+            maybeArchiveOperatorPhoto('Display Analizzatore Horiba', snap.dataUrl);
+            saveActiveSession();
+            renderActiveSheet();
+            requestAnimationFrame(function() { mountHoribaAiPanel(); flashImportedHoribaCells(); });
+            showToast('🎯 Auto-Lock Horiba Riuscito!', imp.join(' | '));
+          }
+        } else {
+          updateLiveAutoLockHud('🔍 Inquadra i riquadri O2 / CO2 / CO / NOx / SO2 sul display Horiba...', 20);
+        }
+      } else if (owner === 'FID') {
+        const natC = prepareHoribaNaturalCanvas(snap.canvas);
+        const polC = prepareHoribaPolarityCanvas(snap.canvas, isHoribaMostlyDarkBackground(natC));
+        const bundles = [await tryBrowserTextDetectorFull(natC), await tryBrowserTextDetectorFull(polC)];
+        if (localPpOcrSessionPromise) bundles.unshift(await runLocalPpOcrFull(natC));
+        const pFid = parseFidOcrBundles(bundles, polC);
+        if (pFid.ppm_toc !== null) {
+          liveConsensusBuffer.push(pFid.ppm_toc);
+          if (liveConsensusBuffer.length > 3) liveConsensusBuffer.shift();
+          const nBuf = liveConsensusBuffer.length;
+          const locked = nBuf >= 2 && Math.abs(liveConsensusBuffer[nBuf - 1] - liveConsensusBuffer[nBuf - 2]) <= Math.max(0.3, pFid.ppm_toc * 0.015);
+          updateLiveAutoLockHud('🎯 Lettura live TOC: ' + formatNumIt(pFid.ppm_toc, 1) + ' ppm (' + (locked ? 'BLOCCATO!' : 'verifica stabilità...') + ')', locked ? 100 : 60);
+          if (locked) {
+            fidLatestDataUrl = snap.dataUrl;
+            stopLiveCamera();
+            playAiLockFeedback();
+            STATE.fid.ppm_toc = pFid.ppm_toc;
+            if (pFid.ppm_metanici !== null) {
+              STATE.fid.composti_metanici = 'ON';
+              STATE.fid.ppm_metanici = pFid.ppm_metanici;
+            }
+            fidLastChips = pFid.chips;
+            fidLastState = { statusType: 'st-ok', statusMsg: '🎯 Auto-Lock Live FID: TOC = ' + formatNumIt(pFid.ppm_toc, 2) + ' ppm' };
+            maybeArchiveOperatorPhoto('Display Analizzatore FID', snap.dataUrl);
+            saveActiveSession();
+            renderActiveSheet();
+            showToast('🎯 Auto-Lock FID Riuscito!', 'TOC = ' + formatNumIt(pFid.ppm_toc, 2) + ' ppm');
+          }
+        } else {
+          updateLiveAutoLockHud('🔍 Inquadra il valore ppm sul display dell\'analizzatore FID...', 20);
+        }
+      }
+    } catch (_) {
+    } finally {
+      liveAutoLockBusy = false;
+    }
+  }, 650);
+}
+
 async function toggleLiveCamera(owner) {
   if (liveStreamRef && liveStreamOwner === owner) {
     stopLiveCamera();
@@ -4248,20 +5138,24 @@ async function toggleLiveCamera(owner) {
     });
     liveStreamRef = stream;
     liveStreamOwner = owner;
+    // Pre-riscalda in background ONNX PP-OCR così l'Auto-Lock Live diventa super preciso appena pronto
+    getLocalPpOcrSessions().catch(function() {});
     renderActiveSheet();
     const vid = document.querySelector('#sheet-root video.horiba-live-video');
     if (vid) {
       vid.srcObject = stream;
-      await vid.play().catch(() => {});
+      await vid.play().catch(function() {});
     }
+    startLiveAutoLockLoop(owner);
   } catch (err) {
     showToast('Permesso Fotocamera negato', 'Consenti l\'accesso alla fotocamera o usa "Carica Foto".', true);
   }
 }
 
 function stopLiveCamera() {
+  clearLiveAutoLockLoop();
   if (liveStreamRef) {
-    liveStreamRef.getTracks().forEach(t => t.stop());
+    liveStreamRef.getTracks().forEach(function(t) { t.stop(); });
     liveStreamRef = null;
     liveStreamOwner = null;
   }
@@ -4275,7 +5169,7 @@ function captureFlowtestFromLiveCam() {
   }
   const norm = renderNormalizedFlowtestImage(vid, 0);
   const snapImg = new Image();
-  snapImg.onload = () => { flowtestSourceImageEl = snapImg; };
+  snapImg.onload = function() { flowtestSourceImageEl = snapImg; };
   snapImg.src = norm.dataUrl;
   flowtestRotationDeg = 0;
   flowtestLatestDataUrl = norm.dataUrl;
@@ -4283,27 +5177,37 @@ function captureFlowtestFromLiveCam() {
   stopLiveCamera();
   maybeArchiveOperatorPhoto('Display Flowtest Portata', norm.dataUrl);
   renderActiveSheet();
-  runFlowtestAiPipeline(flowtestLatestCleanB64);
+  runFlowtestAiPipeline(flowtestLatestDataUrl, false);
 }
 
 // ============================================================================
-// 7. IA MULTI-SISTEMA LETTURA FOTO DISPLAY HORIBA (O2, CO2, CO, NOx, SO2)
-//    Supporta display retroilluminati scuri (PG-250 ambra/verde, PG-350 dark),
-//    schermi a colori/chiari a riquadri 2D (PG-350 tiles) e tabelle lineari,
-//    100% locale nel browser e SENZA CHIAVI API.
+// 7. IA QUAD-ENGINE LETTURA FOTO DISPLAY HORIBA (O2, CO2, CO, NOx, SO2) & FID (TOC)
+//    Combina ONNX PP-OCR Mobile + Browser TextDetector + Tesseract v5 + 7-Segment Vision
 // ============================================================================
 let horibaSourceImageEl = null;
 let horibaRotationDeg   = 0;
 let horibaLatestDataUrl = '';
-let horibaLastState     = null; // { statusType, statusMsg, chips }
+let horibaLastState     = null;
 let horibaPipelineBusy  = false;
+
+let fidSourceImageEl    = null;
+let fidRotationDeg      = 0;
+let fidLatestDataUrl    = '';
+let fidLastState        = null;
+let fidLastChips        = [];
+let fidFocusedField     = 'ppm_toc';
+let fidPipelineBusy     = false;
 
 function isHoribaTabActive() {
   const activeBtn = document.querySelector('.bnav-btn.active');
   return Boolean(activeBtn && activeBtn.getAttribute('data-btab') === 'HORIBA');
 }
 
-// Vista 1: Immagine a contrasto naturale espanso (ideale per TextDetector e schermi LCD a colori PG-350)
+function isFidTabActive() {
+  const activeBtn = document.querySelector('.bnav-btn.active');
+  return Boolean(activeBtn && activeBtn.getAttribute('data-btab') === 'FID');
+}
+
 function prepareHoribaNaturalCanvas(sourceCanvas) {
   const maxW = 1280;
   let w = sourceCanvas.width || 800;
@@ -4351,9 +5255,6 @@ function prepareHoribaNaturalCanvas(sourceCanvas) {
   return out;
 }
 
-// Vista 2 e 3: Binarizzazione adattiva locale per entrambe le polarità:
-// - invertLightOnDark = true  -> estrae caratteri CHIARI/LUMINOSI (LED ambra, verdi, bianchi, gialli, ciano) su sfondo SCURO (PG-250 / PG-350 dark)
-// - invertLightOnDark = false -> estrae caratteri SCURI su sfondo CHIARO (PG-350 tema chiaro / LCD riflettivi)
 function prepareHoribaPolarityCanvas(sourceCanvas, invertLightOnDark) {
   const targetW = 1040;
   const targetH = Math.max(160, Math.round((sourceCanvas.height / Math.max(1, sourceCanvas.width)) * targetW));
@@ -4371,7 +5272,6 @@ function prepareHoribaPolarityCanvas(sourceCanvas, invertLightOnDark) {
 
   for (let i = 0, p = 0; i < W * H; i++, p += 4) {
     if (invertLightOnDark) {
-      // Usa il massimo tra luminanza e picco cromatico R/G/B per catturare al 100% anche LED ambra/rossi/verdi/ciano su sfondo nero/blu!
       const lum = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
       const maxCh = Math.max(d[p], d[p + 1], d[p + 2]);
       sig[i] = lum * 0.45 + maxCh * 0.55;
@@ -4451,7 +5351,6 @@ function prepareHoribaPolarityCanvas(sourceCanvas, invertLightOnDark) {
   return out;
 }
 
-// Stima se la regione centrale del display Horiba è prevalentemente a sfondo scuro (numeri luminosi) o chiaro
 function isHoribaMostlyDarkBackground(canvas) {
   const w = canvas.width, h = canvas.height;
   const x0 = Math.floor(w * 0.15), y0 = Math.floor(h * 0.15);
@@ -4466,19 +5365,16 @@ function isHoribaMostlyDarkBackground(canvas) {
   return tot > 0 && (darkCnt / tot) >= 0.52;
 }
 
-// Estrae i soli numeri di misura da una stringa rimuovendo PRIMA formule chimiche (O2, CO2, SO2, NO2, NOx, CH4), orari e range 0-xxx
 function extractCleanHoribaNumbers(str) {
   if (!str) return [];
   let s = String(str)
     .replace(/₂/g, '2')
     .replace(/₃/g, '3')
-    // Rimuovi orari HH:MM(:SS) e date YYYY/MM/DD o DD-MM-YYYY
+    .replace(/₄/g, '4')
     .replace(/\b\d{1,2}\s*:\s*\d{2}(?:\s*:\s*\d{2})?\b/g, ' ')
     .replace(/\b\d{2,4}[\/\-]\d{1,2}[\/\-]\d{1,4}\b/g, ' ')
-    // Rimuovi fondoscala tipici Horiba PG-350 / PG-250 (es. "0-250", "0-25", "0~500", "0 - 1000")
     .replace(/\b0\s*[-~–—]\s*\d+(?:[.,]\d+)?\b/g, ' ')
-    // Rimuovi formule chimiche coi pedici numerici (evita che il "2" di O2 / CO2 / SO2 / NO2 venga letto come valore!)
-    .replace(/(^|[^A-Za-z])(?:C[O0]2|S[O0]2|N[O0][xX2]?|CH4|[O0]2|H2[O0]|NH3)(?![A-Za-z])/gi, '$1 ')
+    .replace(/(^|[^A-Za-z])(?:C[O0]2|S[O0]2|N[O0][xX2]?|CH4|C3H8|[O0]2|H2[O0]|NH3)(?![A-Za-z])/gi, '$1 ')
     .replace(/mg\s*\/\s*N?m[3³]/gi, ' ')
     .replace(/,/g, '.')
     .replace(/[−–—]/g, '-')
@@ -4505,10 +5401,6 @@ function detectHoribaGasToken(rawTok) {
   return null;
 }
 
-// Parser multi-layout Horiba:
-// 1) Blocchi riquadro multi-riga (tile PG-350 letti come blocco unico)
-// 2) Matching spaziale 2D tra coordinate (x,y) delle etichette gas e numeri grandi sotto o a destra
-// 3) Scansione lineare multi-colonna (PG-250 / tabelle righe, anche con valore prima o attaccato all'etichetta)
 function parseHoribaOcrBundles(bundles) {
   const LIMITS = {
     o2_mis:  [-0.5, 25.5],
@@ -4525,13 +5417,7 @@ function parseHoribaOcrBundles(bundles) {
     { key: 'ppm_co',  rx: /(?:^|[^A-Za-z])(CO)(?![A-Za-z0-9])/gi }
   ];
 
-  const found = {
-    o2_mis: null,
-    co2_mis: null,
-    ppm_co: null,
-    ppm_nox: null,
-    ppm_so2: null
-  };
+  const found = { o2_mis: null, co2_mis: null, ppm_co: null, ppm_nox: null, ppm_so2: null };
   const chips = [];
   const addChip = function(v) {
     if (Number.isFinite(v) && chips.indexOf(v) === -1) chips.push(v);
@@ -4573,24 +5459,23 @@ function parseHoribaOcrBundles(bundles) {
     }
   }
 
-  // Passaggio 1: Blocchi singoli (es. un riquadro tile di PG-350 contenente una sola sigla gas e il suo numero)
+  // Passaggio 1: Blocchi singoli (tile PG-350)
   for (let bIdx = 0; bIdx < bundles.length; bIdx++) {
-    const blks = bundles[bIdx].blocks || [];
+    const blks = (bundles[bIdx] && bundles[bIdx].blocks) || [];
     for (let i = 0; i < blks.length; i++) {
       const txt = blks[i].text || '';
       const spans = findGasSpansInText(txt);
       const ns = extractCleanHoribaNumbers(txt);
       ns.forEach(addChip);
       if (spans.length === 1 && ns.length >= 1) {
-        // Prende l'ultimo numero pulito del riquadro (i range 0-250 sono già stati rimossi!)
         tryAssign(spans[0].key, ns[ns.length - 1]);
       }
     }
   }
 
-  // Passaggio 2: Matching Geometrico 2D su ciascun bundle (fondamentale per griglie a riquadri Horiba PG-350!)
+  // Passaggio 2: Matching Geometrico 2D su coordinate (x, y)
   for (let bIdx = 0; bIdx < bundles.length; bIdx++) {
-    const words = bundles[bIdx].words2d || [];
+    const words = (bundles[bIdx] && bundles[bIdx].words2d) || [];
     if (!words.length) continue;
 
     const labels2d = [];
@@ -4611,7 +5496,6 @@ function parseHoribaOcrBundles(bundles) {
         continue;
       }
 
-      // Controlla se il token contiene sia la sigla sia il numero attaccati (es. "CO2:9.85" o "NOx132")
       const spans = findGasSpansInText(txt);
       const ns = extractCleanHoribaNumbers(txt);
       ns.forEach(addChip);
@@ -4663,9 +5547,9 @@ function parseHoribaOcrBundles(bundles) {
     }
   }
 
-  // Passaggio 3: Scansione riga per riga (gestisce anche più gas sulla stessa riga o valore prima della sigla)
+  // Passaggio 3: Scansione riga per riga
   for (let bIdx = 0; bIdx < bundles.length; bIdx++) {
-    const lines = bundles[bIdx].lines || [];
+    const lines = (bundles[bIdx] && bundles[bIdx].lines) || [];
     for (let l = 0; l < lines.length; l++) {
       const ln = lines[l];
       const lineNums = extractCleanHoribaNumbers(ln);
@@ -4693,6 +5577,13 @@ function parseHoribaOcrBundles(bundles) {
   }
 
   return { data: found, chips: chips };
+}
+
+function resetHoribaCrop() {
+  if (!horibaSourceImageEl) return;
+  const norm = renderNormalizedFlowtestImage(horibaSourceImageEl, horibaRotationDeg);
+  horibaLatestDataUrl = norm.dataUrl;
+  runHoribaAiVision(norm.base64, norm.dataUrl);
 }
 
 function rotateHoribaLoadedPhoto(deltaDeg) {
@@ -4754,12 +5645,16 @@ function mountHoribaAiPanel() {
 
   let html = '';
   if (horibaLatestDataUrl) {
-    html += '<div class="horiba-preview-wrap" style="margin:6px auto 8px auto;max-width:500px;">' +
-              '<img src="' + horibaLatestDataUrl + '" alt="Foto display Horiba" class="horiba-preview-img" style="max-height:210px;" />' +
+    html += '<div class="horiba-preview-wrap" style="margin:6px auto 8px auto;max-width:520px;">' +
+              '<div class="roi-crop-stage">' +
+                '<img id="horiba-roi-img" src="' + horibaLatestDataUrl + '" alt="Foto display Horiba" class="horiba-preview-img" style="max-height:215px;" />' +
+              '</div>' +
+              '<div style="font-size:10.5px;color:#A7F3D0;margin-top:4px;">✂️ Puoi trascinare un riquadro col dito sulla foto per isolare lo schermo</div>' +
               '<div class="flowtest-ai-ctrl-bar">' +
                 '<button type="button" class="btn-tool" onclick="rotateHoribaLoadedPhoto(-90)">↺ -90°</button>' +
                 '<button type="button" class="btn-tool" onclick="rotateHoribaLoadedPhoto(90)">↻ +90°</button>' +
-                '<button type="button" class="btn-tool primary" onclick="retriggerHoribaAi()">🤖 Rileggi Display (Multi-IA)</button>' +
+                '<button type="button" class="btn-tool" onclick="resetHoribaCrop()">🔲 Foto Intera</button>' +
+                '<button type="button" class="btn-tool primary" onclick="retriggerHoribaAi()">⚡ Rileggi (ONNX + Multi-IA)</button>' +
               '</div>' +
             '</div>';
   }
@@ -4793,6 +5688,13 @@ function mountHoribaAiPanel() {
   }
 
   panel.innerHTML = html;
+
+  if (horibaLatestDataUrl) {
+    attachInteractiveRoiCrop('horiba-roi-img', function(croppedUrl) {
+      horibaLatestDataUrl = croppedUrl;
+      runHoribaAiVision('', croppedUrl);
+    });
+  }
 }
 
 function handleHoribaImageUpload(event) {
@@ -4800,9 +5702,9 @@ function handleHoribaImageUpload(event) {
   const file = input && input.files && input.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = (ev) => {
+  reader.onload = function(ev) {
     const img = new Image();
-    img.onload = () => {
+    img.onload = function() {
       horibaSourceImageEl = img;
       horibaRotationDeg = 0;
       const norm = renderNormalizedFlowtestImage(img, 0);
@@ -4813,7 +5715,7 @@ function handleHoribaImageUpload(event) {
       }
       runHoribaAiVision(norm.base64, norm.dataUrl);
     };
-    img.onerror = () => {
+    img.onerror = function() {
       showToast('Errore Immagine', 'Impossibile aprire la foto Horiba selezionata.', true);
     };
     img.src = ev.target.result;
@@ -4830,7 +5732,7 @@ function captureHoribaFromLiveCam() {
   }
   const norm = renderNormalizedFlowtestImage(vid, 0);
   const snapImg = new Image();
-  snapImg.onload = () => { horibaSourceImageEl = snapImg; };
+  snapImg.onload = function() { horibaSourceImageEl = snapImg; };
   snapImg.src = norm.dataUrl;
   horibaRotationDeg = 0;
   horibaLatestDataUrl = norm.dataUrl;
@@ -4851,7 +5753,7 @@ async function runHoribaAiVision(base64Jpeg, dataUrl) {
     mountHoribaAiPanel();
   };
 
-  setProgress('🤖 Fase 1/2 — Preparazione multi-polarità display Horiba (sfondo scuro LED/LCD + sfondo chiaro)...');
+  setProgress('🤖 Fase 1/3 — Preparazione multi-polarità display Horiba (LED/LCD scuro + tema chiaro)...');
 
   try {
     const imgEl = await new Promise(function(resolve, reject) {
@@ -4863,22 +5765,12 @@ async function runHoribaAiVision(base64Jpeg, dataUrl) {
 
     const baseObj = renderNormalizedFlowtestImage(imgEl, 0);
     const natCanvas         = prepareHoribaNaturalCanvas(baseObj.canvas);
-    const lightOnDarkCanvas = prepareHoribaPolarityCanvas(baseObj.canvas, true);  // Cifre chiare/colorate su sfondo scuro (PG-250 / PG-350 dark)
-    const darkOnLightCanvas = prepareHoribaPolarityCanvas(baseObj.canvas, false); // Cifre scure su sfondo chiaro (PG-350 light / LCD)
+    const lightOnDarkCanvas = prepareHoribaPolarityCanvas(baseObj.canvas, true);
+    const darkOnLightCanvas = prepareHoribaPolarityCanvas(baseObj.canvas, false);
     const darkBgFirst       = isHoribaMostlyDarkBackground(natCanvas);
 
     const primaryPolCanvas   = darkBgFirst ? lightOnDarkCanvas : darkOnLightCanvas;
     const secondaryPolCanvas = darkBgFirst ? darkOnLightCanvas : lightOnDarkCanvas;
-
-    // 1) TextDetector nativo su tutte e 3 le viste (istantaneo, zero rete)
-    const [tdNat, tdPri, tdSec] = await Promise.all([
-      tryBrowserTextDetectorFull(natCanvas),
-      tryBrowserTextDetectorFull(primaryPolCanvas),
-      tryBrowserTextDetectorFull(secondaryPolCanvas)
-    ]);
-
-    const bundles = [tdNat, tdPri, tdSec];
-    let parsed = parseHoribaOcrBundles(bundles);
 
     const countGas = function(d) {
       return ['o2_mis', 'co2_mis', 'ppm_co', 'ppm_nox', 'ppm_so2'].filter(function(k) {
@@ -4886,38 +5778,59 @@ async function runHoribaAiVision(base64Jpeg, dataUrl) {
       }).length;
     };
 
-    // 2) Rete Neurale Locale Tesseract.js v5 WASM (zero API key, cached offline da sw.js)
-    if (countGas(parsed.data) < 5) {
-      setProgress('🧠 Fase 2/2 — Lettura Rete Neurale OCR Locale sul display Horiba...');
-      const tessNat = await runLocalNeuralOcrFull(natCanvas, function(pct) {
-        setProgress('🧠 Fase 2/2 — Rete Neurale OCR Locale (vista naturale ' + pct + '%)...');
-      }, '6');
-      bundles.unshift(tessNat);
-      parsed = parseHoribaOcrBundles(bundles);
+    // Fase 2/3 — ONNX Runtime Web PP-OCR Mobile (ideale per griglie PG-350 e LED PG-250) + TextDetector nativo
+    setProgress('⚡ Fase 2/3 — Lettura neurale ONNX PP-OCR Mobile + TextDetector 2D...');
+    const [tdNat, tdPri, tdSec, ppNat] = await Promise.all([
+      tryBrowserTextDetectorFull(natCanvas),
+      tryBrowserTextDetectorFull(primaryPolCanvas),
+      tryBrowserTextDetectorFull(secondaryPolCanvas),
+      runLocalPpOcrFull(natCanvas, setProgress)
+    ]);
+
+    const bundles = [];
+    const engines = [];
+    if (ppNat && (ppNat.words2d.length > 0 || ppNat.lines.length > 0)) {
+      bundles.push(ppNat);
+      engines.push('ONNX PP-OCR');
     }
+    bundles.push(tdNat, tdPri, tdSec);
+    if (tdNat.lines.length || tdPri.lines.length) engines.push('TextDetector');
+
+    let parsed = parseHoribaOcrBundles(bundles);
 
     if (countGas(parsed.data) < 4) {
-      const tessPri = await runLocalNeuralOcrFull(primaryPolCanvas, function(pct) {
-        setProgress('🧠 Fase 2/2 — Rete Neurale OCR Locale (filtro anti-riflesso ' + pct + '%)...');
-      }, '11'); // PSM 11 (sparse text) eccellente per i riquadri separati dell'Horiba PG-350!
+      const ppPol = await runLocalPpOcrFull(primaryPolCanvas);
+      if (ppPol && (ppPol.words2d.length > 0 || ppPol.lines.length > 0)) {
+        bundles.unshift(ppPol);
+        if (engines.indexOf('ONNX PP-OCR') === -1) engines.unshift('ONNX PP-OCR');
+        parsed = parseHoribaOcrBundles(bundles);
+      }
+    }
+
+    // Fase 3/3 — Tesseract.js v5 WASM se mancano ancora parametri
+    if (countGas(parsed.data) < 4) {
+      setProgress('🧠 Fase 3/3 — Completamento con Tesseract LSTM Locale...');
+      const tessNat = await runLocalNeuralOcrFull(natCanvas, function(pct) {
+        setProgress('🧠 Fase 3/3 — Tesseract LSTM (' + pct + '%)...');
+      }, '6');
+      bundles.push(tessNat);
+      parsed = parseHoribaOcrBundles(bundles);
+      if (tessNat.lines.length) engines.push('Tesseract');
+    }
+
+    if (countGas(parsed.data) < 3) {
+      const tessPri = await runLocalNeuralOcrFull(primaryPolCanvas, null, '11');
       bundles.push(tessPri);
       parsed = parseHoribaOcrBundles(bundles);
     }
 
-    if (countGas(parsed.data) < 3) {
-      const tessSec = await runLocalNeuralOcrFull(secondaryPolCanvas, null, '11');
-      bundles.push(tessSec);
-      parsed = parseHoribaOcrBundles(bundles);
-    }
-
-    // 3) Fallback 100% offline Pure-JS su entrambe le polarità per garantire sempre i chip numerici
-    if (parsed.chips.length === 0) {
-      extractGenericDisplayChipsPureJs(primaryPolCanvas).concat(
-        extractGenericDisplayChipsPureJs(secondaryPolCanvas)
-      ).forEach(function(v) {
-        if (Number.isFinite(v) && parsed.chips.indexOf(v) === -1) parsed.chips.push(v);
-      });
-    }
+    // Fallback 7-Segmenti + Dot-Matrix Pure-JS 100% offline
+    extractSevenSegNumbersPureJs(primaryPolCanvas).concat(
+      extractGenericDisplayChipsPureJs(primaryPolCanvas),
+      extractSevenSegNumbersPureJs(secondaryPolCanvas)
+    ).forEach(function(v) {
+      if (Number.isFinite(v) && parsed.chips.indexOf(v) === -1) parsed.chips.push(v);
+    });
 
     const d = parsed.data;
     const importedKeys = [];
@@ -4936,14 +5849,16 @@ async function runHoribaAiVision(base64Jpeg, dataUrl) {
     horibaLastChips = orderedChips;
 
     if (importedKeys.length > 0) {
+      playAiLockFeedback();
+      const engTag = engines.length ? (' • ' + engines.slice(0, 2).join('+')) : '';
       horibaLastState = {
         statusType: importedKeys.length >= 3 ? 'st-ok' : 'st-warn',
-        statusMsg: '✅ Importati in HORIBA (' + importedKeys.length + '/5 gas): ' + importedKeys.join(' • ')
+        statusMsg: '✅ Importati in HORIBA (' + importedKeys.length + '/5 gas' + engTag + '): ' + importedKeys.join(' • ')
       };
     } else if (horibaLastChips.length > 0) {
       horibaLastState = {
         statusType: 'st-warn',
-        statusMsg: '⚠️ Numeri estratti dal display: seleziona il gas qui sotto e tocca il chip corrispondente (oppure ruota la foto ↺/↻).'
+        statusMsg: '⚠️ Numeri estratti dal display: seleziona il gas qui sotto e tocca il chip corrispondente (oppure trascina un riquadro sulla foto).'
       };
     } else {
       throw new Error('Nessun valore leggibile sul display Horiba.');
@@ -4957,16 +5872,16 @@ async function runHoribaAiVision(base64Jpeg, dataUrl) {
     });
 
     showToast(
-      'Display Horiba Letto (Multi-IA)',
+      'Display Horiba Letto',
       importedKeys.length ? importedKeys.join(' | ') : 'Chip numerici estratti e pronti da toccare.'
     );
   } catch (err) {
     horibaLastState = {
       statusType: 'st-warn',
-      statusMsg: '⚠️ Riflesso o foto ruotata: usa ↺ -90° / ↻ +90° oppure avvicina l\'inquadratura ai riquadri di O2, CO2, CO, NOx, SO2.'
+      statusMsg: '⚠️ Riflesso o foto ruotata: trascina un riquadro sullo schermo nella foto, ruota ↺/↻ o avvicina l\'inquadratura.'
     };
     mountHoribaAiPanel();
-    showToast('Riprova inquadratura Horiba', 'Ruota la foto (-90°/+90°) o inquadra da vicino i numeri del display.', true);
+    showToast('Riprova o ritaglia Horiba', 'Trascina col dito un riquadro sui numeri nella foto o ruota (-90°/+90°).', true);
   } finally {
     horibaPipelineBusy = false;
   }
@@ -4990,6 +5905,193 @@ function assignHoribaChip(val) {
     ppm_so2: 'SO2 MISURATA (ppm)'
   };
   showToast('Valore assegnato', formatNumIt(val, 2) + ' inserito in ' + (labels[horibaFocusedField] || horibaFocusedField));
+}
+
+// --- SUPPORTO IA QUAD-ENGINE ANCHE PER FOGLIO FID (TOC / METANICI ppm) ---
+function parseFidOcrBundles(bundles, polCanvas) {
+  let ppmToc = null;
+  let ppmMet = null;
+  const chips = [];
+  const addChip = function(v) {
+    if (Number.isFinite(v) && v >= 0 && v <= 50000 && chips.indexOf(v) === -1) chips.push(v);
+  };
+
+  for (let b = 0; b < bundles.length; b++) {
+    const lines = (bundles[b] && bundles[b].lines) || [];
+    for (let l = 0; l < lines.length; l++) {
+      const ln = lines[l];
+      const ns = extractCleanHoribaNumbers(ln);
+      ns.forEach(addChip);
+      if (!ns.length) continue;
+      if (/\b(?:CH4|MET|MHC)\b/i.test(ln) && ppmMet === null) {
+        ppmMet = Math.max(0, ns[0]);
+      } else if (/\b(?:TOC|COT|THC|FID|PPM|C3H8)\b/i.test(ln) && ppmToc === null) {
+        ppmToc = Math.max(0, ns[0]);
+      }
+    }
+  }
+
+  if (polCanvas) {
+    extractSevenSegNumbersPureJs(polCanvas).forEach(addChip);
+  }
+  if (ppmToc === null && chips.length >= 1) {
+    ppmToc = chips[0];
+  }
+  return { ppm_toc: ppmToc, ppm_metanici: ppmMet, chips: chips.slice(0, 12) };
+}
+
+function handleFidImageUpload(event) {
+  const input = event && event.target ? event.target : document.getElementById('fid-img-upload');
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const img = new Image();
+    img.onload = function() {
+      fidSourceImageEl = img;
+      fidRotationDeg = 0;
+      const norm = renderNormalizedFlowtestImage(img, 0);
+      fidLatestDataUrl = norm.dataUrl;
+      maybeArchiveOperatorPhoto('Display Analizzatore FID', norm.dataUrl);
+      if (!isFidTabActive() && typeof window.switchTab === 'function') window.switchTab('FID');
+      runFidAiVision(norm.dataUrl);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  try { input.value = ''; } catch (_) {}
+}
+
+function captureFidFromLiveCam() {
+  const vid = document.querySelector('#sheet-root video.horiba-live-video');
+  if (!vid || !vid.videoWidth) return;
+  const norm = renderNormalizedFlowtestImage(vid, 0);
+  const snapImg = new Image();
+  snapImg.onload = function() { fidSourceImageEl = snapImg; };
+  snapImg.src = norm.dataUrl;
+  fidRotationDeg = 0;
+  fidLatestDataUrl = norm.dataUrl;
+  stopLiveCamera();
+  maybeArchiveOperatorPhoto('Display Analizzatore FID', norm.dataUrl);
+  renderActiveSheet();
+  runFidAiVision(norm.dataUrl);
+}
+
+function rotateFidLoadedPhoto(deltaDeg) {
+  if (!fidSourceImageEl) return;
+  fidRotationDeg = (fidRotationDeg + deltaDeg + 360) % 360;
+  const norm = renderNormalizedFlowtestImage(fidSourceImageEl, fidRotationDeg);
+  fidLatestDataUrl = norm.dataUrl;
+  runFidAiVision(norm.dataUrl);
+}
+
+function assignFidChip(val) {
+  if (!Number.isFinite(val)) return;
+  if (fidFocusedField === 'ppm_metanici') STATE.fid.composti_metanici = 'ON';
+  STATE.fid[fidFocusedField] = val;
+  saveActiveSession();
+  renderActiveSheet();
+  showToast('Valore FID assegnato', formatNumIt(val, 2) + ' ppm inserito in ' + (fidFocusedField === 'ppm_toc' ? 'TOC TOTALE' : 'METANICI'));
+}
+
+function mountFidAiPanel() {
+  if (!isFidTabActive()) return;
+  const root = document.getElementById('sheet-root');
+  const hostWs = root && root.querySelector('.horiba-photo-workspace');
+  if (!hostWs) return;
+  let panel = document.getElementById('fid-ai-live-panel');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'fid-ai-live-panel';
+    panel.style.textAlign = 'center';
+    hostWs.appendChild(panel);
+  }
+  if (!fidLatestDataUrl && !fidLastState && !fidLastChips.length) {
+    panel.innerHTML = '';
+    return;
+  }
+  let html = '';
+  if (fidLatestDataUrl) {
+    html += '<div class="horiba-preview-wrap" style="margin:6px auto 8px auto;max-width:500px;">' +
+              '<div class="roi-crop-stage"><img id="fid-roi-img" src="' + fidLatestDataUrl + '" alt="Foto display FID" class="horiba-preview-img" style="max-height:200px;" /></div>' +
+              '<div class="flowtest-ai-ctrl-bar">' +
+                '<button type="button" class="btn-tool" onclick="rotateFidLoadedPhoto(-90)">↺ -90°</button>' +
+                '<button type="button" class="btn-tool" onclick="rotateFidLoadedPhoto(90)">↻ +90°</button>' +
+                '<button type="button" class="btn-tool primary" onclick="runFidAiVision(fidLatestDataUrl)">⚡ Rileggi FID</button>' +
+              '</div></div>';
+  }
+  if (fidLastState) {
+    html += '<div class="horiba-ocr-status ' + fidLastState.statusType + '">' + fidLastState.statusMsg + '</div>';
+  }
+  if (fidLastChips.length > 0) {
+    const targets = [{ k: 'ppm_toc', l: 'TOC Totale (ppm)' }, { k: 'ppm_metanici', l: 'Metanici (ppm)' }];
+    html += '<div class="horiba-chip-bar"><span style="font-weight:700;color:var(--lbl-calc);">Campo attivo:</span>' +
+              targets.map(function(t) {
+                const act = fidFocusedField === t.k ? ' style="background:#0A542B;color:#fff;border-color:#0A542B;"' : '';
+                return '<button type="button" class="horiba-num-chip"' + act + ' onclick="fidFocusedField=\'' + t.k + '\';mountFidAiPanel();">' + t.l + '</button>';
+              }).join('') +
+              '<span style="width:100%;height:2px;"></span><span>Tocca un numero letto:</span>' +
+              fidLastChips.map(function(n) { return '<button type="button" class="horiba-num-chip" onclick="assignFidChip(' + n + ')">' + formatNumIt(n, 2) + '</button>'; }).join('') +
+            '</div>';
+  }
+  panel.innerHTML = html;
+  if (fidLatestDataUrl) {
+    attachInteractiveRoiCrop('fid-roi-img', function(croppedUrl) {
+      fidLatestDataUrl = croppedUrl;
+      runFidAiVision(croppedUrl);
+    });
+  }
+}
+
+async function runFidAiVision(dataUrl) {
+  if (!dataUrl || fidPipelineBusy) return;
+  fidPipelineBusy = true;
+  fidLastState = { statusType: 'st-info', statusMsg: '⚡ Lettura Multi-IA display FID (LED 7-segmenti / LCD)...' };
+  mountFidAiPanel();
+  try {
+    const imgEl = await new Promise(function(res, rej) {
+      const im = new Image(); im.onload = function() { res(im); }; im.onerror = rej; im.src = dataUrl;
+    });
+    const baseC = renderNormalizedFlowtestImage(imgEl, 0).canvas;
+    const natC  = prepareHoribaNaturalCanvas(baseC);
+    const polC  = prepareHoribaPolarityCanvas(baseC, isHoribaMostlyDarkBackground(natC));
+    const [tdN, tdP, ppN] = await Promise.all([
+      tryBrowserTextDetectorFull(natC),
+      tryBrowserTextDetectorFull(polC),
+      runLocalPpOcrFull(natC)
+    ]);
+    const bundles = [ppN, tdN, tdP];
+    let parsed = parseFidOcrBundles(bundles, polC);
+    if (parsed.ppm_toc === null) {
+      bundles.push(await runLocalNeuralOcrFull(polC, null, '6'));
+      parsed = parseFidOcrBundles(bundles, polC);
+    }
+    fidLastChips = parsed.chips;
+    if (parsed.ppm_toc !== null) {
+      playAiLockFeedback();
+      STATE.fid.ppm_toc = parsed.ppm_toc;
+      if (parsed.ppm_metanici !== null) {
+        STATE.fid.composti_metanici = 'ON';
+        STATE.fid.ppm_metanici = parsed.ppm_metanici;
+      }
+      fidLastState = {
+        statusType: 'st-ok',
+        statusMsg: '✅ Importato in FID: TOC = ' + formatNumIt(parsed.ppm_toc, 2) + ' ppm' +
+                   (parsed.ppm_metanici !== null ? (' • Metanici = ' + formatNumIt(parsed.ppm_metanici, 2) + ' ppm') : '')
+      };
+      saveActiveSession();
+      renderActiveSheet();
+      requestAnimationFrame(mountFidAiPanel);
+    } else {
+      fidLastState = { statusType: 'st-warn', statusMsg: '⚠️ Trascina un riquadro sulle cifre ppm del display FID o ruota la foto.' };
+      mountFidAiPanel();
+    }
+  } catch (_) {
+    fidLastState = { statusType: 'st-warn', statusMsg: '⚠️ Inquadra da vicino il display FID o ritaglia le cifre col dito.' };
+    mountFidAiPanel();
+  } finally {
+    fidPipelineBusy = false;
+  }
 }
 
 // ============================================================================
@@ -5148,11 +6250,16 @@ function renderPortata(c) {
             <video class="horiba-live-video" autoplay playsinline muted></video>
             <div class="cam-roi-overlay"><div class="cam-roi-box"><span class="cam-roi-tag">Inquadra il display LCD (Pa / °C / kPa)</span></div></div>
           </div>
-          <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;">
-            <button type="button" class="btn-tool primary" onclick="captureFlowtestFromLiveCam()">📸 Scatta &amp; Importa Dati</button>
-            <button type="button" class="btn-tool danger" onclick="toggleLiveCamera('PORTATA')">✕ Annulla</button>
+          <div class="live-autolock-hud">
+            <div id="live-autolock-msg">${liveAutoLockEnabled ? '🎯 Auto-Lock Senza Tocco ATTIVO: tieni inquadrato il display finché vibra/suona...' : '⏸ Auto-Lock in pausa: premi Scatta quando sei pronto'}</div>
+            <div class="live-autolock-bar"><div id="live-autolock-bar-fill" class="live-autolock-fill"></div></div>
           </div>
-          <span class="cam-ram-badge">Elaborazione diretta in RAM • Zero spazio occupato in Galleria</span>
+          <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+            <button type="button" class="btn-tool ${liveAutoLockEnabled ? 'primary' : ''}" onclick="toggleLiveAutoLockMode()">🎯 Auto-Lock: ${liveAutoLockEnabled ? 'ON' : 'OFF'}</button>
+            <button type="button" class="btn-tool primary" onclick="captureFlowtestFromLiveCam()">📸 Scatta Ora</button>
+            <button type="button" class="btn-tool danger" onclick="toggleLiveCamera('PORTATA')">✕ Chiudi</button>
+          </div>
+          <span class="cam-ram-badge">Multi-Frame Live in RAM (Zero Galleria • Zero Chiavi API)</span>
         </div>
       ` : ''}
     </div>
@@ -5539,11 +6646,16 @@ function renderHoriba(c) {
             <video class="horiba-live-video" autoplay playsinline muted></video>
             <div class="cam-roi-overlay"><div class="cam-roi-box"><span class="cam-roi-tag">Inquadra i riquadri O2 / CO2 / CO / NOx / SO2</span></div></div>
           </div>
-          <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;">
-            <button type="button" class="btn-tool primary" onclick="captureHoribaFromLiveCam()">📸 Scatta &amp; Importa Horiba</button>
-            <button type="button" class="btn-tool danger" onclick="toggleLiveCamera('HORIBA')">✕ Annulla</button>
+          <div class="live-autolock-hud">
+            <div id="live-autolock-msg">${liveAutoLockEnabled ? '🎯 Auto-Lock Senza Tocco ATTIVO: inquadra i riquadri gas finché vibra/suona...' : '⏸ Auto-Lock in pausa: premi Scatta quando sei pronto'}</div>
+            <div class="live-autolock-bar"><div id="live-autolock-bar-fill" class="live-autolock-fill"></div></div>
           </div>
-          <span class="cam-ram-badge">Elaborazione diretta in RAM • Zero spazio occupato in Galleria</span>
+          <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+            <button type="button" class="btn-tool ${liveAutoLockEnabled ? 'primary' : ''}" onclick="toggleLiveAutoLockMode()">🎯 Auto-Lock: ${liveAutoLockEnabled ? 'ON' : 'OFF'}</button>
+            <button type="button" class="btn-tool primary" onclick="captureHoribaFromLiveCam()">📸 Scatta Ora</button>
+            <button type="button" class="btn-tool danger" onclick="toggleLiveCamera('HORIBA')">✕ Chiudi</button>
+          </div>
+          <span class="cam-ram-badge">Multi-Frame Live in RAM (Zero Galleria • Zero Chiavi API)</span>
         </div>
       ` : ''}
     </div>
@@ -5557,6 +6669,7 @@ function renderFid(c) {
   const nmOn  = metOn && f.non_metanici === 'ON';
   const ch4On = metOn && f.ch4_da_metanici === 'ON';
   const ptOn  = f.corr_pt === 'ON';
+  const camOpen = liveStreamRef && liveStreamOwner === 'FID';
 
   const alertBanner = c.fid.fidOverflow
     ? `<div class="fid-alert-banner">⚠️ ERRORE FISICO: il valore dei Composti Metanici (${escHtml(f.ppm_metanici)} ppm) supera il TOC Totale (${escHtml(f.ppm_toc)} ppm)!</div>`
@@ -5631,6 +6744,32 @@ function renderFid(c) {
     <div class="sheet-banner">FID CAMPO — CARBONIO ORGANICO TOTALE (COT / TOC)</div>
     <div class="sheet-subtitle">Rif. UNI EN 12619:2013 &amp; ISO 25140 • Verde = Input attivo | Azzurro = Formula</div>
     ${alertBanner}
+    <div class="horiba-photo-workspace">
+      <div class="horiba-photo-toolbar">
+        <button type="button" class="btn-tool primary" onclick="document.getElementById('fid-img-upload').click()">📸 Scatta / Carica Foto Display FID (Multi-IA)</button>
+        <button type="button" class="btn-tool" onclick="toggleLiveCamera('FID')">${camOpen ? '⏹ Chiudi Fotocamera Live' : '🎥 Fotocamera Live (RAM)'}</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--note-fg);text-align:center;max-width:740px;margin:0 auto 4px auto;">
+        <strong>Quad-Engine IA Locale FID (Zero Chiavi):</strong> legge display LED 7-segmenti e LCD importando automaticamente <strong>TOC Totale (ppm)</strong> ed eventuale frazione metanica.
+      </div>
+      ${camOpen ? `
+        <div class="horiba-cam-box">
+          <div class="horiba-video-stage">
+            <video class="horiba-live-video" autoplay playsinline muted></video>
+            <div class="cam-roi-overlay"><div class="cam-roi-box"><span class="cam-roi-tag">Inquadra il valore ppm sul display FID</span></div></div>
+          </div>
+          <div class="live-autolock-hud">
+            <div id="live-autolock-msg">${liveAutoLockEnabled ? '🎯 Auto-Lock Senza Tocco ATTIVO: tieni inquadrato il valore ppm...' : '⏸ Auto-Lock in pausa'}</div>
+            <div class="live-autolock-bar"><div id="live-autolock-bar-fill" class="live-autolock-fill"></div></div>
+          </div>
+          <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+            <button type="button" class="btn-tool ${liveAutoLockEnabled ? 'primary' : ''}" onclick="toggleLiveAutoLockMode()">🎯 Auto-Lock: ${liveAutoLockEnabled ? 'ON' : 'OFF'}</button>
+            <button type="button" class="btn-tool primary" onclick="captureFidFromLiveCam()">📸 Scatta Ora</button>
+            <button type="button" class="btn-tool danger" onclick="toggleLiveCamera('FID')">✕ Chiudi</button>
+          </div>
+        </div>
+      ` : ''}
+    </div>
     ${buildTableWrap('cols-3', rows)}
   `;
 }
@@ -5978,7 +7117,7 @@ async function loadSessionFromArchive(id) {
 function exportCurrentSessionJSON() {
   const payload = {
     app: 'EmiCheck',
-    version: 18,
+    version: 19,
     exportedAt: new Date().toISOString(),
     state: STATE
   };
@@ -6178,10 +7317,10 @@ async function renderGuidaAsync(c) {
     ${subnav}
     <div class="offline-grid">
       <div class="panel-box" style="border:2px solid #274C77;">
-        <h3>🚀 Pacchetto ZIP Pronto per GitHub (v18 • Multi-IA Portata & Horiba Senza Chiave)</h3>
-        <p>Scarica l'archivio <strong><code>EmiCheck_GitHub_v18.zip</code></strong>: estraendolo sul PC troverai già <strong><code>index.html</code></strong> e <strong><code>sw.js</code></strong> con i nomi esatti pronti da trascinare su GitHub (<em>Add file → Upload files → Commit changes</em>).</p>
+        <h3>🚀 Pacchetto ZIP Pronto per GitHub (v19 • Quad-Engine ONNX PP-OCR + Live Auto-Lock Senza Chiave)</h3>
+        <p>Scarica l'archivio <strong><code>EmiCheck_GitHub_v19.zip</code></strong>: estraendolo sul PC troverai già <strong><code>index.html</code></strong> e <strong><code>sw.js</code></strong> con i nomi esatti pronti da trascinare su GitHub (<em>Add file → Upload files → Commit changes</em>).</p>
         <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;">
-          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV16()">📦 Scarica EmiCheck_GitHub_v18.zip</button>
+          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV16()">📦 Scarica EmiCheck_GitHub_v19.zip</button>
           <button type="button" class="btn-tool" onclick="downloadReadyIndexHtmlV16()">⬇ Solo index.html</button>
           <button type="button" class="btn-tool" onclick="downloadReadySwJsV16()">⬇ Solo sw.js</button>
         </div>
@@ -6217,25 +7356,25 @@ async function renderGuidaAsync(c) {
 }
 
 // ============================================================================
-// 11. GENERATORE PACCHETTO GITHUB (index.html + sw.js -> EmiCheck_GitHub_v18.zip)
+// 11. GENERATORE PACCHETTO GITHUB (index.html + sw.js -> EmiCheck_GitHub_v19.zip)
 // ============================================================================
 function getReadySwJsV16Source() {
   return [
-    "// EmiCheck Service Worker v18 — Offline Cache, Local OCR Cache & Auto-Update",
-    "const CACHE_NAME = 'emicheck-pwa-v18';",
+    "// EmiCheck Service Worker v19 — Offline Cache, Local OCR Cache & Auto-Update",
+    "const CACHE_NAME = 'emicheck-pwa-v19';",
     "const CORE_ASSETS = [",
     "  './',",
     "  './index.html',",
     "  './manifest.json',",
-    "  './manifest.json?v=18',",
+    "  './manifest.json?v=19',",
     "  './icon-192.svg',",
-    "  './icon-192.svg?v=18',",
+    "  './icon-192.svg?v=19',",
     "  './icon-192.png',",
-    "  './icon-192.png?v=18',",
+    "  './icon-192.png?v=19',",
     "  './icon-512.png',",
     "  './icon-maskable-512.png',",
     "  './apple-touch-icon.png',",
-    "  './apple-touch-icon.png?v=18',",
+    "  './apple-touch-icon.png?v=19',",
     "  './EmiCheck.ico'",
     "];",
     "",
@@ -6268,7 +7407,7 @@ function getReadySwJsV16Source() {
     "  const req = event.request;",
     "  if (req.method !== 'GET') return;",
     "  const url = new URL(req.url);",
-    "  const isOcrAsset = /jsdelivr\\.net|unpkg\\.com|projectnaptha|tessdata/i.test(url.hostname + url.pathname);",
+    "  const isOcrAsset = /jsdelivr\\.net|unpkg\\.com|projectnaptha|tessdata|huggingface\\.co|hf\\.co|paddleocr|onnx/i.test(url.hostname + url.pathname);",
     "  if (url.origin !== self.location.origin && !isOcrAsset) return;",
     "",
     "  if (url.origin === self.location.origin && (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/'))) {",
@@ -6314,7 +7453,7 @@ function downloadReadySwJsV16() {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1200);
-  showToast('sw.js (v18) scaricato', 'Pronto da caricare insieme a index.html su GitHub.');
+  showToast('sw.js (v19) scaricato', 'Pronto da caricare insieme a index.html su GitHub.');
 }
 
 function getCleanIndexHtmlV16Source() {
@@ -6346,7 +7485,7 @@ function getCleanIndexHtmlV16Source() {
     bodyEl.classList.remove('mobile-cards-mode');
     const allowedIds = new Set([
       'htmlviewer-warning', 'bottom-nav', 'install-modal', 'photo-view-modal',
-      'fid-alert-modal', 'toast', 'json-import-input', 'horiba-img-upload', 'flowtest-img-upload'
+      'fid-alert-modal', 'toast', 'json-import-input', 'horiba-img-upload', 'flowtest-img-upload', 'fid-img-upload'
     ]);
     Array.from(bodyEl.children).forEach((ch) => {
       const tag = ch.tagName;
@@ -6387,7 +7526,7 @@ function downloadReadyIndexHtmlV16() {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1200);
-  showToast('index.html (v18) scaricato', 'Pronto da caricare nel tuo repository GitHub esistente.');
+  showToast('index.html (v19) scaricato', 'Pronto da caricare nel tuo repository GitHub esistente.');
 }
 
 const ZIP_CRC32_TABLE = (() => {
@@ -6535,13 +7674,13 @@ async function downloadReadyGitHubZipV16() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'EmiCheck_GitHub_v18.zip';
+    a.download = 'EmiCheck_GitHub_v19.zip';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
 
-    showToast('ZIP scaricato: EmiCheck_GitHub_v18.zip', 'Contiene index.html e sw.js (v18 • Multi-IA Portata & Horiba Senza Chiave).');
+    showToast('ZIP scaricato: EmiCheck_GitHub_v19.zip', 'Contiene index.html e sw.js (v19 • Quad-Engine ONNX PP-OCR + Live Auto-Lock Senza Chiave).');
   } catch (err) {
     showToast('Errore creazione ZIP', 'Usa i tasti singoli index.html e sw.js in File.', true);
   }
@@ -6629,10 +7768,10 @@ async function openInstallAssistant() {
         <p>1. Apri il menu <strong>⋮</strong> in alto a destra in Chrome.<br>2. Tocca <strong>"Installa app"</strong> oppure <strong>"Aggiungi a schermata Home"</strong>.</p>
       </div>
       <div class="install-step-box">
-        <h4>🚀 Aggiornamento Progetto GitHub (v18 • Multi-IA Portata & Horiba Senza Chiave)</h4>
+        <h4>🚀 Aggiornamento Progetto GitHub (v19 • Quad-Engine ONNX PP-OCR + Live Auto-Lock Senza Chiave)</h4>
         <p style="margin-bottom:8px;">Scarica l'archivio ZIP unico con <code>index.html</code> e <code>sw.js</code> già coi nomi corretti:</p>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
-          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV16()">📦 Scarica EmiCheck_GitHub_v18.zip</button>
+          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV16()">📦 Scarica EmiCheck_GitHub_v19.zip</button>
         </div>
       </div>
     `;
@@ -6676,6 +7815,12 @@ async function renderActiveSheet() {
   } else if (activeTab === 'HORIBA') {
     mountHoribaAiPanel();
     if (liveStreamRef && liveStreamOwner === 'HORIBA') {
+      const v = root.querySelector('video.horiba-live-video');
+      if (v && v.srcObject !== liveStreamRef) v.srcObject = liveStreamRef;
+    }
+  } else if (activeTab === 'FID') {
+    mountFidAiPanel();
+    if (liveStreamRef && liveStreamOwner === 'FID') {
       const v = root.querySelector('video.horiba-live-video');
       if (v && v.srcObject !== liveStreamRef) v.srcObject = liveStreamRef;
     }
@@ -6740,11 +7885,11 @@ function initEmiCheckApp() {
     window.origin !== 'null' &&
     !/usercontent\.goog|googleusercontent\.com/i.test(window.location.hostname || '')
   ) {
-    fetch('sw.js?v=18', { cache: 'no-store' })
+    fetch('sw.js?v=19', { cache: 'no-store' })
       .then((res) => (res && res.ok ? res.text() : ''))
       .then((swText) => {
         if (!swText || swText.indexOf('CACHE_NAME') === -1) return null;
-        return navigator.serviceWorker.register('sw.js?v=18', { updateViaCache: 'none' });
+        return navigator.serviceWorker.register('sw.js?v=19', { updateViaCache: 'none' });
       })
       .then((reg) => {
         if (!reg) return;
@@ -6766,7 +7911,7 @@ function initEmiCheckApp() {
     if ('caches' in window) {
       caches.keys().then((keys) => {
         keys.forEach((k) => {
-          if (/emicheck/i.test(k) && !/v18/i.test(k)) {
+          if (/emicheck/i.test(k) && !/v19/i.test(k)) {
             caches.delete(k).catch(() => {});
           }
         });
