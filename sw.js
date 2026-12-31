@@ -1,19 +1,19 @@
-// EmiCheck Service Worker v19 — Offline PWA + ONNX PP-OCR & Tesseract WASM Cache (separata dai 10 MB Archivio)
-const CACHE_NAME = 'emicheck-pwa-v19';
+// EmiCheck Service Worker v20 — Offline PWA + ONNX PP-OCR & Tesseract WASM Cache (separata dai 10 MB Archivio)
+const CACHE_NAME = 'emicheck-pwa-v20';
 const AI_MODELS_CACHE = 'emicheck-ai-models-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './manifest.json?v=19',
+  './manifest.json?v=20',
   './icon-192.svg',
-  './icon-192.svg?v=19',
+  './icon-192.svg?v=20',
   './icon-192.png',
-  './icon-192.png?v=19',
+  './icon-192.png?v=20',
   './icon-512.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',
-  './apple-touch-icon.png?v=19',
+  './apple-touch-icon.png?v=20',
   './EmiCheck.ico'
 ];
 
@@ -46,7 +46,6 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // Cache dedicata e persistente per modelli ONNX PP-OCR, WASM Runtime e Tesseract (non intacca i 10 MB dei rilievi)
   const isOcrAsset = /jsdelivr\.net|unpkg\.com|projectnaptha|tessdata|huggingface\.co|hf\.co|paddleocr|onnx/i.test(url.hostname + url.pathname);
   if (url.origin !== self.location.origin && !isOcrAsset) return;
 
