@@ -1,18 +1,18 @@
-// EmiCheck Service Worker v17 — Offline Cache, Local Neural OCR WASM Cache & Auto-Update
-const CACHE_NAME = 'emicheck-pwa-v17';
+// EmiCheck Service Worker v18 — Offline Cache, Local Neural OCR WASM Cache & Auto-Update
+const CACHE_NAME = 'emicheck-pwa-v18';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './manifest.json?v=17',
+  './manifest.json?v=18',
   './icon-192.svg',
-  './icon-192.svg?v=17',
+  './icon-192.svg?v=18',
   './icon-192.png',
-  './icon-192.png?v=17',
+  './icon-192.png?v=18',
   './icon-512.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',
-  './apple-touch-icon.png?v=17',
+  './apple-touch-icon.png?v=18',
   './EmiCheck.ico'
 ];
 
