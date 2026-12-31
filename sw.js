@@ -1,19 +1,19 @@
-// EmiCheck Service Worker v20 — Offline PWA + ONNX PP-OCR & Tesseract WASM Cache (separata dai 10 MB Archivio)
-const CACHE_NAME = 'emicheck-pwa-v20';
+// EmiCheck Service Worker v21 — Offline PWA + ONNX PP-OCR & Tesseract WASM Cache (separata dai 10 MB Archivio)
+const CACHE_NAME = 'emicheck-pwa-v21';
 const AI_MODELS_CACHE = 'emicheck-ai-models-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './manifest.json?v=20',
+  './manifest.json?v=21',
   './icon-192.svg',
-  './icon-192.svg?v=20',
+  './icon-192.svg?v=21',
   './icon-192.png',
-  './icon-192.png?v=20',
+  './icon-192.png?v=21',
   './icon-512.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',
-  './apple-touch-icon.png?v=20',
+  './apple-touch-icon.png?v=21',
   './EmiCheck.ico'
 ];
 

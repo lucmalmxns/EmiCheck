@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EmiCheck">
 <title>EmiCheck — Calcolatore Emissioni in Atmosfera</title>
-<link rel="manifest" href="manifest.json?v=20">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20">
-<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=20">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20">
+<link rel="manifest" href="manifest.json?v=21">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=21">
+<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=21">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=21">
 <style>
   :root {
     --banner-bg: #0B2545;
@@ -1794,7 +1794,7 @@
 "use strict";
 
 // ============================================================================
-// 0. MOTORE IA QUAD-ENGINE 100% SENZA CHIAVI API (v20 • ONNX PP-OCR + TextDetector + Tesseract + LCD/7-Seg)
+// 0. MOTORE IA QUAD-ENGINE 100% SENZA CHIAVI API (v21 • ONNX PP-OCR + TextDetector + Tesseract + LCD/7-Seg)
 //    1) Rete Neurale Locale Tesseract.js v5 WASM (zero chiavi, cached offline da sw.js)
 //    2) API Nativa Browser TextDetector (zero chiavi, zero rete)
 //    3) Motore Pure-JS LCD Matrix v2 con flood-fill anti-custodia, deskew ±6° e multi-rotazione
@@ -3568,12 +3568,12 @@ function validateAndNormalizeFlowtestData(raw) {
     pStat = Number((pFumiAss - pBar).toFixed(2));
   }
 
-  // Regola tassativa: qualsiasi valore numerico negativo viene considerato 0
+  // Regola tassativa: l'unico valore negativo importabile è p_stat (pressione statica camino); tutti gli altri negativi diventano 0
   return {
     dp_medio:   clampNonNegative(dpMedio, 2),
     t_fumi:     clampNonNegative(tFumi, 1),
     p_fumi_ass: clampNonNegative(pFumiAss, 2),
-    p_stat:     clampNonNegative(pStat, 3),
+    p_stat:     Number.isFinite(pStat) ? Number(pStat.toFixed(3)) : null,
     p_bar:      clampNonNegative(pBar, 2)
   };
 }
@@ -3745,7 +3745,7 @@ function handleFlowtestImageUploadFixed(event) {
 
 function assignFlowtestChipToField(val) {
   if (!Number.isFinite(val)) return;
-  const safeVal = val < 0 ? 0 : val;
+  const safeVal = (flowtestTargetField === 'p_stat') ? val : (val < 0 ? 0 : val);
   STATE.portata.modalita_dp = 'ΔP MEDIO';
   STATE.portata[flowtestTargetField] = safeVal;
   saveActiveSession();
@@ -3757,7 +3757,7 @@ function assignFlowtestChipToField(val) {
     p_stat: 'PRESS. STATICA (kPa)',
     p_bar: 'PRESS. BAROMETRICA (kPa)'
   };
-  showFlowtestToast('Valore assegnato', formatNumIt(val, 2) + ' inserito in ' + (labels[flowtestTargetField] || flowtestTargetField), false);
+  showFlowtestToast('Valore assegnato', formatNumIt(safeVal, 2) + ' inserito in ' + (labels[flowtestTargetField] || flowtestTargetField), false);
 }
 
 function selectFlowtestTargetField(fieldKey) {
@@ -4109,14 +4109,9 @@ const DEFAULT_STATE = {
     mostra_dettagli: 'NASCONDI'
   },
   fid: {
-    gas_taratura: 'PROPANO (C3)',
-    base_misura: 'UMIDA (CALDA)',
-    corr_pt: 'OFF',
-    t_fid: 20,
-    p_fid: 101.325,
-    ppm_toc: '',
+    mg_toc: '',
     composti_metanici: 'OFF',
-    ppm_metanici: '',
+    mg_metanici: '',
     non_metanici: 'OFF',
     ch4_da_metanici: 'OFF'
   },
@@ -4657,22 +4652,19 @@ function computeAll(st = STATE) {
   const kgSO2 = (mgSO2 !== null && qvNormSecca !== null) ? (mgSO2 * qvNormSecca) / 1e6 : null;
 
   // --- E. FID CAMPO (UNI EN 12619 & ISO 25140) ---
-  const nCarb = st.fid.gas_taratura === 'METANO (C1)' ? 1 : 3;
-  const fPpmToMgC = (nCarb * 12.011) / 22.414;
-  const fUmidoSecco = st.fid.base_misura === 'UMIDA (CALDA)' ? (1 / Math.max(0.01, 1 - umidUsataPct / 100)) : 1;
-  const fPTFid = st.fid.corr_pt === 'ON'
-    ? ((273.15 + valOr(st.fid.t_fid, 20)) / 273.15) * (101.325 / Math.max(50, valOr(st.fid.p_fid, 101.325)))
-    : 1;
+  // Input operatore già espresso in mg/Nm³ su base sempre UMIDA; umidità pescata direttamente dal foglio UMIDITÀ
+  const umidFidPct = umidCondPct !== null ? umidCondPct : 0;
+  const fUmidoSecco = 1 / Math.max(0.01, 1 - umidFidPct / 100);
 
-  const ppmToc = parseVal(st.fid.ppm_toc);
-  const ppmMet = parseVal(st.fid.ppm_metanici);
-  const fidOverflow = (st.fid.composti_metanici === 'ON' && ppmToc !== null && ppmMet !== null && ppmMet > ppmToc + 1e-6);
+  const mgTocUmido = parseVal(st.fid.mg_toc);
+  const mgMetUmido = parseVal(st.fid.mg_metanici);
+  const fidOverflow = (st.fid.composti_metanici === 'ON' && mgTocUmido !== null && mgMetUmido !== null && mgMetUmido > mgTocUmido + 1e-6);
 
-  const tocNormSecco = ppmToc !== null ? ppmToc * fPpmToMgC * fUmidoSecco * fPTFid : null;
+  const tocNormSecco = mgTocUmido !== null ? mgTocUmido * fUmidoSecco : null;
   const tocRifO2 = tocNormSecco !== null ? tocNormSecco * fHoribaO2 : null;
 
   const metActive = st.fid.composti_metanici === 'ON';
-  const metNormSecco = (metActive && ppmMet !== null) ? ppmMet * fPpmToMgC * fUmidoSecco * fPTFid : null;
+  const metNormSecco = (metActive && mgMetUmido !== null) ? mgMetUmido * fUmidoSecco : null;
   const nmActive = metActive && st.fid.non_metanici === 'ON';
   const nmNormSecco = (nmActive && tocNormSecco !== null && metNormSecco !== null) ? Math.max(0, tocNormSecco - metNormSecco) : null;
   const ch4Active = metActive && st.fid.ch4_da_metanici === 'ON';
@@ -4755,7 +4747,7 @@ function computeAll(st = STATE) {
       corrO2Active, fHoribaO2, mgCO, mgNOx, mgSO2, mgCORif, mgNOxRif, mgSO2Rif, kgCO, kgNOx, kgSO2
     },
     fid: {
-      fPpmToMgC, fidOverflow, tocNormSecco, tocRifO2, metActive, metNormSecco,
+      umidFidPct, fUmidoSecco, fidOverflow, tocNormSecco, tocRifO2, metActive, metNormSecco,
       nmActive, nmNormSecco, ch4Active, ch4NormSecco, kgToc, kgMet, kgNm, kgCh4
     },
     iso: {
@@ -4855,12 +4847,12 @@ function updateLiveFormulaBindings() {
 
   // Controllo superamento TOC su foglio FID
   if (c.fid.fidOverflow) {
-    const sig = STATE.fid.ppm_toc + '|' + STATE.fid.ppm_metanici;
+    const sig = STATE.fid.mg_toc + '|' + STATE.fid.mg_metanici;
     if (fidAlertDismissedForValue !== sig) {
       fidAlertDismissedForValue = sig;
       const body = document.getElementById('fid-alert-body');
       if (body) {
-        body.textContent = `Hai inserito Metanici = ${STATE.fid.ppm_metanici} ppm contro TOC = ${STATE.fid.ppm_toc} ppm.`;
+        body.textContent = `Hai inserito Metanici = ${STATE.fid.mg_metanici} mg/Nm³ contro TOC = ${STATE.fid.mg_toc} mg/Nm³.`;
       }
       const modal = document.getElementById('fid-alert-modal');
       if (modal) modal.classList.add('open');
@@ -4892,6 +4884,7 @@ function resolveBinding(code, c) {
     'h_co':         { text: fmtIt(c.horiba.mgCORif, 1), cls: 'val-sum' },
     'h_nox':        { text: fmtIt(c.horiba.mgNOxRif, 1), cls: 'val-sum' },
     'h_so2':        { text: fmtIt(c.horiba.mgSO2Rif, 1), cls: 'val-sum' },
+    'f_toc_sec':    { text: fmtIt(c.fid.tocNormSecco, 2), cls: 'val-sum' },
     'f_toc':        { text: fmtIt(c.fid.tocRifO2, 2), cls: 'val-sum' },
     'i_pct':        { text: fmtIt(c.iso.isocinetismoPct, 1), cls: statusCellClass(c.iso.esitoIso, 'val-sum') },
     'i_esito':      { text: c.iso.esitoIso, cls: statusCellClass(c.iso.esitoIso, 'val-sum') }
@@ -5930,17 +5923,17 @@ function renderRiepilogo(c) {
 
     <tr class="sec-hdr"><td colspan="3">3. CONCENTRAZIONI E FLUSSI DI MASSA — FID CAMPO (COT / TOC)</td></tr>
     <tr class="row-odd">
-      <td class="c-surface lbl-calc">TOC norm. secco (mgC/Nm³)</td>
+      <td class="c-surface lbl-calc">TOC norm. secco (mg/Nm³)</td>
       <td class="cell-formula">${fmtIt(c.fid.tocNormSecco, 2)}</td>
-      <td class="c-surface note-cell">UNI EN 12619 (corretto per H2O / P / T)</td>
+      <td class="c-surface note-cell">UNI EN 12619 (da lettura umida con H2O foglio Umidità: ${fmtIt(c.fid.umidFidPct, 2)}%)</td>
     </tr>
     <tr class="row-even">
-      <td class="c-surface lbl-calc">TOC rif./corr. O2 (mgC/Nm³)</td>
+      <td class="c-surface lbl-calc">TOC rif./corr. O2 (mg/Nm³)</td>
       <td class="cell-formula">${fmtIt(c.fid.tocRifO2, 2)}</td>
       <td class="c-surface note-cell">Corretto a O2 rif. se attivo</td>
     </tr>
     <tr class="row-odd">
-      <td class="c-surface lbl-calc">Flusso Massa TOC (kgC/h)</td>
+      <td class="c-surface lbl-calc">Flusso Massa TOC (kg/h)</td>
       <td class="cell-formula">${fmtIt(c.fid.kgToc, 3)}</td>
       <td class="c-surface note-cell">Flusso orario TOC su portata secca</td>
     </tr>
@@ -6402,52 +6395,35 @@ function renderFid(c) {
   const metOn = f.composti_metanici === 'ON';
   const nmOn  = metOn && f.non_metanici === 'ON';
   const ch4On = metOn && f.ch4_da_metanici === 'ON';
-  const ptOn  = f.corr_pt === 'ON';
+  const hasUmidSheet = c.umid.umidCondPct !== null;
 
   const alertBanner = c.fid.fidOverflow
-    ? `<div class="fid-alert-banner">⚠️ ERRORE FISICO: il valore dei Composti Metanici (${escHtml(f.ppm_metanici)} ppm) supera il TOC Totale (${escHtml(f.ppm_toc)} ppm)!</div>`
+    ? `<div class="fid-alert-banner">⚠️ ERRORE FISICO: il valore dei Composti Metanici (${escHtml(f.mg_metanici)} mg/Nm³) supera il TOC Totale (${escHtml(f.mg_toc)} mg/Nm³)!</div>`
     : '';
 
   const rows = `
     <tr class="sec-hdr"><td colspan="3">SINTESI COT / TOC CAMPO (UNI EN 12619:2013)</td></tr>
     <tr class="row-summary">
-      <td class="lbl-sum">TOC norm. secco (mgC/Nm³)</td>
-      <td class="val-sum">${fmtIt(c.fid.tocNormSecco, 2)}</td>
-      <td class="note-sum">Base secca (Umidità camino: ${fmtIt(c.portata.umidUsataPct, 2)}%)</td>
+      <td class="lbl-sum">TOC norm. secco (mg/Nm³)</td>
+      <td class="val-sum" data-bind="f_toc_sec">${fmtIt(c.fid.tocNormSecco, 2)}</td>
+      <td class="note-sum">Base secca (da lettura umida • H2O foglio Umidità: ${fmtIt(c.fid.umidFidPct, 2)}%)</td>
     </tr>
     <tr class="row-summary">
-      <td class="lbl-sum">TOC rif./corr. O2 (mgC/Nm³)</td>
+      <td class="lbl-sum">TOC rif./corr. O2 (mg/Nm³)</td>
       <td class="val-sum" data-bind="f_toc">${fmtIt(c.fid.tocRifO2, 2)}</td>
-      <td class="note-sum">Flusso di massa TOC: ${fmtIt(c.fid.kgToc, 3)} kgC/h</td>
+      <td class="note-sum">Flusso di massa TOC: ${fmtIt(c.fid.kgToc, 3)} kg/h</td>
     </tr>
 
-    <tr class="sec-hdr"><td colspan="3">1. CONFIGURAZIONE FID E LETTURE IN CAMPO</td></tr>
+    <tr class="sec-hdr"><td colspan="3">1. LETTURE FID IN CAMPO (BASE SEMPRE UMIDA • mg/Nm³)</td></tr>
     <tr class="row-odd">
-      <td class="c-surface lbl-in">GAS DI TARATURA FID</td>
-      <td class="cell-input">${mkSelect('fid', 'gas_taratura', f.gas_taratura, ['PROPANO (C3)', 'METANO (C1)'])}</td>
-      <td class="c-surface note-cell">Fattore conversione: ${fmtIt(c.fid.fPpmToMgC, 4)} mgC/Nm³ per ppm</td>
+      <td class="c-surface lbl-calc">CONDIZIONE GAS &amp; UMIDITÀ USATA</td>
+      <td class="${hasUmidSheet ? 'cell-formula' : 'cell-warn'}">UMIDA (${fmtIt(c.fid.umidFidPct, 2)}% H2O)</td>
+      <td class="c-surface note-cell">${hasUmidSheet ? ('Pescata da foglio UMIDITÀ • Fattore umido→secco: ×' + fmtIt(c.fid.fUmidoSecco, 4)) : 'Compila il foglio UMIDITÀ per applicare la correzione umido→secco (attuale 0,00%)'}</td>
     </tr>
     <tr class="row-even">
-      <td class="c-surface lbl-in">CONDIZIONE GAS LETTO AL FID</td>
-      <td class="cell-input">${mkSelect('fid', 'base_misura', f.base_misura, ['UMIDA (CALDA)', 'SECCA (FREDDA)'])}</td>
-      <td class="c-surface note-cell">Sonda calda converte da umido a secco con H2O camino</td>
-    </tr>
-    <tr class="row-odd">
-      <td class="c-surface lbl-in">CORREZIONE P / T CELLA FID</td>
-      <td class="${ptOn ? 'cell-input' : 'cell-toggle-off'}">${mkSelect('fid', 'corr_pt', f.corr_pt, ['OFF', 'ON'])}</td>
-      <td class="c-surface note-cell">Normalizzazione fisica T e P strumento</td>
-    </tr>
-    ${ptOn ? `
-      <tr class="row-even">
-        <td class="c-surface lbl-in">T CELLA (°C) / P CELLA (kPa)</td>
-        <td class="cell-input">${mkInput('fid', 't_fid', f.t_fid, { placeholder: '20 °C' })}</td>
-        <td class="c-surface cell-input">${mkInput('fid', 'p_fid', f.p_fid, { placeholder: '101,325 kPa' })}</td>
-      </tr>
-    ` : ''}
-    <tr class="row-even">
-      <td class="c-surface lbl-in">LETTURA TOC TOTALE (ppm)</td>
-      <td class="cell-input">${mkInput('fid', 'ppm_toc', f.ppm_toc, { placeholder: 'ppm eq.' })}</td>
-      <td class="c-surface note-cell">Media periodo di campionamento</td>
+      <td class="c-surface lbl-in">LETTURA TOC TOTALE UMIDO (mg/Nm³)</td>
+      <td class="cell-input">${mkInput('fid', 'mg_toc', f.mg_toc, { placeholder: 'mg/Nm³' })}</td>
+      <td class="c-surface note-cell">Dato inserito già in mg/Nm³ (condizione umida)</td>
     </tr>
 
     <tr class="sec-hdr"><td colspan="3">2. FRAZIONE METANICA E NON METANICA (ISO 25140)</td></tr>
@@ -6457,25 +6433,25 @@ function renderFid(c) {
       <td class="c-surface note-cell">Attiva calcolo metanici / NMHC / CH4</td>
     </tr>
     <tr class="row-even">
-      <td class="c-surface lbl-in">LETTURA METANICI (ppm)</td>
-      <td class="${c.fid.fidOverflow ? 'cell-err' : (metOn ? 'cell-input' : 'cell-calc-off')}">${metOn ? mkInput('fid', 'ppm_metanici', f.ppm_metanici, { placeholder: 'ppm eq.' }) : 'OFF'}</td>
-      <td class="c-surface note-cell">Metanici secco: ${metOn ? fmtIt(c.fid.metNormSecco, 2) + ' mgC/Nm³' : 'OFF'}</td>
+      <td class="c-surface lbl-in">LETTURA METANICI UMIDI (mg/Nm³)</td>
+      <td class="${c.fid.fidOverflow ? 'cell-err' : (metOn ? 'cell-input' : 'cell-calc-off')}">${metOn ? mkInput('fid', 'mg_metanici', f.mg_metanici, { placeholder: 'mg/Nm³' }) : 'OFF'}</td>
+      <td class="c-surface note-cell">Metanici secco: ${metOn ? fmtIt(c.fid.metNormSecco, 2) + ' mg/Nm³' : 'OFF'}</td>
     </tr>
     <tr class="row-odd">
       <td class="c-surface lbl-in">CALCOLO NON METANICI (NMHC)</td>
       <td class="${nmOn ? 'cell-input' : 'cell-toggle-off'}">${mkSelect('fid', 'non_metanici', f.non_metanici, ['OFF', 'ON'])}</td>
-      <td class="c-surface note-cell">${nmOn ? ('NMHC: ' + fmtIt(c.fid.nmNormSecco, 2) + ' mgC/Nm³ (' + fmtIt(c.fid.kgNm, 3) + ' kg/h)') : 'TOC - Metanici (se ON)'}</td>
+      <td class="c-surface note-cell">${nmOn ? ('NMHC secco: ' + fmtIt(c.fid.nmNormSecco, 2) + ' mg/Nm³ (' + fmtIt(c.fid.kgNm, 3) + ' kg/h)') : 'TOC secco - Metanici secco (se ON)'}</td>
     </tr>
     <tr class="row-even">
       <td class="c-surface lbl-in">ESPRIMI CH4 COME METANO (mg CH4/Nm³)</td>
       <td class="${ch4On ? 'cell-input' : 'cell-toggle-off'}">${mkSelect('fid', 'ch4_da_metanici', f.ch4_da_metanici, ['OFF', 'ON'])}</td>
-      <td class="c-surface note-cell">${ch4On ? ('CH4: ' + fmtIt(c.fid.ch4NormSecco, 2) + ' mg/Nm³ (' + fmtIt(c.fid.kgCh4, 3) + ' kg/h)') : 'ISO 25140 (× 16,043 / 12,011)'}</td>
+      <td class="c-surface note-cell">${ch4On ? ('CH4 secco: ' + fmtIt(c.fid.ch4NormSecco, 2) + ' mg/Nm³ (' + fmtIt(c.fid.kgCh4, 3) + ' kg/h)') : 'ISO 25140 (× 16,043 / 12,011)'}</td>
     </tr>
   `;
 
   return `
     <div class="sheet-banner">FID CAMPO — CARBONIO ORGANICO TOTALE (COT / TOC)</div>
-    <div class="sheet-subtitle">Rif. UNI EN 12619:2013 &amp; ISO 25140 • Verde = Input attivo | Azzurro = Formula</div>
+    <div class="sheet-subtitle">Rif. UNI EN 12619:2013 &amp; ISO 25140 • Input in mg/Nm³ (base umida) • Umidità automatica da foglio UMIDITÀ</div>
     ${alertBanner}
     ${buildTableWrap('cols-3', rows)}
   `;
@@ -6735,11 +6711,9 @@ function runSelfTests22() {
   ref.horiba.ppm_nox = 130;
   ref.horiba.ppm_so2 = 10;
 
-  ref.fid.gas_taratura = 'PROPANO (C3)';
-  ref.fid.base_misura = 'SECCA (FREDDA)';
-  ref.fid.ppm_toc = 50;
+  ref.fid.mg_toc = 50;
   ref.fid.composti_metanici = 'ON';
-  ref.fid.ppm_metanici = 20;
+  ref.fid.mg_metanici = 20;
   ref.fid.non_metanici = 'ON';
   ref.fid.ch4_da_metanici = 'ON';
 
@@ -6770,16 +6744,16 @@ function runSelfTests22() {
     { name: '15. Horiba CO corretto O2 rif 5% (mis 5,6%)', exp: '259,7 mg/Nm³', got: fmtIt(r.horiba.mgCORif, 1), ok: near(r.horiba.mgCORif, 259.7, 0.4) },
     { name: '16. Horiba NOx come NO2 (130 ppm)', exp: '266,8 mg/Nm³', got: fmtIt(r.horiba.mgNOx, 1), ok: near(r.horiba.mgNOx, 266.8, 0.3) },
     { name: '17. Horiba SO2 (10 ppm)', exp: '28,6 mg/Nm³', got: fmtIt(r.horiba.mgSO2, 1), ok: near(r.horiba.mgSO2, 28.6, 0.2) },
-    { name: '18. FID TOC da Propano (50 ppm C3)', exp: '80,38 mgC/Nm³', got: fmtIt(r.fid.tocNormSecco, 2), ok: near(r.fid.tocNormSecco, 80.38, 0.1) },
-    { name: '19. FID Non Metanici (50 - 20 ppm C3)', exp: '48,23 mgC/Nm³', got: fmtIt(r.fid.nmNormSecco, 2), ok: near(r.fid.nmNormSecco, 48.23, 0.1) },
-    { name: '20. FID Conversione CH4 ISO 25140', exp: '42,95 mg/Nm³', got: fmtIt(r.fid.ch4NormSecco, 2), ok: near(r.fid.ch4NormSecco, 42.95, 0.1) },
+    { name: '18. FID TOC secco da 50 mg/Nm³ umidi (H2O 8,10%)', exp: '54,41 mg/Nm³', got: fmtIt(r.fid.tocNormSecco, 2), ok: near(r.fid.tocNormSecco, 54.41, 0.08) },
+    { name: '19. FID Non Metanici secchi (50 - 20 mg/Nm³ umidi)', exp: '32,64 mg/Nm³', got: fmtIt(r.fid.nmNormSecco, 2), ok: near(r.fid.nmNormSecco, 32.64, 0.08) },
+    { name: '20. FID Conversione CH4 secco ISO 25140', exp: '29,07 mg/Nm³', got: fmtIt(r.fid.ch4NormSecco, 2), ok: near(r.fid.ch4NormSecco, 29.07, 0.08) },
     { name: '21. Isocinetismo: Flusso ugello Ø 5 mm secco', exp: '21,88 L/min', got: fmtIt(r.iso.qIsoContSeccoLmin, 2), ok: near(r.iso.qIsoContSeccoLmin, 21.88, 0.06) },
-    { name: '22. Validazione IA (P_fumi=P_bar+P_stat & negativi=0)', exp: '100,49 kPa (0,00)', got: (() => {
+    { name: '22. Validazione IA (solo P_stat negativa, altri neg.=0)', exp: '100,49 kPa (-0,04)', got: (() => {
       const v = validateAndNormalizeFlowtestData({ dp_medio: 1.71, t_fumi: -10.6, p_fumi_ass: 100.45, p_stat: -0.04, p_bar: 10.4 });
       return fmtIt(v.p_bar, 2) + ' kPa (' + fmtIt(v.p_stat, 2) + ')';
     })(), ok: (() => {
       const v = validateAndNormalizeFlowtestData({ dp_medio: 1.71, t_fumi: -10.6, p_fumi_ass: 100.45, p_stat: -0.04, p_bar: 10.4 });
-      return near(v.p_bar, 100.49, 0.02) && near(v.p_stat, 0, 0.001) && near(v.t_fumi, 0, 0.001);
+      return near(v.p_bar, 100.49, 0.02) && near(v.p_stat, -0.04, 0.005) && near(v.t_fumi, 0, 0.001);
     })() }
   ];
 
@@ -6824,7 +6798,7 @@ async function loadSessionFromArchive(id) {
 function exportCurrentSessionJSON() {
   const payload = {
     app: 'EmiCheck',
-    version: 20,
+    version: 21,
     exportedAt: new Date().toISOString(),
     state: STATE
   };
@@ -7024,10 +6998,10 @@ async function renderGuidaAsync(c) {
     ${subnav}
     <div class="offline-grid">
       <div class="panel-box" style="border:2px solid #274C77;">
-        <h3>🚀 Pacchetto ZIP Pronto per GitHub (v20 • Quad-Engine ONNX PP-OCR + Live Auto-Lock Senza Chiave)</h3>
-        <p>Scarica l'archivio <strong><code>EmiCheck_GitHub_v20.zip</code></strong>: estraendolo sul PC troverai già <strong><code>index.html</code></strong> e <strong><code>sw.js</code></strong> con i nomi esatti pronti da trascinare su GitHub (<em>Add file → Upload files → Commit changes</em>).</p>
+        <h3>🚀 Pacchetto ZIP Pronto per GitHub (v21 • Quad-Engine ONNX PP-OCR + Live Auto-Lock Senza Chiave)</h3>
+        <p>Scarica l'archivio <strong><code>EmiCheck_GitHub_v21.zip</code></strong>: estraendolo sul PC troverai già <strong><code>index.html</code></strong> e <strong><code>sw.js</code></strong> con i nomi esatti pronti da trascinare su GitHub (<em>Add file → Upload files → Commit changes</em>).</p>
         <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;">
-          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV16()">📦 Scarica EmiCheck_GitHub_v20.zip</button>
+          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV16()">📦 Scarica EmiCheck_GitHub_v21.zip</button>
           <button type="button" class="btn-tool" onclick="downloadReadyIndexHtmlV16()">⬇ Solo index.html</button>
           <button type="button" class="btn-tool" onclick="downloadReadySwJsV16()">⬇ Solo sw.js</button>
         </div>
@@ -7063,25 +7037,25 @@ async function renderGuidaAsync(c) {
 }
 
 // ============================================================================
-// 11. GENERATORE PACCHETTO GITHUB (index.html + sw.js -> EmiCheck_GitHub_v20.zip)
+// 11. GENERATORE PACCHETTO GITHUB (index.html + sw.js -> EmiCheck_GitHub_v21.zip)
 // ============================================================================
 function getReadySwJsV16Source() {
   return [
-    "// EmiCheck Service Worker v20 — Offline Cache, Local OCR Cache & Auto-Update",
-    "const CACHE_NAME = 'emicheck-pwa-v20';",
+    "// EmiCheck Service Worker v21 — Offline Cache, Local OCR Cache & Auto-Update",
+    "const CACHE_NAME = 'emicheck-pwa-v21';",
     "const CORE_ASSETS = [",
     "  './',",
     "  './index.html',",
     "  './manifest.json',",
-    "  './manifest.json?v=20',",
+    "  './manifest.json?v=21',",
     "  './icon-192.svg',",
-    "  './icon-192.svg?v=20',",
+    "  './icon-192.svg?v=21',",
     "  './icon-192.png',",
-    "  './icon-192.png?v=20',",
+    "  './icon-192.png?v=21',",
     "  './icon-512.png',",
     "  './icon-maskable-512.png',",
     "  './apple-touch-icon.png',",
-    "  './apple-touch-icon.png?v=20',",
+    "  './apple-touch-icon.png?v=21',",
     "  './EmiCheck.ico'",
     "];",
     "",
@@ -7160,7 +7134,7 @@ function downloadReadySwJsV16() {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1200);
-  showToast('sw.js (v20) scaricato', 'Pronto da caricare insieme a index.html su GitHub.');
+  showToast('sw.js (v21) scaricato', 'Pronto da caricare insieme a index.html su GitHub.');
 }
 
 function getCleanIndexHtmlV16Source() {
@@ -7233,7 +7207,7 @@ function downloadReadyIndexHtmlV16() {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1200);
-  showToast('index.html (v20) scaricato', 'Pronto da caricare nel tuo repository GitHub esistente.');
+  showToast('index.html (v21) scaricato', 'Pronto da caricare nel tuo repository GitHub esistente.');
 }
 
 const ZIP_CRC32_TABLE = (() => {
@@ -7381,13 +7355,13 @@ async function downloadReadyGitHubZipV16() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'EmiCheck_GitHub_v20.zip';
+    a.download = 'EmiCheck_GitHub_v21.zip';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
 
-    showToast('ZIP scaricato: EmiCheck_GitHub_v20.zip', 'Contiene index.html e sw.js (v20 • Quad-Engine ONNX PP-OCR + Live Auto-Lock Senza Chiave).');
+    showToast('ZIP scaricato: EmiCheck_GitHub_v21.zip', 'Contiene index.html e sw.js (v21 • Quad-Engine ONNX PP-OCR + Live Auto-Lock Senza Chiave).');
   } catch (err) {
     showToast('Errore creazione ZIP', 'Usa i tasti singoli index.html e sw.js in File.', true);
   }
@@ -7475,10 +7449,10 @@ async function openInstallAssistant() {
         <p>1. Apri il menu <strong>⋮</strong> in alto a destra in Chrome.<br>2. Tocca <strong>"Installa app"</strong> oppure <strong>"Aggiungi a schermata Home"</strong>.</p>
       </div>
       <div class="install-step-box">
-        <h4>🚀 Aggiornamento Progetto GitHub (v20 • Quad-Engine ONNX PP-OCR + Live Auto-Lock Senza Chiave)</h4>
+        <h4>🚀 Aggiornamento Progetto GitHub (v21 • Quad-Engine ONNX PP-OCR + Live Auto-Lock Senza Chiave)</h4>
         <p style="margin-bottom:8px;">Scarica l'archivio ZIP unico con <code>index.html</code> e <code>sw.js</code> già coi nomi corretti:</p>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
-          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV16()">📦 Scarica EmiCheck_GitHub_v20.zip</button>
+          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV16()">📦 Scarica EmiCheck_GitHub_v21.zip</button>
         </div>
       </div>
     `;
@@ -7586,11 +7560,11 @@ function initEmiCheckApp() {
     window.origin !== 'null' &&
     !/usercontent\.goog|googleusercontent\.com/i.test(window.location.hostname || '')
   ) {
-    fetch('sw.js?v=20', { cache: 'no-store' })
+    fetch('sw.js?v=21', { cache: 'no-store' })
       .then((res) => (res && res.ok ? res.text() : ''))
       .then((swText) => {
         if (!swText || swText.indexOf('CACHE_NAME') === -1) return null;
-        return navigator.serviceWorker.register('sw.js?v=20', { updateViaCache: 'none' });
+        return navigator.serviceWorker.register('sw.js?v=21', { updateViaCache: 'none' });
       })
       .then((reg) => {
         if (!reg) return;
@@ -7612,7 +7586,7 @@ function initEmiCheckApp() {
     if ('caches' in window) {
       caches.keys().then((keys) => {
         keys.forEach((k) => {
-          if (/emicheck/i.test(k) && !/v20/i.test(k)) {
+          if (/emicheck/i.test(k) && !/v21/i.test(k)) {
             caches.delete(k).catch(() => {});
           }
         });
