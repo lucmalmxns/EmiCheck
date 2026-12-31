@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EmiCheck">
 <title>EmiCheck — Calcolatore Emissioni in Atmosfera</title>
-<link rel="manifest" href="manifest.json?v=15">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=15">
-<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=15">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=15">
+<link rel="manifest" href="manifest.json?v=16">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=16">
+<link rel="icon" type="image/svg+xml" href="icon-192.svg?v=16">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=16">
 <style>
   :root {
     --banner-bg: #0B2545;
@@ -1733,47 +1733,60 @@
 "use strict";
 
 // ============================================================================
-// 0. MOTORE IA VISION CALIBRATO PER DISPLAY FLOWTEST -> FOGLIO PORTATA
-//    Mappatura righe display LCD:
+// 0. MOTORE IA / OCR 100% LOCALE NEL BROWSER (ZERO CHIAVI API — STILE HORIBA)
+//    Calibrato per Display LCD Micromanometro Flowtest -> Foglio PORTATA:
 //      - 1ª riga (unità Pa)  -> ΔP MEDIO (Pa)
 //      - 2ª riga (unità °C)  -> T FUMI (°C)
 //      - 3ª riga (unità kPa) -> P fumi assoluta (solo controllo P_fumi = P_bar + P_stat)
 //      - 4ª riga (unità kPa) -> PRESS. STATICA CAMINO (kPa, con segno +/-)
 //      - 5ª riga utile con unità kPa (in fondo, ignorando t amb. in °C) -> PRESS. BAROMETRICA (kPa)
 // ============================================================================
-const NATIVE_WINDOW_FETCH = window.fetch ? window.fetch.bind(window) : null;
-const KEY_FLOWTEST_AI_API = 'emicheck_flowtest_ai_key';
-
 let flowtestSourceImageEl   = null;
 let flowtestRotationDeg     = 0;
 let flowtestLatestCleanB64  = '';
 let flowtestLatestDataUrl   = '';
-let flowtestLastState       = null; // { statusType, statusMsg, data, needKey }
+let flowtestLastState       = null; // { statusType, statusMsg, data, chips, procPreview }
 let flowtestPipelineBusy    = false;
+let flowtestTargetField     = 'dp_medio';
 
-const FLOWTEST_SYSTEM_PROMPT = [
-  'Sei un sistema esperto di visione artificiale per la lettura del display LCD monocromatico di strumenti per emissioni in atmosfera (micromanometro / elaboratore portata fumi TCR Tecora Flowtest, inserito in custodia nera con finestra trasparente e tastierino numerico arancione 1-9 sotto il display).',
-  '',
-  '1. ORIENTAMENTO FOTO:',
-  '- Verifica prima il verso della foto: la barra di intestazione del display (con ora/batteria/scritta "Conferma") deve essere IN ALTO e il tastierino numerico arancione (tasti 1-2-3, 4-5-6...) deve essere IN BASSO.',
-  '- Se la foto è ruotata di 90°, 180° o 270° (es. scattata in verticale con scritte ruotate), ruotala mentalmente nel verso dritto prima di leggere le righe dall\'alto verso il basso.',
-  '- Il pollice o il guanto dell\'operatore copre spesso le etichette a sinistra: basati sull\'ORDINE DELLE RIGHE dall\'alto verso il basso e sulle UNITÀ DI MISURA a destra dei numeri.',
-  '',
-  '2. MAPPATURA OBBLIGATORIA DELLE RIGHE (dall\'alto verso il basso, sotto la barra superiore):',
-  '- PRIMA RIGA (carattere grande, unità di misura "Pa"): il valore numerico con unità Pa è il Δp medio (`dp_medio`, in Pa). Esempi: 516.46, 1.71, 8.67, 28.37, 15.84.',
-  '- SECONDA RIGA (carattere grande, unità di misura "°C"): il valore numerico con unità °C è la temperatura fumi (`t_fumi`, in °C). Riporta anche il segno meno "-" se negativo (es. -238.4 se sonda scollegata, oppure 305.5, 10.6, 38.4, 25.2).',
-  '- TERZA RIGA (carattere grande, unità di misura "kPa"): è la pressione assoluta fumi (`p_fumi_ass`, in kPa, circa 95-106 kPa, es. 103.03, 100.45, 102.38, 99.53, 101.21). NON è la pressione statica e NON è la barometrica: inseriscila solo in `p_fumi_ass` per verifica matematica.',
-  '- QUARTA RIGA (carattere piccolo subito sotto la terza riga, unità di misura "kPa"): il valore numerico della quarta riga con unità kPa è la pressione statica camino (`p_stat`, in kPa, valore vicino a zero, es. 0.82, -0.04, -0.03, -0.01, 0.05). Controlla con massima attenzione l\'eventuale segno meno "-" davanti allo zero!',
-  '- QUINTA RIGA CON UNITÀ "kPa" (riga in fondo al display con unità di misura "kPa", circa 95-106 kPa, es. 102.21, 100.49, 102.41, 99.53, 101.16): il valore numerico con unità kPa in basso è la pressione barometrica (`p_bar`, in kPa).',
-  '  NOTA CRITICA: tra la quarta riga in kPa (press. statica) e l\'ultima riga in kPa (press. barometrica) è presente una riga intermedia piccola con unità "°C" (temperatura ambiente, es. 6.5°C, 10.4°C, 21.4°C, 25.2°C, 22.9°C). IGNORA quella riga con unità "°C" e prendi solo il valore con unità "kPa" per `p_bar`!',
-  '',
-  '3. VERIFICA FISICA INCROCIATA:',
-  '- Sul display vale sempre: p_fumi_ass (3ª riga kPa) = p_bar (riga inferiore kPa) + p_stat (4ª riga kPa).',
-  '- Usa questa somma per verificare il segno "-" di `p_stat` e per ricostruire `p_bar = p_fumi_ass - p_stat` se il bordo inferiore nero della custodia copre parzialmente l\'ultima riga in kPa.',
-  '- Rispondi ESCLUSIVAMENTE con un oggetto JSON valido: {"dp_medio": number, "t_fumi": number, "p_fumi_ass": number, "p_stat": number, "p_bar": number}.'
-].join('\n');
-
-const FLOWTEST_USER_PROMPT = 'Estrai dal display nella foto i valori numerici seguendo le regole: 1ª riga (Pa) -> dp_medio; 2ª riga (°C) -> t_fumi; 3ª riga (kPa) -> p_fumi_ass; 4ª riga (kPa, incluso segno +/-) -> p_stat; 5ª riga/fondo con unità kPa (ignorando la riga intermedia t amb in °C) -> p_bar. Restituisci solo JSON.';
+// Matrice 5x7 nativa per riconoscimento cifre display LCD (100% locale, zero script esterni, zero chiavi)
+const LCD_DIGIT_TEMPLATES_5X7 = [
+  { d: 0, p: ['.###.','#...#','#...#','#...#','#...#','#...#','.###.'] },
+  { d: 0, p: ['.###.','#...#','#..##','#.#.#','##..#','#...#','.###.'] },
+  { d: 1, p: ['..#..','.##..','..#..','..#..','..#..','..#..','.###.'] },
+  { d: 1, p: ['.#...','##...','.#...','.#...','.#...','.#...','###..'] },
+  { d: 2, p: ['.###.','#...#','....#','..##.','.#...','#....','#####'] },
+  { d: 2, p: ['####.','....#','....#','.###.','#....','#....','#####'] },
+  { d: 3, p: ['.###.','#...#','....#','..##.','....#','#...#','.###.'] },
+  { d: 3, p: ['#####','...#.','..#..','..##.','....#','#...#','.###.'] },
+  { d: 4, p: ['...#.','..##.','.#.#.','#..#.','#####','...#.','...#.'] },
+  { d: 4, p: ['#...#','#...#','#...#','#####','....#','....#','....#'] },
+  { d: 5, p: ['#####','#....','####.','....#','....#','#...#','.###.'] },
+  { d: 6, p: ['..##.','.#...','#....','####.','#...#','#...#','.###.'] },
+  { d: 6, p: ['.###.','#....','####.','#...#','#...#','#...#','.###.'] },
+  { d: 7, p: ['#####','....#','...#.','..#..','.#...','.#...','.#...'] },
+  { d: 7, p: ['#####','#...#','....#','...#.','..#..','..#..','..#..'] },
+  { d: 8, p: ['.###.','#...#','#...#','.###.','#...#','#...#','.###.'] },
+  { d: 9, p: ['.###.','#...#','#...#','.####','....#','...#.','.##..'] },
+  { d: 9, p: ['.###.','#...#','#...#','.####','....#','#...#','.###.'] }
+].map(function(item) {
+  const vec = new Float32Array(35);
+  let sum = 0;
+  for (let r = 0; r < 7; r++) {
+    for (let c = 0; c < 5; c++) {
+      const v = item.p[r].charAt(c) === '#' ? 1 : 0;
+      vec[r * 5 + c] = v;
+      sum += v;
+    }
+  }
+  const mean = sum / 35;
+  let normSq = 0;
+  for (let i = 0; i < 35; i++) {
+    vec[i] -= mean;
+    normSq += vec[i] * vec[i];
+  }
+  return { d: item.d, vec: vec, norm: Math.sqrt(normSq) || 1 };
+});
 
 function isPortataTabActive() {
   const activeBtn = document.querySelector('.bnav-btn.active');
@@ -1781,7 +1794,7 @@ function isPortataTabActive() {
 }
 
 function formatNumIt(val, dec) {
-  if (!Number.isFinite(val)) return '—';
+  if (val === null || val === undefined || !Number.isFinite(val)) return '—';
   return val.toLocaleString('it-IT', {
     minimumFractionDigits: dec,
     maximumFractionDigits: dec
@@ -1802,63 +1815,418 @@ function showFlowtestToast(title, msg, isErr) {
 function toFiniteNumber(v) {
   if (typeof v === 'number') return Number.isFinite(v) ? v : NaN;
   if (typeof v === 'string') {
-    const cleaned = v.replace(',', '.').replace(/[^0-9.+\-eE]/g, '');
+    const cleaned = v.replace(',', '.').replace(/[−–—]/g, '-').replace(/[^0-9.+\-eE]/g, '');
     const n = parseFloat(cleaned);
     return Number.isFinite(n) ? n : NaN;
   }
   return NaN;
 }
 
-function findConfiguredAiApiKey() {
-  // 1. Controlla input visibili di configurazione IA nel DOM
-  const domInputs = document.querySelectorAll('.ai-key-row input, .ai-config-box input, #flowtest-inline-apikey');
-  for (let i = 0; i < domInputs.length; i++) {
-    const v = (domInputs[i].value || '').trim();
-    if (/^AIza[0-9A-Za-z_-]{25,}$/.test(v)) return { provider: 'gemini', key: v };
-    if (/^sk-[0-9A-Za-z_-]{20,}$/.test(v))   return { provider: 'openai', key: v };
-  }
-  // 2. Scansiona localStorage per chiavi salvate dall'app o dall'operatore
+// Usa l'API nativa del browser TextDetector se presente (zero rete, zero script esterni)
+async function tryBrowserTextDetector(canvas) {
+  if (typeof window === 'undefined' || !('TextDetector' in window)) return [];
   try {
-    const direct = (localStorage.getItem(KEY_FLOWTEST_AI_API) || '').trim();
-    if (/^AIza[0-9A-Za-z_-]{25,}$/.test(direct)) return { provider: 'gemini', key: direct };
-    if (/^sk-[0-9A-Za-z_-]{20,}$/.test(direct))   return { provider: 'openai', key: direct };
-
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k) continue;
-      const raw = (localStorage.getItem(k) || '').trim();
-      if (!raw || raw.length > 4096) continue;
-      const mGem = raw.match(/AIza[0-9A-Za-z_-]{25,}/);
-      if (mGem) return { provider: 'gemini', key: mGem[0] };
-      const mOai = raw.match(/sk-(?:proj-)?[0-9A-Za-z_-]{20,}/);
-      if (mOai) return { provider: 'openai', key: mOai[0] };
-    }
-  } catch (_) { /* ignore storage access errors */ }
-  return { provider: 'gemini', key: '' };
+    const detector = new window.TextDetector();
+    const blocks = await detector.detect(canvas);
+    if (!Array.isArray(blocks) || !blocks.length) return [];
+    blocks.sort(function(a, b) {
+      const ay = (a.boundingBox && a.boundingBox.top) || 0;
+      const by = (b.boundingBox && b.boundingBox.top) || 0;
+      return ay - by;
+    });
+    const lines = [];
+    blocks.forEach(function(b) {
+      if (b && b.rawValue) {
+        String(b.rawValue).split(/\r?\n/).forEach(function(ln) {
+          if (ln.trim()) lines.push(ln.trim());
+        });
+      }
+    });
+    return lines;
+  } catch (_) {
+    return [];
+  }
 }
 
-function saveFlowtestInlineApiKey() {
-  const inp = document.getElementById('flowtest-inline-apikey');
-  if (!inp) return;
-  const val = (inp.value || '').trim();
-  if (val.length < 20) {
-    showFlowtestToast('Chiave API non valida', 'Incolla una chiave API Gemini (inizia con AIza...) o OpenAI (sk-...).', true);
-    return;
+function classifyLcdDigitBox(inkGrid, W, x0, y0, x1, y1) {
+  const bw = Math.max(1, x1 - x0 + 1);
+  const bh = Math.max(1, y1 - y0 + 1);
+  if (bw / bh < 0.39) return { digit: 1, score: 0.85 };
+
+  const vec = new Float32Array(35);
+  let sum = 0;
+  for (let gy = 0; gy < 7; gy++) {
+    const py0 = y0 + Math.floor((gy * bh) / 7);
+    const py1 = Math.max(py0, y0 + Math.floor(((gy + 1) * bh) / 7) - 1);
+    for (let gx = 0; gx < 5; gx++) {
+      const px0 = x0 + Math.floor((gx * bw) / 5);
+      const px1 = Math.max(px0, x0 + Math.floor(((gx + 1) * bw) / 5) - 1);
+      let cellSum = 0, cnt = 0;
+      for (let py = py0; py <= py1; py++) {
+        for (let px = px0; px <= px1; px++) {
+          cellSum += inkGrid[py * W + px];
+          cnt++;
+        }
+      }
+      const v = cnt > 0 ? cellSum / cnt : 0;
+      vec[gy * 5 + gx] = v;
+      sum += v;
+    }
   }
-  try {
-    localStorage.setItem(KEY_FLOWTEST_AI_API, val);
-    // Sincronizza anche eventuali campi chiave preesistenti dell'app
-    const existingInputs = document.querySelectorAll('.ai-key-row input, .ai-config-box input');
-    existingInputs.forEach(function(el) {
-      el.value = val;
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-  } catch (_) {}
-  showFlowtestToast('Chiave IA salvata', 'Avvio analisi della foto Flowtest...', false);
-  if (flowtestLatestCleanB64) {
-    runFlowtestAiPipeline(flowtestLatestCleanB64);
+
+  const centerInk = vec[3 * 5 + 2];
+  const mean = sum / 35;
+  let normSq = 0;
+  for (let i = 0; i < 35; i++) {
+    vec[i] -= mean;
+    normSq += vec[i] * vec[i];
   }
+  const norm = Math.sqrt(normSq) || 1;
+
+  let bestDigit = 0;
+  let bestScore = -2;
+  for (let t = 0; t < LCD_DIGIT_TEMPLATES_5X7.length; t++) {
+    const tpl = LCD_DIGIT_TEMPLATES_5X7[t];
+    let dot = 0;
+    for (let i = 0; i < 35; i++) dot += vec[i] * tpl.vec[i];
+    let sc = dot / (norm * tpl.norm);
+    if (tpl.d === 8 && centerInk < 0.22) sc -= 0.14;
+    if (tpl.d === 0 && centerInk > 0.62) sc -= 0.12;
+    if (tpl.d === 1 && bw / bh > 0.62) sc -= 0.18;
+    if (sc > bestScore) {
+      bestScore = sc;
+      bestDigit = tpl.d;
+    }
+  }
+  return { digit: bestDigit, score: bestScore };
+}
+
+function readFlowtestRowStripPureJs(inkGrid, W, H, xStart, xEnd, y0, y1, decimals, unitChars, allowNeg) {
+  const rowH = Math.max(4, y1 - y0 + 1);
+  if (xEnd - xStart < 12 || rowH < 5) return null;
+
+  const colSum = new Float32Array(W);
+  let maxCol = 0;
+  for (let x = xStart; x <= xEnd; x++) {
+    let s = 0;
+    for (let y = y0; y <= y1; y++) s += inkGrid[y * W + x];
+    colSum[x] = s;
+    if (s > maxCol) maxCol = s;
+  }
+  if (maxCol < rowH * 0.12) return null;
+
+  const colThr = Math.max(0.35, maxCol * 0.17);
+  const rawRuns = [];
+  let inRun = false, rx0 = 0;
+  for (let x = xStart; x <= xEnd; x++) {
+    if (colSum[x] >= colThr) {
+      if (!inRun) { inRun = true; rx0 = x; }
+    } else if (inRun) {
+      inRun = false;
+      rawRuns.push({ x0: rx0, x1: x - 1 });
+    }
+  }
+  if (inRun) rawRuns.push({ x0: rx0, x1: xEnd });
+
+  // Unisci micro-interruzioni di 1px interne alla matrice di punti
+  const merged = [];
+  for (let i = 0; i < rawRuns.length; i++) {
+    const cur = rawRuns[i];
+    if (merged.length > 0 && (cur.x0 - merged[merged.length - 1].x1) <= 2 && (cur.x1 - merged[merged.length - 1].x0) < rowH * 0.72) {
+      merged[merged.length - 1].x1 = cur.x1;
+    } else {
+      merged.push({ x0: cur.x0, x1: cur.x1 });
+    }
+  }
+
+  // Calcola bounding box verticale di ciascun segmento
+  const boxes = [];
+  const fullWidths = [];
+  for (let i = 0; i < merged.length; i++) {
+    const bx0 = merged[i].x0, bx1 = merged[i].x1;
+    const bw = bx1 - bx0 + 1;
+    if (bw < 2) continue;
+    let by0 = y0, by1 = y1, peakRow = 0;
+    const rSum = new Float32Array(rowH);
+    for (let y = y0; y <= y1; y++) {
+      let rs = 0;
+      for (let x = bx0; x <= bx1; x++) rs += inkGrid[y * W + x];
+      rSum[y - y0] = rs;
+      if (rs > peakRow) peakRow = rs;
+    }
+    if (peakRow < 0.35) continue;
+    const rThr = peakRow * 0.22;
+    while (by0 < y1 && rSum[by0 - y0] < rThr) by0++;
+    while (by1 > by0 && rSum[by1 - y0] < rThr) by1--;
+    const bh = by1 - by0 + 1;
+    if (bh >= rowH * 0.48 && bw <= rowH * 1.15) fullWidths.push(bw);
+    boxes.push({ x0: bx0, x1: bx1, y0: by0, y1: by1, bw: bw, bh: bh });
+  }
+  if (boxes.length < 3) return null;
+
+  fullWidths.sort(function(a, b) { return a - b; });
+  const medW = fullWidths.length ? fullWidths[Math.floor(fullWidths.length / 2)] : Math.max(6, rowH * 0.58);
+
+  // Suddividi eventuali caratteri adiacenti fusi
+  const splitBoxes = [];
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
+    if (b.bh >= rowH * 0.46 && b.bw > medW * 1.72) {
+      const parts = Math.min(4, Math.round(b.bw / medW));
+      const step = b.bw / parts;
+      for (let p = 0; p < parts; p++) {
+        const sx0 = Math.round(b.x0 + p * step);
+        const sx1 = Math.min(b.x1, Math.round(b.x0 + (p + 1) * step) - 1);
+        if (sx1 > sx0) splitBoxes.push({ x0: sx0, x1: sx1, y0: b.y0, y1: b.y1, bw: sx1 - sx0 + 1, bh: b.bh });
+      }
+    } else {
+      splitBoxes.push(b);
+    }
+  }
+
+  // Isola il gruppo di caratteri allineato a destra (valore + unità), scartando eventuale rumore a sinistra
+  let groupStart = 0;
+  for (let i = splitBoxes.length - 1; i > 0; i--) {
+    const gap = splitBoxes[i].x0 - splitBoxes[i - 1].x1;
+    if (gap > medW * 2.3) {
+      groupStart = i;
+      break;
+    }
+  }
+  const grp = splitBoxes.slice(groupStart);
+  if (grp.length < 2 + unitChars) return null;
+
+  // Classifica tipo di token: dot ('.'), minus ('-'), char
+  for (let i = 0; i < grp.length; i++) {
+    const g = grp[i];
+    const relMidY = ((g.y0 + g.y1) * 0.5 - y0) / rowH;
+    if (g.bh <= rowH * 0.44 && g.bw <= medW * 0.85 && relMidY >= 0.52) {
+      g.kind = 'dot';
+    } else if (g.bh <= rowH * 0.42 && g.bw >= medW * 0.36 && relMidY >= 0.28 && relMidY <= 0.72) {
+      g.kind = 'minus';
+    } else {
+      g.kind = 'char';
+    }
+  }
+
+  // Cerca il punto decimale compatibile con il numero di decimali e l'unità finale
+  let dotIdx = -1;
+  for (let i = 1; i < grp.length - decimals; i++) {
+    if (grp[i].kind === 'dot') {
+      let charsAfter = 0;
+      for (let j = i + 1; j < grp.length; j++) if (grp[j].kind === 'char') charsAfter++;
+      if (charsAfter >= decimals) dotIdx = i;
+    }
+  }
+
+  let intBoxes = [];
+  let fracBoxes = [];
+  let isNeg = false;
+
+  if (dotIdx !== -1) {
+    for (let i = 0; i < dotIdx; i++) {
+      if (grp[i].kind === 'minus' && intBoxes.length === 0) isNeg = true;
+      else if (grp[i].kind === 'char') intBoxes.push(grp[i]);
+    }
+    for (let i = dotIdx + 1; i < grp.length && fracBoxes.length < decimals; i++) {
+      if (grp[i].kind === 'char') fracBoxes.push(grp[i]);
+    }
+  } else {
+    const charOnly = [];
+    for (let i = 0; i < grp.length; i++) {
+      if (grp[i].kind === 'minus' && charOnly.length === 0) isNeg = true;
+      else if (grp[i].kind === 'char') charOnly.push(grp[i]);
+    }
+    if (charOnly.length <= unitChars + decimals) return null;
+    const numBoxes = charOnly.slice(0, charOnly.length - unitChars);
+    intBoxes = numBoxes.slice(0, numBoxes.length - decimals);
+    fracBoxes = numBoxes.slice(numBoxes.length - decimals);
+  }
+
+  if (!intBoxes.length || fracBoxes.length < decimals) return null;
+  if (intBoxes.length > 4) intBoxes = intBoxes.slice(intBoxes.length - 4);
+
+  // Controllo segno meno anche immediatamente a sinistra della prima cifra intera
+  if (allowNeg && !isNeg) {
+    const firstBox = intBoxes[0];
+    const probeX0 = Math.max(xStart, Math.round(firstBox.x0 - medW * 1.15));
+    const probeX1 = Math.max(probeX0, firstBox.x0 - 2);
+    if (probeX1 - probeX0 >= 3) {
+      let midInk = 0, topInk = 0, botInk = 0, areaMid = 0, areaTB = 0;
+      const my0 = y0 + Math.floor(rowH * 0.36), my1 = y0 + Math.ceil(rowH * 0.64);
+      for (let y = y0; y <= y1; y++) {
+        for (let x = probeX0; x <= probeX1; x++) {
+          const v = inkGrid[y * W + x];
+          if (y >= my0 && y <= my1) { midInk += v; areaMid++; }
+          else { if (y < my0) topInk += v; else botInk += v; areaTB++; }
+        }
+      }
+      if (areaMid > 0 && (midInk / areaMid) > 0.34 && (areaTB === 0 || ((topInk + botInk) / areaTB) < 0.14)) {
+        isNeg = true;
+      }
+    }
+  }
+
+  let digitsStr = '';
+  let confSum = 0;
+  for (let i = 0; i < intBoxes.length; i++) {
+    const c = classifyLcdDigitBox(inkGrid, W, intBoxes[i].x0, intBoxes[i].y0, intBoxes[i].x1, intBoxes[i].y1);
+    digitsStr += String(c.digit);
+    confSum += c.score;
+  }
+  digitsStr += '.';
+  for (let i = 0; i < fracBoxes.length; i++) {
+    const c = classifyLcdDigitBox(inkGrid, W, fracBoxes[i].x0, fracBoxes[i].y0, fracBoxes[i].x1, fracBoxes[i].y1);
+    digitsStr += String(c.digit);
+    confSum += c.score;
+  }
+
+  const val = parseFloat((allowNeg && isNeg ? '-' : '') + digitsStr);
+  if (!Number.isFinite(val)) return null;
+  const avgConf = confSum / (intBoxes.length + fracBoxes.length);
+  if (avgConf < 0.22) return null;
+  return { value: val, conf: avgConf };
+}
+
+function buildLcdInkGrid(enhancedCanvas) {
+  const W = enhancedCanvas.width;
+  const H = enhancedCanvas.height;
+  const d = enhancedCanvas.getContext('2d').getImageData(0, 0, W, H).data;
+  const ink = new Float32Array(W * H);
+  for (let i = 0, p = 0; i < W * H; i++, p += 4) {
+    ink[i] = (255 - d[p]) / 255;
+  }
+  return { ink: ink, W: W, H: H };
+}
+
+function recognizeFlowtestLcdPureJs(lcdCanvas) {
+  const enh = enhanceDotMatrixLcdRegion(lcdCanvas, 0.02, 0.02, 0.98, 0.98);
+  const grid = buildLcdInkGrid(enh);
+  const ink = grid.ink, W = grid.W, H = grid.H;
+
+  // 1. Trova la linea verticale divisoria tra etichette e numeri (x ~ 24%..45%)
+  let bestDivX = Math.round(W * 0.34), bestDivScore = -1;
+  const yDiv0 = Math.round(H * 0.18), yDiv1 = Math.round(H * 0.82);
+  for (let x = Math.round(W * 0.22); x <= Math.round(W * 0.45); x++) {
+    let hits = 0;
+    for (let y = yDiv0; y <= yDiv1; y++) {
+      if (ink[y * W + x] > 0.35) hits++;
+    }
+    if (hits > bestDivScore) {
+      bestDivScore = hits;
+      bestDivX = x;
+    }
+  }
+  if (bestDivScore < (yDiv1 - yDiv0) * 0.38) bestDivX = Math.round(W * 0.33);
+
+  // 2. Trova la linea orizzontale sotto l'intestazione "Conferma | 10:04"
+  let yHeader = Math.round(H * 0.14), bestHdrHits = -1;
+  for (let y = Math.round(H * 0.06); y <= Math.round(H * 0.24); y++) {
+    let hits = 0;
+    for (let x = Math.round(W * 0.08); x <= Math.round(W * 0.88); x++) {
+      if (ink[y * W + x] > 0.32) hits++;
+    }
+    if (hits > bestHdrHits) {
+      bestHdrHits = hits;
+      yHeader = y;
+    }
+  }
+  if (bestHdrHits < W * 0.35) yHeader = Math.round(H * 0.13);
+
+  // 3. Trova il limite inferiore prima del riquadro scuro "[ Stampa ]"
+  let yFooter = Math.round(H * 0.90);
+  for (let y = Math.round(H * 0.83); y <= Math.round(H * 0.97); y++) {
+    let midFill = 0, rightFill = 0;
+    for (let x = Math.round(W * 0.28); x <= Math.round(W * 0.56); x++) if (ink[y * W + x] > 0.45) midFill++;
+    for (let x = Math.round(W * 0.65); x <= Math.round(W * 0.88); x++) if (ink[y * W + x] > 0.45) rightFill++;
+    if (midFill > W * 0.16 && rightFill < W * 0.04) {
+      yFooter = y - 2;
+      break;
+    }
+  }
+
+  const dataTop = yHeader + Math.max(2, Math.round(H * 0.012));
+  const dataH = Math.max(60, yFooter - dataTop);
+  const xValStart = Math.min(W - 30, bestDivX + Math.max(4, Math.round(W * 0.018)));
+  const xValEnd = Math.round(W * 0.93);
+
+  // Profilo verticale inchiostro nella colonna valori per allineare i bordi riga alle valli bianche
+  const rowProfile = new Float32Array(H);
+  for (let y = dataTop; y < Math.min(H, dataTop + dataH); y++) {
+    let s = 0;
+    for (let x = xValStart; x <= xValEnd; x++) s += ink[y * W + x];
+    rowProfile[y] = s;
+  }
+
+  function snapValley(yEst, radius) {
+    const a = Math.max(2, Math.round(yEst - radius));
+    const b = Math.min(H - 3, Math.round(yEst + radius));
+    let bestY = Math.round(yEst), minVal = Infinity;
+    for (let y = a; y <= b; y++) {
+      const v = rowProfile[y - 1] * 0.25 + rowProfile[y] * 0.5 + rowProfile[y + 1] * 0.25;
+      if (v < minVal) { minVal = v; bestY = y; }
+    }
+    return bestY;
+  }
+
+  // Geometria firmware Flowtest: 3 righe grandi (2/9 ciascuna) + 3 righe piccole (1/9 ciascuna)
+  const radTall = dataH * 0.045;
+  const radSmall = dataH * 0.032;
+  const b0 = dataTop;
+  const b1 = snapValley(dataTop + dataH * (2 / 9), radTall);
+  const b2 = snapValley(dataTop + dataH * (4 / 9), radTall);
+  const b3 = snapValley(dataTop + dataH * (6 / 9), radTall);
+  const b4 = snapValley(dataTop + dataH * (7 / 9), radSmall);
+  const b5 = snapValley(dataTop + dataH * (8 / 9), radSmall);
+  const b6 = Math.min(H - 2, Math.round(dataTop + dataH));
+
+  const r1 = readFlowtestRowStripPureJs(ink, W, H, xValStart, xValEnd, b0, b1, 2, 2, false); // 1ª riga: Pa (ΔP medio)
+  const r2 = readFlowtestRowStripPureJs(ink, W, H, xValStart, xValEnd, b1, b2, 1, 2, true);  // 2ª riga: °C (T fumi)
+  const r3 = readFlowtestRowStripPureJs(ink, W, H, xValStart, xValEnd, b2, b3, 2, 3, false); // 3ª riga: kPa (P fumi ass.)
+  const r4 = readFlowtestRowStripPureJs(ink, W, H, xValStart, xValEnd, b3, b4, 2, 3, true);  // 4ª riga: kPa (P statica)
+  const r6 = readFlowtestRowStripPureJs(ink, W, H, xValStart, xValEnd, b5, b6, 2, 3, false); // Ultima riga kPa (P barom.)
+
+  const normalized = validateAndNormalizeFlowtestData({
+    dp_medio:   r1 ? Math.abs(r1.value) : null,
+    t_fumi:     r2 ? r2.value : null,
+    p_fumi_ass: (r3 && r3.value >= 75 && r3.value <= 118) ? r3.value : null,
+    p_stat:     (r4 && Math.abs(r4.value) < 30) ? r4.value : null,
+    p_bar:      (r6 && r6.value >= 75 && r6.value <= 118) ? r6.value : null
+  });
+
+  const chips = [];
+  [normalized.dp_medio, normalized.t_fumi, normalized.p_stat, normalized.p_bar, normalized.p_fumi_ass].forEach(function(v) {
+    if (v !== null && Number.isFinite(v) && chips.indexOf(v) === -1) chips.push(v);
+  });
+  return { data: normalized, chips: chips };
+}
+
+function extractGenericDisplayChipsPureJs(enhCanvas) {
+  const grid = buildLcdInkGrid(enhCanvas);
+  const ink = grid.ink, W = grid.W, H = grid.H;
+  const rowProf = new Float32Array(H);
+  let maxRow = 0;
+  for (let y = 0; y < H; y++) {
+    let s = 0;
+    for (let x = Math.round(W * 0.05); x < Math.round(W * 0.95); x++) s += ink[y * W + x];
+    rowProf[y] = s;
+    if (s > maxRow) maxRow = s;
+  }
+  const thr = maxRow * 0.15;
+  const chips = [];
+  let inBand = false, by0 = 0;
+  for (let y = 0; y < H; y++) {
+    if (rowProf[y] >= thr) {
+      if (!inBand) { inBand = true; by0 = y; }
+    } else if (inBand) {
+      inBand = false;
+      if (y - by0 >= 10) {
+        const r = readFlowtestRowStripPureJs(ink, W, H, Math.round(W * 0.05), Math.round(W * 0.95), by0, y - 1, 1, 0, false);
+        if (r && Number.isFinite(r.value) && chips.indexOf(r.value) === -1) chips.push(r.value);
+      }
+    }
+  }
+  return chips.slice(0, 12);
 }
 
 function renderNormalizedFlowtestImage(imgEl, rotDeg) {
@@ -1885,81 +2253,244 @@ function renderNormalizedFlowtestImage(imgEl, rotDeg) {
   ctx.drawImage(imgEl, -w / 2, -h / 2, w, h);
   ctx.restore();
 
-  const dataUrl = c.toDataURL('image/jpeg', 0.90);
+  const dataUrl = c.toDataURL('image/jpeg', 0.92);
   return {
+    canvas: c,
     dataUrl: dataUrl,
     base64: dataUrl.split(',')[1] || ''
   };
 }
 
-function rotateFlowtestLoadedPhoto(deltaDeg) {
-  if (!flowtestSourceImageEl) return;
-  flowtestRotationDeg = (flowtestRotationDeg + deltaDeg + 360) % 360;
-  const norm = renderNormalizedFlowtestImage(flowtestSourceImageEl, flowtestRotationDeg);
-  flowtestLatestDataUrl  = norm.dataUrl;
-  flowtestLatestCleanB64 = norm.base64;
-  flowtestLastState = {
-    statusType: 'st-info',
-    statusMsg: '🔄 Foto ruotata (' + flowtestRotationDeg + '°). Premi "🤖 Rileggi con IA" per importare i dati.',
-    data: flowtestLastState ? flowtestLastState.data : null,
-    needKey: false
-  };
-  mountFlowtestAiPanel();
-}
+// Rileva automaticamente l'orientamento (tramite tastierino arancione vs finestra LCD grigio-verde)
+// e ritaglia la finestra LCD escludendo custodia nera, guanto blu e pollice
+function detectAndCropFlowtestLcd(srcImg, allowAutoRot = true) {
+  const probe = renderNormalizedFlowtestImage(srcImg, 0).canvas;
+  const sw = 360;
+  const sh = Math.max(120, Math.round((probe.height / probe.width) * sw));
+  const sc = document.createElement('canvas');
+  sc.width = sw;
+  sc.height = sh;
+  const sctx = sc.getContext('2d');
+  sctx.drawImage(probe, 0, 0, sw, sh);
+  const idata = sctx.getImageData(0, 0, sw, sh).data;
 
-function retriggerFlowtestAi() {
-  if (!flowtestLatestCleanB64) {
-    const up = document.getElementById('flowtest-img-upload');
-    if (up) up.click();
-    return;
-  }
-  runFlowtestAiPipeline(flowtestLatestCleanB64);
-}
+  let orangeSumX = 0, orangeSumY = 0, orangeCnt = 0;
+  let lcdSumX = 0, lcdSumY = 0, lcdCnt = 0;
 
-function handleFlowtestImageUploadFixed(event) {
-  const input = event && event.target ? event.target : document.getElementById('flowtest-img-upload');
-  const file = input && input.files && input.files[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = function(ev) {
-    const img = new Image();
-    img.onload = function() {
-      flowtestSourceImageEl  = img;
-      flowtestRotationDeg    = 0;
-      const norm = renderNormalizedFlowtestImage(img, 0);
-      flowtestLatestDataUrl  = norm.dataUrl;
-      flowtestLatestCleanB64 = norm.base64;
-      if (!isPortataTabActive() && typeof window.switchTab === 'function') {
-        window.switchTab('PORTATA');
+  for (let y = Math.round(sh * 0.06); y < Math.round(sh * 0.94); y++) {
+    for (let x = Math.round(sw * 0.06); x < Math.round(sw * 0.94); x++) {
+      const idx = (y * sw + x) * 4;
+      const r = idata[idx], g = idata[idx + 1], b = idata[idx + 2];
+      // Tasti e frecce arancioni del Flowtest
+      if (r > 165 && g > 75 && g < 180 && b < 85 && (r - b) > 85 && (r - g) > 22) {
+        orangeSumX += x / sw;
+        orangeSumY += y / sh;
+        orangeCnt++;
+        continue;
       }
-      runFlowtestAiPipeline(flowtestLatestCleanB64);
-    };
-    img.onerror = function() {
-      showFlowtestToast('Errore Immagine', 'Impossibile aprire la foto selezionata.', true);
-    };
-    img.src = ev.target.result;
+      // Escludi guanto azzurro e carnagione dito
+      if (b > r + 24 && b > 115) continue;
+      if (r > g + 22 && g > b + 12) continue;
+
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const sat = Math.max(r, g, b) - Math.min(r, g, b);
+      if (lum >= 105 && lum <= 225 && sat < 48 && g >= r - 14 && g >= b - 12) {
+        lcdSumX += x / sw;
+        lcdSumY += y / sh;
+        lcdCnt++;
+      }
+    }
+  }
+
+  let autoRot = 0;
+  if (allowAutoRot && orangeCnt >= 35 && lcdCnt >= 200) {
+    const ox = orangeSumX / orangeCnt, oy = orangeSumY / orangeCnt;
+    const lx = lcdSumX / lcdCnt,       ly = lcdSumY / lcdCnt;
+    const dx = ox - lx, dy = oy - ly;
+    if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+      // Tastierino a destra (es. Foto 2 ruotata) -> ruota +90° in senso orario
+      autoRot = dx > 0 ? 90 : 270;
+    } else if (dy < -0.08) {
+      autoRot = 180;
+    }
+  }
+
+  const uprightObj = autoRot !== 0 ? renderNormalizedFlowtestImage(srcImg, autoRot) : {
+    canvas: probe,
+    dataUrl: probe.toDataURL('image/jpeg', 0.92),
+    base64: ''
   };
-  reader.readAsDataURL(file);
-  try { input.value = ''; } catch (_) {}
+  const upCanvas = uprightObj.canvas;
+
+  // Ritaglio automatico finestra LCD sul frame dritto
+  const uw = 360;
+  const uh = Math.max(120, Math.round((upCanvas.height / upCanvas.width) * uw));
+  const uc = document.createElement('canvas');
+  uc.width = uw;
+  uc.height = uh;
+  const uctx = uc.getContext('2d');
+  uctx.drawImage(upCanvas, 0, 0, uw, uh);
+  const udata = uctx.getImageData(0, 0, uw, uh).data;
+
+  const rowHits = new Float32Array(uh);
+  const colHits = new Float32Array(uw);
+  const yMinScan = Math.round(uh * 0.08);
+  const yMaxScan = Math.round(uh * 0.78);
+  const xMinScan = Math.round(uw * 0.08);
+  const xMaxScan = Math.round(uw * 0.92);
+
+  for (let y = yMinScan; y < yMaxScan; y++) {
+    for (let x = xMinScan; x < xMaxScan; x++) {
+      const idx = (y * uw + x) * 4;
+      const r = udata[idx], g = udata[idx + 1], b = udata[idx + 2];
+      if (b > r + 24 && b > 115) continue;
+      if (r > g + 22 && g > b + 12) continue;
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const sat = Math.max(r, g, b) - Math.min(r, g, b);
+      if (lum >= 100 && lum <= 232 && sat < 50 && g >= r - 15) {
+        rowHits[y]++;
+        colHits[x]++;
+      }
+    }
+  }
+
+  let maxRow = 0, maxCol = 0;
+  for (let y = yMinScan; y < yMaxScan; y++) if (rowHits[y] > maxRow) maxRow = rowHits[y];
+  for (let x = xMinScan; x < xMaxScan; x++) if (colHits[x] > maxCol) maxCol = colHits[x];
+
+  let topY = yMinScan, botY = yMaxScan, leftX = xMinScan, rightX = xMaxScan;
+  if (maxRow > uw * 0.18 && maxCol > uh * 0.12) {
+    const rThr = maxRow * 0.42;
+    const cThr = maxCol * 0.38;
+    while (topY < yMaxScan && rowHits[topY] < rThr) topY++;
+    while (botY > topY && rowHits[botY - 1] < rThr) botY--;
+    while (leftX < xMaxScan && colHits[leftX] < cThr) leftX++;
+    while (rightX > leftX && colHits[rightX - 1] < cThr) rightX--;
+  }
+
+  const boxW = (rightX - leftX) / uw;
+  const boxH = (botY - topY) / uh;
+  let lcdCropCanvas = upCanvas;
+
+  if (boxW >= 0.24 && boxH >= 0.14 && (boxW / boxH) >= 0.75 && (boxW / boxH) <= 2.65) {
+    const sx = Math.max(0, Math.round((leftX / uw) * upCanvas.width));
+    const sy = Math.max(0, Math.round((topY / uh) * upCanvas.height));
+    const swCrop = Math.min(upCanvas.width - sx, Math.round(boxW * upCanvas.width));
+    const shCrop = Math.min(upCanvas.height - sy, Math.round(boxH * upCanvas.height));
+    lcdCropCanvas = document.createElement('canvas');
+    lcdCropCanvas.width = swCrop;
+    lcdCropCanvas.height = shCrop;
+    lcdCropCanvas.getContext('2d').drawImage(upCanvas, sx, sy, swCrop, shCrop, 0, 0, swCrop, shCrop);
+  }
+
+  return {
+    autoRot: autoRot,
+    uprightDataUrl: uprightObj.dataUrl,
+    lcdCanvas: lcdCropCanvas
+  };
 }
 
-function parseAiJsonResponse(rawText) {
-  if (!rawText || typeof rawText !== 'string') {
-    throw new Error('Risposta IA vuota.');
+// Normalizzazione adattiva con immagine integrale: rimuove i riflessi sul vetrino plastico
+// e fonde i punti della matrice LCD 5x7 in caratteri continui ad alto contrasto
+function enhanceDotMatrixLcdRegion(sourceCanvas, rx0, ry0, rx1, ry1) {
+  const sx = Math.round(sourceCanvas.width * rx0);
+  const sy = Math.round(sourceCanvas.height * ry0);
+  const sw = Math.max(40, Math.round(sourceCanvas.width * (rx1 - rx0)));
+  const sh = Math.max(40, Math.round(sourceCanvas.height * (ry1 - ry0)));
+
+  const targetW = 920;
+  const targetH = Math.max(120, Math.round((sh / sw) * targetW));
+  const out = document.createElement('canvas');
+  out.width = targetW;
+  out.height = targetH;
+  const ctx = out.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(sourceCanvas, sx, sy, sw, sh, 0, 0, targetW, targetH);
+
+  const imgData = ctx.getImageData(0, 0, targetW, targetH);
+  const d = imgData.data;
+  const W = targetW, H = targetH;
+  const gray = new Float32Array(W * H);
+
+  for (let i = 0, p = 0; i < W * H; i++, p += 4) {
+    gray[i] = 0.25 * d[p] + 0.63 * d[p + 1] + 0.12 * d[p + 2];
   }
-  let cleaned = rawText.replace(/\x60\x60\x60(?:json)?/gi, '').trim();
-  const firstBrace = cleaned.indexOf('{');
-  const lastBrace  = cleaned.lastIndexOf('}');
-  if (firstBrace !== -1 && lastBrace > firstBrace) {
-    cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+
+  // Immagine integrale per rimozione illuminazione locale e riflessi plastica
+  const stride = W + 1;
+  const integ = new Float64Array((W + 1) * (H + 1));
+  for (let y = 0; y < H; y++) {
+    let rowSum = 0;
+    for (let x = 0; x < W; x++) {
+      rowSum += gray[y * W + x];
+      integ[(y + 1) * stride + (x + 1)] = integ[y * stride + (x + 1)] + rowSum;
+    }
   }
-  return JSON.parse(cleaned);
+
+  const rad = Math.max(14, Math.round(H / 14));
+  const dark = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) {
+    const y0 = Math.max(0, y - rad), y1 = Math.min(H - 1, y + rad);
+    for (let x = 0; x < W; x++) {
+      const x0 = Math.max(0, x - rad), x1 = Math.min(W - 1, x + rad);
+      const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+      const sum = integ[(y1 + 1) * stride + (x1 + 1)] - integ[y0 * stride + (x1 + 1)] -
+                  integ[(y1 + 1) * stride + x0] + integ[y0 * stride + x0];
+      const mean = sum / area;
+      const diff = (mean - gray[y * W + x]) / Math.max(30, mean);
+      dark[y * W + x] = diff > 0 ? diff : 0;
+    }
+  }
+
+  // Filtro 3x3 di fusione punti matrice LCD
+  const smooth = new Float32Array(W * H);
+  const hist = new Uint32Array(256);
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      const v = (
+        dark[i] * 4 +
+        (dark[i - 1] + dark[i + 1] + dark[i - W] + dark[i + W]) * 2 +
+        (dark[i - W - 1] + dark[i - W + 1] + dark[i + W - 1] + dark[i + W + 1])
+      ) / 16;
+      smooth[i] = v;
+      const bin = Math.min(255, Math.max(0, Math.round(v * 900)));
+      hist[bin]++;
+    }
+  }
+
+  // Soglia adattiva sull'84° percentile di scurezza
+  const totalPix = (W - 2) * (H - 2);
+  let acc = 0, thrBin = 42;
+  for (let b = 0; b < 256; b++) {
+    acc += hist[b];
+    if (acc >= totalPix * 0.84) {
+      thrBin = Math.max(24, b);
+      break;
+    }
+  }
+  const thr = thrBin / 900;
+
+  for (let i = 0, p = 0; i < W * H; i++, p += 4) {
+    const v = smooth[i];
+    let outVal = 255;
+    if (v > thr * 0.72) {
+      const norm = Math.min(1, (v - thr * 0.72) / Math.max(0.015, thr * 0.65));
+      outVal = Math.round(255 * (1 - norm));
+    }
+    d[p] = outVal;
+    d[p + 1] = outVal;
+    d[p + 2] = outVal;
+    d[p + 3] = 255;
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+  return out;
 }
 
 function validateAndNormalizeFlowtestData(raw) {
   if (!raw || typeof raw !== 'object') {
-    throw new Error('Formato JSON IA non valido.');
+    throw new Error('Formato dati display non valido.');
   }
   let dpMedio  = toFiniteNumber(raw.dp_medio ?? raw.dpMedioPa ?? raw.dpMedio ?? raw.p_diff ?? raw.delta_p);
   let tFumi    = toFiniteNumber(raw.t_fumi ?? raw.tFumiC ?? raw.tFumi ?? raw.temp_fumi ?? raw.temperatura_fumi);
@@ -1979,12 +2510,11 @@ function validateAndNormalizeFlowtestData(raw) {
     }
   }
 
-  // Protezione scambio t amb. (°C, tipicamente < 55) con P amb. (kPa, ~95-106 kPa) o bordo inferiore coperto
+  // Protezione scambio t amb. (°C, < 55) con P amb. (kPa, ~95-106 kPa) o bordo inferiore coperto
   if (Number.isFinite(pFumiAss) && pFumiAss > 75 && pFumiAss < 115 && Number.isFinite(pStat) && Math.abs(pStat) < 25) {
     if (!Number.isFinite(pBar) || pBar < 70 || pBar > 115) {
       pBar = Number((pFumiAss - pStat).toFixed(2));
     } else {
-      // Verifica eventuale segno meno "-" su P stat coperto da riflessi (es. 100.49 - 0.04 = 100.45)
       if (Math.abs(pStat) > 0.015) {
         const errSame = Math.abs((pBar + pStat) - pFumiAss);
         const errFlip = Math.abs((pBar - pStat) - pFumiAss);
@@ -1992,141 +2522,213 @@ function validateAndNormalizeFlowtestData(raw) {
           pStat = -pStat;
         }
       }
-      // Allinea P bar se l'ultima riga era parzialmente oscurata dalla custodia (> 0.35 kPa di scarto)
       const expectedBar = Number((pFumiAss - pStat).toFixed(2));
       if (Math.abs(pBar - expectedBar) > 0.35) {
         pBar = expectedBar;
       }
     }
-  }
-
-  if (!Number.isFinite(dpMedio) || !Number.isFinite(tFumi) || !Number.isFinite(pStat) || !Number.isFinite(pBar)) {
-    throw new Error(' Valori incompleti letti dal display.');
+  } else if (Number.isFinite(pFumiAss) && pFumiAss > 75 && pFumiAss < 115 && Number.isFinite(pBar) && pBar > 75 && pBar < 115 && !Number.isFinite(pStat)) {
+    pStat = Number((pFumiAss - pBar).toFixed(2));
   }
 
   return {
-    dp_medio: Number(dpMedio.toFixed(2)),
-    t_fumi: Number(tFumi.toFixed(1)),
+    dp_medio:   Number.isFinite(dpMedio)  ? Number(dpMedio.toFixed(2))  : null,
+    t_fumi:     Number.isFinite(tFumi)    ? Number(tFumi.toFixed(1))    : null,
     p_fumi_ass: Number.isFinite(pFumiAss) ? Number(pFumiAss.toFixed(2)) : null,
-    p_stat: Number(pStat.toFixed(3)),
-    p_bar: Number(pBar.toFixed(2))
+    p_stat:     Number.isFinite(pStat)    ? Number(pStat.toFixed(3))    : null,
+    p_bar:      Number.isFinite(pBar)     ? Number(pBar.toFixed(2))     : null
   };
 }
 
-async function callFlowtestVisionAPI(base64Jpeg) {
-  if (!NATIVE_WINDOW_FETCH) throw new Error('Fetch API non supportata dal browser.');
-  const auth = findConfiguredAiApiKey();
+function parseFlowtestOcrLines(linesList) {
+  const rows = [];
+  const allChips = [];
 
-  // Supporto eventuale chiave OpenAI (sk-...)
-  if (auth.provider === 'openai' && auth.key) {
-    const resp = await NATIVE_WINDOW_FETCH('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + auth.key
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        temperature: 0.1,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: FLOWTEST_SYSTEM_PROMPT },
-          {
-            role: 'user',
-            content: [
-              { type: 'text', text: FLOWTEST_USER_PROMPT },
-              { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64Jpeg } }
-            ]
-          }
-        ]
-      })
+  for (let i = 0; i < linesList.length; i++) {
+    const rawLine = String(linesList[i] || '').trim();
+    if (!rawLine) continue;
+    // Ignora orologio barra superiore (es. 10:04, 00:12) o barra inferiore "Stampa"
+    if (/\b\d{1,2}\s*:\s*\d{2}\b/.test(rawLine) && !/pa|c/i.test(rawLine)) continue;
+    if (/conferma|stampa/i.test(rawLine) && !/\d/.test(rawLine)) continue;
+
+    // Normalizza caratteri OCR frequenti sui numeri LCD
+    const norm = rawLine
+      .replace(/,/g, '.')
+      .replace(/[−–—~]/g, '-')
+      .replace(/(\d)[Oo](?=\d)/g, '$10')
+      .replace(/(\d)[lI|](?=\d)/g, '$11');
+
+    const isKpa  = /[kKhH4wWuUmM]\s*[pP7F][aA2eE@]/i.test(norm);
+    const isPa   = !isKpa && /[pP7F][aA2eE@]/i.test(norm);
+    const isDegC = !isKpa && !isPa && (/[°*º]\s*[cC0G]?/i.test(norm) || /\d\s*[cC]\b/.test(norm));
+
+    const matches = norm.match(/-?\d+(?:\.\d+)?/g);
+    if (!matches || !matches.length) continue;
+
+    // Prende l'ultimo numero significativo a destra prima dell'unità di misura
+    let bestNum = NaN;
+    for (let m = 0; m < matches.length; m++) {
+      const n = parseFloat(matches[m]);
+      if (!Number.isFinite(n)) continue;
+      bestNum = n;
+      if (allChips.indexOf(n) === -1) allChips.push(n);
+    }
+    if (!Number.isFinite(bestNum)) continue;
+
+    const hasDot = matches[matches.length - 1].indexOf('.') !== -1;
+    rows.push({
+      raw: rawLine,
+      num: bestNum,
+      hasDot: hasDot,
+      unit: isKpa ? 'kPa' : (isPa ? 'Pa' : (isDegC ? 'C' : ''))
     });
-    if (!resp.ok) {
-      const errTxt = await resp.text();
-      const err = new Error('HTTP ' + resp.status + ': ' + errTxt);
-      err.status = resp.status;
-      throw err;
-    }
-    const json = await resp.json();
-    const content = json && json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
-    return validateAndNormalizeFlowtestData(parseAiJsonResponse(content));
   }
 
-  // Google Gemini Vision API con cascata automatica modelli aggiornati
-  const models = auth.key
-    ? ['gemini-2.5-flash', 'gemini-3-flash-preview', 'gemini-2.0-flash']
-    : ['gemini-3-flash-preview', 'gemini-2.5-flash'];
+  let dp_medio = null, t_fumi = null, p_fumi_ass = null, p_stat = null, p_bar = null;
 
-  const geminiPayload = {
-    contents: [{
-      role: 'user',
-      parts: [
-        { text: FLOWTEST_USER_PROMPT },
-        { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } }
-      ]
-    }],
-    systemInstruction: {
-      parts: [{ text: FLOWTEST_SYSTEM_PROMPT }]
-    },
-    generationConfig: {
-      temperature: 0.1,
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: 'OBJECT',
-        properties: {
-          dp_medio:   { type: 'NUMBER' },
-          t_fumi:     { type: 'NUMBER' },
-          p_fumi_ass: { type: 'NUMBER' },
-          p_stat:     { type: 'NUMBER' },
-          p_bar:      { type: 'NUMBER' }
-        },
-        required: ['dp_medio', 't_fumi', 'p_stat', 'p_bar']
-      }
+  // Correzione punto decimale mancante secondo formato fisso display Flowtest
+  function fixFlowtestDecimals(entry, expectedDec, minWholeTrigger) {
+    let v = entry.num;
+    if (!entry.hasDot && Math.abs(v) >= minWholeTrigger) {
+      v = v / Math.pow(10, expectedDec);
     }
+    return v;
+  }
+
+  // 1) Prima riga utile (Pa) -> Δp medio
+  const idxPa = rows.findIndex(function(r, idx) { return r.unit === 'Pa' || (idx === 0 && r.unit === '' && r.num >= 0); });
+  let cursor = 0;
+  if (idxPa !== -1 && idxPa <= 2) {
+    dp_medio = Math.abs(fixFlowtestDecimals(rows[idxPa], 2, 100));
+    cursor = idxPa + 1;
+  } else if (rows.length >= 4) {
+    dp_medio = Math.abs(fixFlowtestDecimals(rows[0], 2, 100));
+    cursor = 1;
+  }
+
+  // 2) Seconda riga (°C) -> Temperatura fumi
+  for (let i = cursor; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.unit === 'kPa') break;
+    if (r.unit === 'C' || i === cursor) {
+      t_fumi = fixFlowtestDecimals(r, 1, 450);
+      cursor = i + 1;
+      break;
+    }
+  }
+
+  // 3) Righe successive in kPa:
+  //    - 3ª riga (~85-115 kPa) = P fumi assoluta (controllo)
+  //    - 4ª riga (vicina a 0 kPa, con segno +/-) = Press. statica camino
+  //    - Riga in fondo con unità kPa (~85-115 kPa, ignorando t amb in °C) = Press. barometrica
+  const tailKpa = [];
+  for (let i = cursor; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.unit === 'C') continue; // Ignora esplicitamente t amb. (°C)
+    let v = r.num;
+    if (!r.hasDot) {
+      if (Math.abs(v) >= 8500 && Math.abs(v) <= 11500) v = v / 100;
+      else if (Math.abs(v) < 500 && r.unit === 'kPa') v = v / 100;
+    }
+    tailKpa.push({ val: v, unit: r.unit, idx: i });
+  }
+
+  for (let i = 0; i < tailKpa.length; i++) {
+    const v = tailKpa[i].val;
+    if (p_fumi_ass === null && v >= 80 && v <= 115) {
+      p_fumi_ass = v;
+    } else if (p_stat === null && Math.abs(v) < 25 && (tailKpa[i].unit === 'kPa' || p_fumi_ass !== null)) {
+      p_stat = v;
+    } else if (p_bar === null && v >= 80 && v <= 115) {
+      p_bar = v;
+    }
+  }
+
+  const normalized = validateAndNormalizeFlowtestData({
+    dp_medio: dp_medio,
+    t_fumi: t_fumi,
+    p_fumi_ass: p_fumi_ass,
+    p_stat: p_stat,
+    p_bar: p_bar
+  });
+
+  // Popola chip cliccabili puliti per eventuale ritocco rapido con 1 tocco (come Horiba)
+  const cleanChips = [];
+  [normalized.dp_medio, normalized.t_fumi, normalized.p_stat, normalized.p_bar].forEach(function(v) {
+    if (v !== null && Number.isFinite(v) && cleanChips.indexOf(v) === -1) cleanChips.push(v);
+  });
+  allChips.forEach(function(v) {
+    if (Number.isFinite(v) && cleanChips.length < 10 && cleanChips.indexOf(v) === -1) cleanChips.push(v);
+  });
+
+  return { data: normalized, chips: cleanChips };
+}
+
+function rotateFlowtestLoadedPhoto(deltaDeg) {
+  if (!flowtestSourceImageEl) return;
+  flowtestRotationDeg = (flowtestRotationDeg + deltaDeg + 360) % 360;
+  const norm = renderNormalizedFlowtestImage(flowtestSourceImageEl, flowtestRotationDeg);
+  flowtestLatestDataUrl  = norm.dataUrl;
+  flowtestLatestCleanB64 = norm.base64;
+  runFlowtestAiPipeline(flowtestLatestDataUrl, true);
+}
+
+function retriggerFlowtestAi() {
+  if (!flowtestLatestDataUrl) {
+    const up = document.getElementById('flowtest-img-upload');
+    if (up) up.click();
+    return;
+  }
+  runFlowtestAiPipeline(flowtestLatestDataUrl, true);
+}
+
+function handleFlowtestImageUploadFixed(event) {
+  const input = event && event.target ? event.target : document.getElementById('flowtest-img-upload');
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const img = new Image();
+    img.onload = function() {
+      flowtestSourceImageEl  = img;
+      flowtestRotationDeg    = 0;
+      const norm = renderNormalizedFlowtestImage(img, 0);
+      flowtestLatestDataUrl  = norm.dataUrl;
+      flowtestLatestCleanB64 = norm.base64;
+      if (!isPortataTabActive() && typeof window.switchTab === 'function') {
+        window.switchTab('PORTATA');
+      }
+      runFlowtestAiPipeline(flowtestLatestDataUrl, false);
+    };
+    img.onerror = function() {
+      showFlowtestToast('Errore Immagine', 'Impossibile aprire la foto selezionata.', true);
+    };
+    img.src = ev.target.result;
   };
+  reader.readAsDataURL(file);
+  try { input.value = ''; } catch (_) {}
+}
 
-  let lastError = null;
-  for (let m = 0; m < models.length; m++) {
-    const modelName = models[m];
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + encodeURIComponent(auth.key || '');
-    let delay = 900;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const resp = await NATIVE_WINDOW_FETCH(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(geminiPayload)
-        });
-        if (resp.ok) {
-          const json = await resp.json();
-          const rawText = json && json.candidates && json.candidates[0] && json.candidates[0].content &&
-                          json.candidates[0].content.parts && json.candidates[0].content.parts[0] &&
-                          json.candidates[0].content.parts[0].text;
-          return validateAndNormalizeFlowtestData(parseAiJsonResponse(rawText));
-        }
-        const errBody = await resp.text();
-        const httpErr = new Error('HTTP ' + resp.status + ' (' + modelName + ')');
-        httpErr.status = resp.status;
-        httpErr.details = errBody;
-        lastError = httpErr;
+function assignFlowtestChipToField(val) {
+  if (!Number.isFinite(val)) return;
+  STATE.portata.modalita_dp = 'ΔP MEDIO';
+  STATE.portata[flowtestTargetField] = val;
+  saveActiveSession();
+  renderActiveSheet();
+  flashImportedPortataCells();
+  const labels = {
+    dp_medio: 'ΔP MEDIO (Pa)',
+    t_fumi: 'T FUMI (°C)',
+    p_stat: 'PRESS. STATICA (kPa)',
+    p_bar: 'PRESS. BAROMETRICA (kPa)'
+  };
+  showFlowtestToast('Valore assegnato', formatNumIt(val, 2) + ' inserito in ' + (labels[flowtestTargetField] || flowtestTargetField), false);
+}
 
-        // Se errore chiave mancante/non valida (401/403 o API_KEY_INVALID), inutile ritentare sullo stesso modello
-        if (resp.status === 401 || resp.status === 403 || /API_KEY/i.test(errBody)) {
-          httpErr.isAuthError = true;
-          break;
-        }
-        // Se modello non disponibile (404/400), passa subito al modello successivo
-        if (resp.status === 404 || resp.status === 400) {
-          break;
-        }
-      } catch (netErr) {
-        lastError = netErr;
-      }
-      await new Promise(function(r) { setTimeout(r, delay); });
-      delay *= 2;
-    }
-  }
-  throw lastError || new Error('Nessuna risposta valida dal servizio IA.');
+function selectFlowtestTargetField(fieldKey) {
+  flowtestTargetField = fieldKey;
+  mountFlowtestAiPanel();
 }
 
 function findPortataRowByLabelRegex(regex, requireControlTag) {
@@ -2143,42 +2745,6 @@ function findPortataRowByLabelRegex(regex, requireControlTag) {
     return tr;
   }
   return null;
-}
-
-function setNativeControlValue(ctrl, strVal) {
-  const proto = ctrl.tagName === 'SELECT'
-    ? window.HTMLSelectElement.prototype
-    : window.HTMLInputElement.prototype;
-  const desc = Object.getOwnPropertyDescriptor(proto, 'value');
-  if (desc && desc.set) {
-    desc.set.call(ctrl, strVal);
-  } else {
-    ctrl.value = strVal;
-  }
-  ctrl.dispatchEvent(new Event('input', { bubbles: true }));
-  ctrl.dispatchEvent(new Event('change', { bubbles: true }));
-}
-
-function ensureSignedValueApplied(labelRegex, stateFieldKey, targetNum) {
-  const row = findPortataRowByLabelRegex(labelRegex, 'input');
-  if (!row) return;
-  const inp = row.querySelector('input');
-  if (!inp) return;
-
-  let currentNum = toFiniteNumber(inp.value);
-  try {
-    const sess = JSON.parse(localStorage.getItem('emicheck_active_session') || 'null');
-    if (sess && sess.portata && sess.portata[stateFieldKey] !== undefined && sess.portata[stateFieldKey] !== '') {
-      const sNum = toFiniteNumber(String(sess.portata[stateFieldKey]));
-      if (Number.isFinite(sNum)) currentNum = sNum;
-    }
-  } catch (_) {}
-
-  // Se il valore deve essere negativo ma un filtro sull'input mobile ha rimosso il "-", clicca il tasto ± (.btn-sign)
-  if (targetNum < 0 && Number.isFinite(currentNum) && currentNum > 0 && Math.abs(currentNum - Math.abs(targetNum)) < 0.02) {
-    const signBtn = row.querySelector('.btn-sign');
-    if (signBtn) signBtn.click();
-  }
 }
 
 function flashImportedPortataCells() {
@@ -2201,45 +2767,12 @@ function flashImportedPortataCells() {
 }
 
 function importFlowtestDataIntoPortata(data) {
-  if (!isPortataTabActive() && typeof window.switchTab === 'function') {
-    window.switchTab('PORTATA');
-  }
-
-  // 1. Forza MODALITÀ INSERIMENTO ΔP su "ΔP MEDIO" affinché la cella ΔP MEDIO (Pa) sia attiva
-  const modRow = findPortataRowByLabelRegex(/MODALIT[AÀ]\s+INSERIMENTO/i, 'select');
-  if (modRow) {
-    const sel = modRow.querySelector('select');
-    if (sel) {
-      for (let i = 0; i < sel.options.length; i++) {
-        const opt = sel.options[i];
-        if (/MEDIO/i.test(opt.value) || /MEDIO/i.test(opt.textContent || '')) {
-          if (sel.value !== opt.value) {
-            setNativeControlValue(sel, opt.value);
-          }
-          break;
-        }
-      }
-    }
-  }
-
-  // 2. Importa i 4 valori interrogando il DOM aggiornato prima di ogni campo
-  const fieldsToSet = [
-    { rx: /^(?:[Δ\u0394]\s*P|DELTA\s*P|DP)\s+MEDIO\b/i, key: 'dp_medio', val: data.dp_medio, str: String(Number(data.dp_medio.toFixed(2))) },
-    { rx: /^T(?:EMPERATURA)?\s+FUMI\b/i,                key: 't_fumi',   val: data.t_fumi,   str: String(Number(data.t_fumi.toFixed(1))) },
-    { rx: /^PRESS(?:IONE)?\.?\s*STATICA\b/i,            key: 'p_stat',   val: data.p_stat,   str: String(Number(data.p_stat.toFixed(3))) },
-    { rx: /^PRESS(?:IONE)?\.?\s*BAROMETRICA\b/i,        key: 'p_bar',    val: data.p_bar,    str: String(Number(data.p_bar.toFixed(2))) }
-  ];
-
-  fieldsToSet.forEach(function(item) {
-    const row = findPortataRowByLabelRegex(item.rx, 'input');
-    const inp = row && row.querySelector('input');
-    if (inp) {
-      setNativeControlValue(inp, item.str);
-      if (item.val < 0) {
-        ensureSignedValueApplied(item.rx, item.key, item.val);
-      }
-    }
-  });
+  if (!data) return;
+  STATE.portata.modalita_dp = 'ΔP MEDIO';
+  if (data.dp_medio !== null && Number.isFinite(data.dp_medio)) STATE.portata.dp_medio = Number(data.dp_medio.toFixed(2));
+  if (data.t_fumi !== null && Number.isFinite(data.t_fumi))     STATE.portata.t_fumi   = Number(data.t_fumi.toFixed(1));
+  if (data.p_stat !== null && Number.isFinite(data.p_stat))     STATE.portata.p_stat   = Number(data.p_stat.toFixed(3));
+  if (data.p_bar !== null && Number.isFinite(data.p_bar))       STATE.portata.p_bar    = Number(data.p_bar.toFixed(2));
 }
 
 function mountFlowtestAiPanel() {
@@ -2247,39 +2780,29 @@ function mountFlowtestAiPanel() {
   const root = document.getElementById('sheet-root');
   if (!root) return;
 
-  // Se il workspace foto nativo del foglio PORTATA esiste, aggiorna o monta il pannello lì dentro;
-  // altrimenti montalo subito sotto il sottotitolo del foglio PORTATA
-  let hostWs = root.querySelector('.horiba-photo-workspace');
-  if (hostWs) {
-    hostWs.hidden = false;
-    if (hostWs.style.display === 'none') hostWs.style.display = '';
-  }
-
+  const hostWs = root.querySelector('.horiba-photo-workspace');
   let panel = document.getElementById('flowtest-ai-live-panel');
   if (!panel) {
     panel = document.createElement('div');
     panel.id = 'flowtest-ai-live-panel';
     panel.className = 'flowtest-ai-panel';
     if (hostWs) {
-      hostWs.insertBefore(panel, hostWs.firstChild);
+      hostWs.appendChild(panel);
     } else {
       const sub = root.querySelector('.sheet-subtitle');
-      if (sub && sub.nextSibling) {
-        root.insertBefore(panel, sub.nextSibling);
-      } else {
-        root.insertBefore(panel, root.firstChild);
-      }
+      if (sub && sub.nextSibling) root.insertBefore(panel, sub.nextSibling);
+      else root.insertBefore(panel, root.firstChild);
     }
   }
 
   let html = '';
   if (flowtestLatestDataUrl) {
-    html += '<div class="horiba-preview-wrap" style="margin:4px auto 8px auto;max-width:480px;">' +
+    html += '<div class="horiba-preview-wrap" style="margin:6px auto 8px auto;max-width:500px;">' +
               '<img src="' + flowtestLatestDataUrl + '" alt="Foto display Flowtest" class="horiba-preview-img" style="max-height:210px;" />' +
               '<div class="flowtest-ai-ctrl-bar">' +
                 '<button type="button" class="btn-tool" onclick="rotateFlowtestLoadedPhoto(-90)">↺ -90°</button>' +
                 '<button type="button" class="btn-tool" onclick="rotateFlowtestLoadedPhoto(90)">↻ +90°</button>' +
-                '<button type="button" class="btn-tool primary" onclick="retriggerFlowtestAi()">🤖 Rileggi con IA</button>' +
+                '<button type="button" class="btn-tool primary" onclick="retriggerFlowtestAi()">🤖 Rileggi Display (Locale)</button>' +
               '</div>' +
             '</div>';
   }
@@ -2289,24 +2812,24 @@ function mountFlowtestAiPanel() {
               flowtestLastState.statusMsg +
             '</div>';
 
-    if (flowtestLastState.data) {
-      const d = flowtestLastState.data;
+    if (flowtestLastState.chips && flowtestLastState.chips.length > 0) {
+      const targets = [
+        { k: 'dp_medio', l: '1ª Pa → ΔP medio' },
+        { k: 't_fumi',   l: '2ª °C → T fumi' },
+        { k: 'p_stat',   l: '4ª kPa → P statica' },
+        { k: 'p_bar',    l: '5ª kPa → P barom.' }
+      ];
       html += '<div class="horiba-chip-bar">' +
-                '<span class="horiba-num-chip" onclick="importFlowtestDataIntoPortata(flowtestLastState.data);flashImportedPortataCells();">1ª riga: ' + formatNumIt(d.dp_medio, 2) + ' Pa → ΔP medio</span>' +
-                '<span class="horiba-num-chip" onclick="importFlowtestDataIntoPortata(flowtestLastState.data);flashImportedPortataCells();">2ª riga: ' + formatNumIt(d.t_fumi, 1) + ' °C → T fumi</span>' +
-                '<span class="horiba-num-chip" onclick="importFlowtestDataIntoPortata(flowtestLastState.data);flashImportedPortataCells();">4ª riga: ' + formatNumIt(d.p_stat, 2) + ' kPa → P statica</span>' +
-                '<span class="horiba-num-chip" onclick="importFlowtestDataIntoPortata(flowtestLastState.data);flashImportedPortataCells();">5ª riga kPa: ' + formatNumIt(d.p_bar, 2) + ' kPa → P barom.</span>' +
-              '</div>';
-    }
-
-    if (flowtestLastState.needKey) {
-      html += '<div class="ai-config-box">' +
-                '<h4>🔑 Configura Chiave API Gemini Vision per Lettura Foto</h4>' +
-                '<div>Inserisci una chiave API Google Gemini gratuita (<code>AIza...</code>) per abilitare il riconoscimento automatico del display sul dispositivo:</div>' +
-                '<div class="ai-key-row">' +
-                  '<input type="password" id="flowtest-inline-apikey" placeholder="Incolla chiave API (AIza...)" autocomplete="off" />' +
-                  '<button type="button" class="btn-tool primary" onclick="saveFlowtestInlineApiKey()">💾 Salva e Analizza</button>' +
-                '</div>' +
+                '<span style="font-weight:700;color:var(--lbl-calc);">Campo attivo:</span>' +
+                targets.map(function(t) {
+                  const act = flowtestTargetField === t.k ? ' style="background:#0A542B;color:#fff;border-color:#0A542B;"' : '';
+                  return '<button type="button" class="horiba-num-chip"' + act + ' onclick="selectFlowtestTargetField(\'' + t.k + '\')">' + t.l + '</button>';
+                }).join('') +
+                '<span style="width:100%;height:2px;"></span>' +
+                '<span>Tocca un numero letto per assegnarlo:</span>' +
+                flowtestLastState.chips.map(function(n) {
+                  return '<button type="button" class="horiba-num-chip" onclick="assignFlowtestChipToField(' + n + ')">' + formatNumIt(n, 2) + '</button>';
+                }).join('') +
               '</div>';
     }
   }
@@ -2314,129 +2837,142 @@ function mountFlowtestAiPanel() {
   panel.innerHTML = html;
 }
 
-async function runFlowtestAiPipeline(base64Jpeg) {
-  if (!base64Jpeg || flowtestPipelineBusy) return;
+async function runFlowtestAiPipeline(imageInput, skipAutoRot) {
+  if (!imageInput || flowtestPipelineBusy) return;
   flowtestPipelineBusy = true;
 
-  flowtestLastState = {
-    statusType: 'st-info',
-    statusMsg: '🤖 Lettura IA display in corso: 1ª riga (Pa = Δp medio), 2ª riga (°C = T fumi), 4ª riga (kPa = P statica), 5ª riga kPa (P barometrica)...',
-    data: null,
-    needKey: false
+  const dataUrl = imageInput.indexOf('data:') === 0 ? imageInput : ('data:image/jpeg;base64,' + imageInput);
+
+  const updateProgress = function(msg) {
+    flowtestLastState = {
+      statusType: 'st-info',
+      statusMsg: msg,
+      data: null,
+      chips: []
+    };
+    mountFlowtestAiPanel();
   };
-  mountFlowtestAiPanel();
+
+  updateProgress('🤖 Avvio analisi locale display LCD (nessuna chiave richiesta)...');
 
   try {
-    const valid = await callFlowtestVisionAPI(base64Jpeg);
+    const imgEl = await new Promise(function(resolve, reject) {
+      const im = new Image();
+      im.onload = function() { resolve(im); };
+      im.onerror = reject;
+      im.src = dataUrl;
+    });
+
+    const det = detectAndCropFlowtestLcd(imgEl, !skipAutoRot);
+    if (!skipAutoRot && det.autoRot !== 0) {
+      flowtestRotationDeg = (flowtestRotationDeg + det.autoRot) % 360;
+      flowtestLatestDataUrl = det.uprightDataUrl;
+      flowtestLatestCleanB64 = det.uprightDataUrl.split(',')[1] || '';
+    }
+    const lcdCanvas = det.lcdCanvas;
+
+    // Prepara vista ottimizzata anti-riflesso dello schermo LCD
+    const rightColCanvas = enhanceDotMatrixLcdRegion(lcdCanvas, 0.31, 0.12, 0.98, 0.93);
+    const fullLcdCanvas  = enhanceDotMatrixLcdRegion(lcdCanvas, 0.04, 0.11, 0.98, 0.94);
+
+    updateProgress('🔍 Lettura ottica righe display LCD (Pa / °C / kPa)...');
+
+    const countFound = function(d) {
+      return [d.dp_medio, d.t_fumi, d.p_stat, d.p_bar].filter(function(v) { return v !== null && Number.isFinite(v); }).length;
+    };
+
+    // 1) Analisi nativa TextDetector del browser (se supportata dal dispositivo)
+    let parsed = { data: { dp_medio: null, t_fumi: null, p_fumi_ass: null, p_stat: null, p_bar: null }, chips: [] };
+    const tdLinesRight = await tryBrowserTextDetector(rightColCanvas);
+    if (tdLinesRight.length > 0) {
+      parsed = parseFlowtestOcrLines(tdLinesRight);
+    }
+    if (countFound(parsed.data) < 4) {
+      const tdLinesFull = await tryBrowserTextDetector(fullLcdCanvas);
+      if (tdLinesFull.length > 0) {
+        const pf = parseFlowtestOcrLines(tdLinesFull);
+        parsed.data = validateAndNormalizeFlowtestData({
+          dp_medio:   parsed.data.dp_medio   !== null ? parsed.data.dp_medio   : pf.data.dp_medio,
+          t_fumi:     parsed.data.t_fumi     !== null ? parsed.data.t_fumi     : pf.data.t_fumi,
+          p_fumi_ass: parsed.data.p_fumi_ass !== null ? parsed.data.p_fumi_ass : pf.data.p_fumi_ass,
+          p_stat:     parsed.data.p_stat     !== null ? parsed.data.p_stat     : pf.data.p_stat,
+          p_bar:      parsed.data.p_bar      !== null ? parsed.data.p_bar      : pf.data.p_bar
+        });
+        pf.chips.forEach(function(c) {
+          if (parsed.chips.indexOf(c) === -1) parsed.chips.push(c);
+        });
+      }
+    }
+
+    // 2) Motore integrato Pure-JS calibrato sulla matrice 5x7 del display Flowtest (100% offline)
+    if (countFound(parsed.data) < 4) {
+      const pureRes = recognizeFlowtestLcdPureJs(lcdCanvas);
+      parsed.data = validateAndNormalizeFlowtestData({
+        dp_medio:   parsed.data.dp_medio   !== null ? parsed.data.dp_medio   : pureRes.data.dp_medio,
+        t_fumi:     parsed.data.t_fumi     !== null ? parsed.data.t_fumi     : pureRes.data.t_fumi,
+        p_fumi_ass: parsed.data.p_fumi_ass !== null ? parsed.data.p_fumi_ass : pureRes.data.p_fumi_ass,
+        p_stat:     parsed.data.p_stat     !== null ? parsed.data.p_stat     : pureRes.data.p_stat,
+        p_bar:      parsed.data.p_bar      !== null ? parsed.data.p_bar      : pureRes.data.p_bar
+      });
+      pureRes.chips.forEach(function(c) {
+        if (parsed.chips.indexOf(c) === -1 && parsed.chips.length < 12) parsed.chips.push(c);
+      });
+    }
+
+    const valid = parsed.data;
+    const foundCnt = countFound(valid);
+
+    if (foundCnt === 0 && parsed.chips.length === 0) {
+      throw new Error('Nessun valore numerico leggibile.');
+    }
+
     importFlowtestDataIntoPortata(valid);
 
-    let msg = '✅ Importati nel foglio PORTATA: ΔP medio = ' + formatNumIt(valid.dp_medio, 2) + ' Pa • ' +
+    let stType = foundCnt >= 3 ? 'st-ok' : 'st-warn';
+    let msg = '✅ Importati in PORTATA (' + foundCnt + '/4 campi): ' +
+              'ΔP = ' + formatNumIt(valid.dp_medio, 2) + ' Pa • ' +
               'T fumi = ' + formatNumIt(valid.t_fumi, 1) + ' °C • ' +
-              'P statica = ' + formatNumIt(valid.p_stat, 2) + ' kPa • ' +
-              'P barom. = ' + formatNumIt(valid.p_bar, 2) + ' kPa';
-    let stType = 'st-ok';
+              'P stat = ' + formatNumIt(valid.p_stat, 2) + ' kPa • ' +
+              'P bar = ' + formatNumIt(valid.p_bar, 2) + ' kPa';
 
-    if (valid.t_fumi < -40) {
+    if (valid.t_fumi !== null && valid.t_fumi < -40) {
       stType = 'st-warn';
-      msg += ' ⚠️ (Attenzione: T fumi negativa, verificare collegamento sonda termocoppia)';
+      msg += ' ⚠️ (T fumi negativa: verificare collegamento sonda K)';
     }
 
     flowtestLastState = {
       statusType: stType,
       statusMsg: msg,
       data: valid,
-      needKey: false
+      chips: parsed.chips
     };
 
-    // Rimonta il pannello ed evidenzia le 4 celle dopo l'eventuale re-render del foglio PORTATA
     requestAnimationFrame(function() {
       mountFlowtestAiPanel();
       flashImportedPortataCells();
-      setTimeout(function() {
-        mountFlowtestAiPanel();
-        flashImportedPortataCells();
-      }, 45);
     });
 
     showFlowtestToast(
-      'Dati Foto Importati in PORTATA',
+      'Lettura Locale Completata',
       'ΔP ' + formatNumIt(valid.dp_medio, 2) + ' Pa | T ' + formatNumIt(valid.t_fumi, 1) + ' °C | Ps ' + formatNumIt(valid.p_stat, 2) + ' kPa | Pb ' + formatNumIt(valid.p_bar, 2) + ' kPa',
       false
     );
   } catch (err) {
-    const auth = findConfiguredAiApiKey();
-    const isMissingOrBadKey = Boolean(err && (err.isAuthError || (!auth.key && (err.status === 400 || err.status === 401 || err.status === 403))));
     flowtestLastState = {
-      statusType: isMissingOrBadKey ? 'st-warn' : 'st-err',
-      statusMsg: isMissingOrBadKey
-        ? '🔑 Per riconoscere la foto su questo dispositivo inserisci la chiave API Gemini qui sotto e premi "Salva e Analizza".'
-        : '❌ Impossibile leggere il display dalla foto. Prova a ruotare l\'immagine (-90° / +90°) o avvicinare l\'inquadratura allo schermo LCD.',
+      statusType: 'st-warn',
+      statusMsg: '⚠️ Reflex sul vetrino o foto inclinata: usa ↺ -90° / ↻ +90° oppure avvicina l\'inquadratura ai numeri del display.',
       data: null,
-      needKey: isMissingOrBadKey
+      chips: []
     };
     mountFlowtestAiPanel();
-    showFlowtestToast('Lettura IA non riuscita', isMissingOrBadKey ? 'Inserisci o verifica la chiave API Gemini.' : 'Prova a ruotare la foto o riprovare.', true);
+    showFlowtestToast('Riprova inquadratura', 'Ruota la foto (-90°/+90°) o inquadra da vicino il display LCD.', true);
   } finally {
     flowtestPipelineBusy = false;
   }
 }
 
-// Aggancio automatico a Fotocamera Live WebRTC e funzioni preesistenti sul foglio PORTATA
 window.addEventListener('DOMContentLoaded', function() {
   window.handleFlowtestImageUpload = handleFlowtestImageUploadFixed;
-
-  // Intercetta lo scatto dalla Fotocamera Live WebRTC in RAM quando ci si trova sul foglio PORTATA
-  document.addEventListener('click', function(e) {
-    if (!isPortataTabActive()) return;
-    const btn = e.target && e.target.closest ? e.target.closest('button') : null;
-    if (!btn || btn.closest('#flowtest-ai-live-panel')) return;
-
-    const root = document.getElementById('sheet-root');
-    if (!root || !root.contains(btn)) return;
-
-    const video = root.querySelector('video.horiba-live-video');
-    const txt = (btn.textContent || btn.title || '').trim();
-
-    // Scatto frame da Fotocamera Live attiva sul foglio PORTATA
-    if (video && video.srcObject && video.videoWidth > 0 && !video.paused && /scatta|cattura|acquisisci|leggi|analizza/i.test(txt) && !/chiudi|annulla|stop/i.test(txt)) {
-      const norm = renderNormalizedFlowtestImage(video, 0);
-      const snapImg = new Image();
-      snapImg.onload = function() { flowtestSourceImageEl = snapImg; };
-      snapImg.src = norm.dataUrl;
-      flowtestRotationDeg    = 0;
-      flowtestLatestDataUrl  = norm.dataUrl;
-      flowtestLatestCleanB64 = norm.base64;
-
-      setTimeout(function() {
-        runFlowtestAiPipeline(flowtestLatestCleanB64);
-      }, 120);
-    }
-  }, true);
-
-  // Intercetta eventuali chiamate fetch IA dirette originate dal foglio PORTATA per evitare conflitti di prompt/modello
-  if (NATIVE_WINDOW_FETCH) {
-    window.fetch = async function(input, init) {
-      const urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
-      const isVisionEndpoint = /generativelanguage\.googleapis\.com|api\.openai\.com\/v1\/chat\/completions/i.test(urlStr);
-
-      if (isPortataTabActive() && isVisionEndpoint && init && init.method === 'POST') {
-        // Estrae eventuale chiave API presente nell'URL o header dell'app originale e la memorizza se utile
-        const keyMatch = urlStr.match(/[?&]key=(AIza[0-9A-Za-z_-]{25,})/);
-        if (keyMatch) {
-          try { localStorage.setItem(KEY_FLOWTEST_AI_API, keyMatch[1]); } catch (_) {}
-        }
-        // Se la nostra pipeline calibrata è già attiva o ha l'immagine pulita, usa esclusivamente la mappatura Flowtest corretta
-        if (flowtestLatestCleanB64 && !flowtestPipelineBusy) {
-          runFlowtestAiPipeline(flowtestLatestCleanB64);
-          return new Response(JSON.stringify({ handledByFlowtestFix: true }), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' }
-          });
-        }
-      }
-      return NATIVE_WINDOW_FETCH(input, init);
-    };
-  }
 });
 
 // ============================================================================
@@ -2522,6 +3058,7 @@ const DEFAULT_STATE = {
 };
 
 function deepClone(obj) {
+  if (obj === undefined || obj === null) return obj;
   return JSON.parse(JSON.stringify(obj));
 }
 
@@ -3368,43 +3905,48 @@ function captureHoribaFromLiveCam() {
 }
 
 async function runHoribaAiVision(base64Jpeg, dataUrl) {
-  showToast('Analisi IA Horiba', 'Lettura concentrazioni O2, CO2, CO, NOx, SO2 dal display...');
-  const auth = findConfiguredAiApiKey();
-  const prompt = 'Leggi il display dell\'analizzatore fumi (es. Horiba PG-250 / PG-350). Estrai i valori numerici visibili per: o2_pct (% O2), co2_pct (% CO2), co_ppm (ppm CO), nox_ppm (ppm NOx o NO), so2_ppm (ppm SO2) e un array tutti_numeri con tutti i numeri letti sul display. Usa null per i parametri non presenti. Rispondi SOLO in JSON: {"o2_pct": number|null, "co2_pct": number|null, "co_ppm": number|null, "nox_ppm": number|null, "so2_ppm": number|null, "tutti_numeri": [number]}';
+  const srcUrl = dataUrl || ('data:image/jpeg;base64,' + base64Jpeg);
+  showToast('Analisi OCR Locale Horiba', 'Lettura display analizzatore in corso (nessuna chiave richiesta)...');
   try {
-    const models = auth.key ? ['gemini-2.5-flash', 'gemini-3-flash-preview'] : ['gemini-3-flash-preview', 'gemini-2.5-flash'];
-    let parsed = null;
-    for (let i = 0; i < models.length; i++) {
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent?key=' + encodeURIComponent(auth.key || '');
-      const resp = await NATIVE_WINDOW_FETCH(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } }] }],
-          generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
-        })
-      });
-      if (resp.ok) {
-        const j = await resp.json();
-        const txt = j?.candidates?.[0]?.content?.parts?.[0]?.text;
-        parsed = parseAiJsonResponse(txt);
-        break;
-      }
-    }
-    if (!parsed) throw new Error('Lettura Horiba non disponibile');
+    const imgEl = await new Promise(function(resolve, reject) {
+      const im = new Image();
+      im.onload = function() { resolve(im); };
+      im.onerror = reject;
+      im.src = srcUrl;
+    });
+    const enhCanvas = enhanceDotMatrixLcdRegion(imgEl, 0.03, 0.05, 0.97, 0.95);
+    let lines = await tryBrowserTextDetector(imgEl);
+    if (!lines.length) lines = await tryBrowserTextDetector(enhCanvas);
+    const chips = [];
 
-    if (Number.isFinite(parsed.o2_pct))  STATE.horiba.o2_mis  = parsed.o2_pct;
-    if (Number.isFinite(parsed.co2_pct)) STATE.horiba.co2_mis = parsed.co2_pct;
-    if (Number.isFinite(parsed.co_ppm))  STATE.horiba.ppm_co  = parsed.co_ppm;
-    if (Number.isFinite(parsed.nox_ppm)) STATE.horiba.ppm_nox = parsed.nox_ppm;
-    if (Number.isFinite(parsed.so2_ppm)) STATE.horiba.ppm_so2 = parsed.so2_ppm;
-    horibaLastChips = Array.isArray(parsed.tutti_numeri) ? parsed.tutti_numeri.filter(Number.isFinite) : [];
-    horibaLastChips.__preview = dataUrl;
+    lines.forEach(function(ln) {
+      const clean = ln.replace(/,/g, '.');
+      const nums = clean.match(/-?\d+(?:\.\d+)?/g);
+      if (!nums) return;
+      const val = parseFloat(nums[nums.length - 1]);
+      if (!Number.isFinite(val)) return;
+      if (chips.indexOf(val) === -1) chips.push(val);
+
+      if (/\bCO2\b/i.test(clean) && val >= 0 && val <= 30)        STATE.horiba.co2_mis = val;
+      else if (/\bO2\b/i.test(clean) && val >= 0 && val <= 25)    STATE.horiba.o2_mis  = val;
+      else if (/\bNO[xX2]?\b/i.test(clean) && val >= 0)           STATE.horiba.ppm_nox = val;
+      else if (/\bSO2\b/i.test(clean) && val >= 0)                STATE.horiba.ppm_so2 = val;
+      else if (/\bCO\b/i.test(clean) && val >= 0)                 STATE.horiba.ppm_co  = val;
+    });
+
+    if (!chips.length) {
+      extractGenericDisplayChipsPureJs(enhCanvas).forEach(function(v) {
+        if (chips.indexOf(v) === -1) chips.push(v);
+      });
+    }
+
+    horibaLastChips = chips.slice(0, 14);
+    horibaLastChips.__preview = srcUrl;
     saveActiveSession();
     renderActiveSheet();
-    showToast('Dati Horiba Importati', 'Concentrazioni aggiornate dalla foto display.');
-  } catch (_) {
-    showToast('Chiave API IA richiesta o foto poco nitida', 'Configura la chiave API Gemini nel riquadro IA per abilitare la lettura automatica.', true);
+    showToast('Display Horiba Letto (Locale)', chips.length ? 'Valori estratti + chip numerici pronti da toccare.' : 'Tocca i campi per inserire i valori.');
+  } catch (err) {
+    showToast('OCR Locale Horiba', 'Avvicina l\'inquadratura ai numeri del display e riprova.', true);
   }
 }
 
@@ -3546,42 +4088,25 @@ function renderRiepilogo(c) {
   `;
 }
 
-function toggleFlowtestApiKeyBox() {
-  const box = document.getElementById('flowtest-manual-keybox');
-  if (box) box.hidden = !box.hidden;
-}
-
 function renderPortata(c) {
   const p = STATE.portata;
   const isCirc = p.tipo_camino === 'CIRCOLARE';
   const isManGas = p.origine_gas === 'MANUALE';
   const isDpMedio = p.modalita_dp === 'ΔP MEDIO';
   const camOpen = liveStreamRef && liveStreamOwner === 'PORTATA';
-  const savedKey = findConfiguredAiApiKey().key;
 
   const photoWorkspace = `
     <div class="horiba-photo-workspace">
       <div class="horiba-photo-toolbar">
         <button type="button" class="btn-tool primary" onclick="document.getElementById('flowtest-img-upload').click()">
-          📸 Scatta / Carica Foto Display (IA)
+          📸 Scatta / Carica Foto Display (IA Locale)
         </button>
         <button type="button" class="btn-tool" onclick="toggleLiveCamera('PORTATA')">
           ${camOpen ? '⏹ Chiudi Fotocamera Live' : '🎥 Fotocamera Live (RAM)'}
         </button>
-        <button type="button" class="btn-tool" onclick="toggleFlowtestApiKeyBox()">
-          🔑 Chiave IA ${savedKey ? '✓' : ''}
-        </button>
       </div>
-      <div style="font-size:11.5px;color:var(--note-fg);text-align:center;max-width:720px;margin:0 auto 4px auto;">
-        <strong>Mappatura IA Display:</strong> 1ª riga (<code>Pa</code>) → <strong>ΔP medio</strong> • 2ª riga (<code>°C</code>) → <strong>T fumi</strong> • 4ª riga (<code>kPa</code>) → <strong>Press. statica camino</strong> • 5ª riga utile in <code>kPa</code> → <strong>Press. barometrica</strong>
-      </div>
-      <div id="flowtest-manual-keybox" class="ai-config-box" hidden>
-        <h4>🔑 Chiave API Google Gemini Vision (opzionale / dispositivi esterni)</h4>
-        <div>100% salvata solo in locale sul tuo browser per il riconoscimento foto del micromanometro:</div>
-        <div class="ai-key-row">
-          <input type="password" id="flowtest-inline-apikey" value="${escHtml(savedKey)}" placeholder="Incolla chiave API Gemini (AIza...)" autocomplete="off" />
-          <button type="button" class="btn-tool primary" onclick="saveFlowtestInlineApiKey()">💾 Salva Chiave</button>
-        </div>
+      <div style="font-size:11.5px;color:var(--note-fg);text-align:center;max-width:740px;margin:0 auto 4px auto;">
+        <strong>IA OCR Locale (Zero Chiavi):</strong> 1ª riga (<code>Pa</code>) → <strong>ΔP medio</strong> • 2ª riga (<code>°C</code>) → <strong>T fumi</strong> • 4ª riga (<code>kPa</code>) → <strong>Press. statica camino</strong> • 5ª riga utile in <code>kPa</code> → <strong>Press. barometrica</strong>
       </div>
       ${camOpen ? `
         <div class="horiba-cam-box">
@@ -4414,7 +4939,7 @@ async function loadSessionFromArchive(id) {
 function exportCurrentSessionJSON() {
   const payload = {
     app: 'EmiCheck',
-    version: 14,
+    version: 16,
     exportedAt: new Date().toISOString(),
     state: STATE
   };
@@ -4493,9 +5018,9 @@ async function renderGuidaAsync(c) {
         <td class="c-surface note-cell">Accettano sia virgola che punto decimale; salvataggio istantaneo offline.</td>
       </tr>
       <tr class="row-even">
-        <td class="c-surface lbl-calc">IA Foto Display Portata</td>
-        <td class="cell-formula">FLOWTEST IA</td>
-        <td class="c-surface note-cell">1ª riga (Pa) = ΔP medio • 2ª riga (°C) = T fumi • 4ª riga (kPa) = P statica • 5ª riga kPa = P barometrica.</td>
+        <td class="c-surface lbl-calc">IA Locale Foto Portata &amp; Horiba</td>
+        <td class="cell-formula">ZERO CHIAVI API</td>
+        <td class="c-surface note-cell">OCR locale nel browser: 1ª riga (Pa) = ΔP medio • 2ª riga (°C) = T fumi • 4ª riga (kPa) = P statica • 5ª riga kPa = P barometrica.</td>
       </tr>
       <tr class="row-odd">
         <td class="c-surface lbl-calc">Fotocamera Live RAM</td>
@@ -4614,12 +5139,12 @@ async function renderGuidaAsync(c) {
     ${subnav}
     <div class="offline-grid">
       <div class="panel-box" style="border:2px solid #274C77;">
-        <h3>🚀 Pacchetto ZIP Pronto per GitHub (v15)</h3>
-        <p>Scarica l'archivio <strong><code>EmiCheck_GitHub_v15.zip</code></strong>: estraendolo sul PC troverai già <strong><code>index.html</code></strong> e <strong><code>sw.js</code></strong> con i nomi esatti pronti da trascinare su GitHub (<em>Add file → Upload files → Commit changes</em>).</p>
+        <h3>🚀 Pacchetto ZIP Pronto per GitHub (v16 • IA Locale Senza Chiave)</h3>
+        <p>Scarica l'archivio <strong><code>EmiCheck_GitHub_v16.zip</code></strong>: estraendolo sul PC troverai già <strong><code>index.html</code></strong> e <strong><code>sw.js</code></strong> con i nomi esatti pronti da trascinare su GitHub (<em>Add file → Upload files → Commit changes</em>).</p>
         <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;">
-          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV15()">📦 Scarica EmiCheck_GitHub_v15.zip</button>
-          <button type="button" class="btn-tool" onclick="downloadReadyIndexHtmlV15()">⬇ Solo index.html</button>
-          <button type="button" class="btn-tool" onclick="downloadReadySwJsV15()">⬇ Solo sw.js</button>
+          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV16()">📦 Scarica EmiCheck_GitHub_v16.zip</button>
+          <button type="button" class="btn-tool" onclick="downloadReadyIndexHtmlV16()">⬇ Solo index.html</button>
+          <button type="button" class="btn-tool" onclick="downloadReadySwJsV16()">⬇ Solo sw.js</button>
         </div>
       </div>
       <div class="panel-box">
@@ -4653,25 +5178,25 @@ async function renderGuidaAsync(c) {
 }
 
 // ============================================================================
-// 11. GENERATORE PACCHETTO GITHUB (index.html + sw.js -> EmiCheck_GitHub_v15.zip)
+// 11. GENERATORE PACCHETTO GITHUB (index.html + sw.js -> EmiCheck_GitHub_v16.zip)
 // ============================================================================
-function getReadySwJsV15Source() {
+function getReadySwJsV16Source() {
   return [
-    "// EmiCheck Service Worker v15 — Offline Cache & Auto-Update",
-    "const CACHE_NAME = 'emicheck-pwa-v15';",
+    "// EmiCheck Service Worker v16 — Offline Cache, Local OCR Cache & Auto-Update",
+    "const CACHE_NAME = 'emicheck-pwa-v16';",
     "const CORE_ASSETS = [",
     "  './',",
     "  './index.html',",
     "  './manifest.json',",
-    "  './manifest.json?v=15',",
+    "  './manifest.json?v=16',",
     "  './icon-192.svg',",
-    "  './icon-192.svg?v=15',",
+    "  './icon-192.svg?v=16',",
     "  './icon-192.png',",
-    "  './icon-192.png?v=15',",
+    "  './icon-192.png?v=16',",
     "  './icon-512.png',",
     "  './icon-maskable-512.png',",
     "  './apple-touch-icon.png',",
-    "  './apple-touch-icon.png?v=15',",
+    "  './apple-touch-icon.png?v=16',",
     "  './EmiCheck.ico'",
     "];",
     "",
@@ -4704,9 +5229,10 @@ function getReadySwJsV15Source() {
     "  const req = event.request;",
     "  if (req.method !== 'GET') return;",
     "  const url = new URL(req.url);",
-    "  if (url.origin !== self.location.origin) return;",
+    "  const isOcrAsset = /jsdelivr\\.net|unpkg\\.com|projectnaptha/i.test(url.hostname);",
+    "  if (url.origin !== self.location.origin && !isOcrAsset) return;",
     "",
-    "  if (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/')) {",
+    "  if (url.origin === self.location.origin && (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/'))) {",
     "    event.respondWith(",
     "      fetch(req)",
     "        .then((res) => {",
@@ -4738,8 +5264,8 @@ function getReadySwJsV15Source() {
   ].join('\n');
 }
 
-function downloadReadySwJsV15() {
-  const swSource = getReadySwJsV15Source();
+function downloadReadySwJsV16() {
+  const swSource = getReadySwJsV16Source();
   const blob = new Blob([swSource], { type: 'application/javascript;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -4749,16 +5275,14 @@ function downloadReadySwJsV15() {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1200);
-  showToast('sw.js (v15) scaricato', 'Pronto da caricare insieme a index.html su GitHub.');
+  showToast('sw.js (v16) scaricato', 'Pronto da caricare insieme a index.html su GitHub.');
 }
 
-function getCleanIndexHtmlV15Source() {
+function getCleanIndexHtmlV16Source() {
   const clone = document.documentElement.cloneNode(true);
-  // Rimuove la barra verde di download ZIP così index.html dentro lo ZIP è pulito al 100% per produzione
   const zipHelper = clone.querySelector('#github-zip-helper-bar');
   if (zipHelper) zipHelper.remove();
 
-  // Mantiene esclusivamente gli elementi nativi di EmiCheck (nessuna chiave API o stato temporaneo)
   clone.querySelectorAll('script').forEach((s) => {
     if (!s.textContent || s.textContent.indexOf('initEmiCheckApp') === -1) s.remove();
   });
@@ -4813,8 +5337,8 @@ function getCleanIndexHtmlV15Source() {
   return '<!DOCTYPE html>\n' + clone.outerHTML;
 }
 
-function downloadReadyIndexHtmlV15() {
-  const htmlSource = getCleanIndexHtmlV15Source();
+function downloadReadyIndexHtmlV16() {
+  const htmlSource = getCleanIndexHtmlV16Source();
   const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -4824,10 +5348,9 @@ function downloadReadyIndexHtmlV15() {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1200);
-  showToast('index.html (v15) scaricato', 'Pronto da caricare nel tuo repository GitHub esistente.');
+  showToast('index.html (v16) scaricato', 'Pronto da caricare nel tuo repository GitHub esistente.');
 }
 
-// Generatore PKZIP standard in puro JavaScript (CRC-32 + DEFLATE/STORE) per creare EmiCheck_GitHub_v15.zip
 const ZIP_CRC32_TABLE = (() => {
   const tbl = new Uint32Array(256);
   for (let i = 0; i < 256; i++) {
@@ -4892,12 +5415,11 @@ async function buildPkZipBytes(entriesInput) {
   const dv = new DataView(out.buffer);
   let pos = 0;
 
-  // 1. Local File Headers + Compressed Payloads
   for (let i = 0; i < prepared.length; i++) {
     const e = prepared[i];
     dv.setUint32(pos, 0x04034b50, true);
     dv.setUint16(pos + 4, 20, true);
-    dv.setUint16(pos + 6, 0x0800, true); // UTF-8 filename flag
+    dv.setUint16(pos + 6, 0x0800, true);
     dv.setUint16(pos + 8, e.method, true);
     dv.setUint16(pos + 10, dosTime, true);
     dv.setUint16(pos + 12, dosDate, true);
@@ -4913,7 +5435,6 @@ async function buildPkZipBytes(entriesInput) {
 
   const centralStartOffset = pos;
 
-  // 2. Central Directory Headers
   for (let i = 0; i < prepared.length; i++) {
     const e = prepared[i];
     dv.setUint32(pos, 0x02014b50, true);
@@ -4937,7 +5458,6 @@ async function buildPkZipBytes(entriesInput) {
     pos += 46 + e.nameBytes.length;
   }
 
-  // 3. End of Central Directory (EOCD)
   dv.setUint32(pos, 0x06054b50, true);
   dv.setUint16(pos + 4, 0, true);
   dv.setUint16(pos + 6, 0, true);
@@ -4959,11 +5479,11 @@ function uint8ToBase64(u8) {
   return btoa(bin);
 }
 
-async function downloadReadyGitHubZipV15() {
+async function downloadReadyGitHubZipV16() {
   try {
     const zipBytes = await buildPkZipBytes([
-      { name: 'index.html', content: getCleanIndexHtmlV15Source() },
-      { name: 'sw.js',      content: getReadySwJsV15Source() }
+      { name: 'index.html', content: getCleanIndexHtmlV16Source() },
+      { name: 'sw.js',      content: getReadySwJsV16Source() }
     ]);
 
     const fallbackLink = document.getElementById('github-zip-fallback-link');
@@ -4976,13 +5496,13 @@ async function downloadReadyGitHubZipV15() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'EmiCheck_GitHub_v15.zip';
+    a.download = 'EmiCheck_GitHub_v16.zip';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
 
-    showToast('ZIP scaricato: EmiCheck_GitHub_v15.zip', 'Estrailo sul PC: contiene index.html e sw.js già coi nomi esatti.');
+    showToast('ZIP scaricato: EmiCheck_GitHub_v16.zip', 'Contiene index.html e sw.js (v16 • IA Locale Senza Chiave).');
   } catch (err) {
     showToast('Errore creazione ZIP', 'Usa i tasti singoli index.html e sw.js in File.', true);
   }
@@ -5070,10 +5590,10 @@ async function openInstallAssistant() {
         <p>1. Apri il menu <strong>⋮</strong> in alto a destra in Chrome.<br>2. Tocca <strong>"Installa app"</strong> oppure <strong>"Aggiungi a schermata Home"</strong>.</p>
       </div>
       <div class="install-step-box">
-        <h4>🚀 Aggiornamento Progetto GitHub (v15)</h4>
+        <h4>🚀 Aggiornamento Progetto GitHub (v16 • Senza Chiave IA)</h4>
         <p style="margin-bottom:8px;">Scarica l'archivio ZIP unico con <code>index.html</code> e <code>sw.js</code> già coi nomi corretti:</p>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
-          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV15()">📦 Scarica EmiCheck_GitHub_v15.zip</button>
+          <button type="button" class="btn-tool primary" onclick="downloadReadyGitHubZipV16()">📦 Scarica EmiCheck_GitHub_v16.zip</button>
         </div>
       </div>
     `;
@@ -5120,14 +5640,14 @@ async function renderActiveSheet() {
   }
 }
 
-// Aggiornamento diretto e atomico di STATE.portata quando l'IA Flowtest importa i valori dalla foto
+// Aggiornamento diretto e atomico di STATE.portata quando l'OCR Locale Flowtest importa i valori dalla foto
 importFlowtestDataIntoPortata = function(data) {
   if (!data) return;
   STATE.portata.modalita_dp = 'ΔP MEDIO';
-  STATE.portata.dp_medio    = Number(data.dp_medio.toFixed(2));
-  STATE.portata.t_fumi      = Number(data.t_fumi.toFixed(1));
-  STATE.portata.p_stat      = Number(data.p_stat.toFixed(3));
-  STATE.portata.p_bar       = Number(data.p_bar.toFixed(2));
+  if (data.dp_medio !== null && Number.isFinite(data.dp_medio)) STATE.portata.dp_medio = Number(data.dp_medio.toFixed(2));
+  if (data.t_fumi !== null && Number.isFinite(data.t_fumi))     STATE.portata.t_fumi   = Number(data.t_fumi.toFixed(1));
+  if (data.p_stat !== null && Number.isFinite(data.p_stat))     STATE.portata.p_stat   = Number(data.p_stat.toFixed(3));
+  if (data.p_bar !== null && Number.isFinite(data.p_bar))       STATE.portata.p_bar    = Number(data.p_bar.toFixed(2));
   saveActiveSession();
   if (flowtestLatestDataUrl) {
     maybeArchiveOperatorPhoto('Display Flowtest Portata', flowtestLatestDataUrl);
@@ -5144,7 +5664,6 @@ function initEmiCheckApp() {
     if (warn && window.location.protocol === 'content:') warn.style.display = 'block';
   }
 
-  // Mostra la barra verde di download ZIP quando aperto in Anteprima / locale (nascosta automaticamente su github.io)
   if (!/github\.io$/i.test(window.location.hostname || '')) {
     const zipBar = document.getElementById('github-zip-helper-bar');
     if (zipBar) zipBar.hidden = false;
@@ -5160,8 +5679,8 @@ function initEmiCheckApp() {
   }
 
   syncPhotoToggleButton();
-  runSelfTests22();
   syncNavButtons();
+  runSelfTests22();
   renderActiveSheet();
   refreshTopQuotaStatus();
 
@@ -5172,27 +5691,40 @@ function initEmiCheckApp() {
     deferredInstallPrompt = e;
   });
 
-  if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
-    navigator.serviceWorker.register('sw.js?v=15', { updateViaCache: 'none' }).then((reg) => {
-      reg.update().catch(() => {});
-      if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-      reg.addEventListener('updatefound', () => {
-        const nw = reg.installing;
-        if (nw) {
-          nw.addEventListener('statechange', () => {
-            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-              nw.postMessage({ type: 'SKIP_WAITING' });
-            }
-          });
-        }
-      });
-    }).catch(() => {});
+  if (
+    'serviceWorker' in navigator &&
+    /^https?:$/i.test(window.location.protocol) &&
+    window.origin &&
+    window.origin !== 'null' &&
+    !/usercontent\.goog|googleusercontent\.com/i.test(window.location.hostname || '')
+  ) {
+    fetch('sw.js?v=16', { cache: 'no-store' })
+      .then((res) => (res && res.ok ? res.text() : ''))
+      .then((swText) => {
+        if (!swText || swText.indexOf('CACHE_NAME') === -1) return null;
+        return navigator.serviceWorker.register('sw.js?v=16', { updateViaCache: 'none' });
+      })
+      .then((reg) => {
+        if (!reg) return;
+        reg.update().catch(() => {});
+        if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (nw) {
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                nw.postMessage({ type: 'SKIP_WAITING' });
+              }
+            });
+          }
+        });
+      })
+      .catch(() => {});
 
-    // Pulisce automaticamente eventuali vecchie cache (< v15) sui dispositivi già installati
     if ('caches' in window) {
       caches.keys().then((keys) => {
         keys.forEach((k) => {
-          if (/emicheck/i.test(k) && !/v15/i.test(k)) {
+          if (/emicheck/i.test(k) && !/v16/i.test(k)) {
             caches.delete(k).catch(() => {});
           }
         });

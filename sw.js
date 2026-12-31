@@ -1,18 +1,18 @@
-// EmiCheck Service Worker v15 — Offline Cache & Auto-Update
-const CACHE_NAME = 'emicheck-pwa-v15';
+// EmiCheck Service Worker v16 — Offline Cache, Local OCR Cache & Auto-Update
+const CACHE_NAME = 'emicheck-pwa-v16';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './manifest.json?v=15',
+  './manifest.json?v=16',
   './icon-192.svg',
-  './icon-192.svg?v=15',
+  './icon-192.svg?v=16',
   './icon-192.png',
-  './icon-192.png?v=15',
+  './icon-192.png?v=16',
   './icon-512.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',
-  './apple-touch-icon.png?v=15',
+  './apple-touch-icon.png?v=16',
   './EmiCheck.ico'
 ];
 
@@ -45,9 +45,10 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  const isOcrAsset = /jsdelivr\.net|unpkg\.com|projectnaptha/i.test(url.hostname);
+  if (url.origin !== self.location.origin && !isOcrAsset) return;
 
-  if (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/')) {
+  if (url.origin === self.location.origin && (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/'))) {
     event.respondWith(
       fetch(req)
         .then((res) => {
